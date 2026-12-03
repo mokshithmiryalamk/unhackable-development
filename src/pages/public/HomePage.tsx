@@ -4,6 +4,7 @@ import { AnnouncementTicker } from '@/components/sections/AnnouncementTicker';
 import { EventOverviewSection } from '@/components/sections/EventOverviewSection';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { HomePortalPreviewSection } from '@/components/sections/HomePortalPreviewSection';
+import { HowToParticipateSection } from '@/components/sections/HowToParticipateSection';
 import { PrizesSection } from '@/components/sections/PrizesSection';
 import { TracksSection } from '@/components/sections/TracksSection';
 import { SectionContainer } from '@/components/shared/SectionContainer';
@@ -64,6 +65,14 @@ export function HomePage() {
         sectionName="Tracks"
       >
         <TracksSection />
+      </SectionContainer>
+
+      <SectionContainer
+        id="journey-section"
+        visible={true}
+        sectionName="How to Participate"
+      >
+        <HowToParticipateSection />
       </SectionContainer>
 
       <SectionContainer

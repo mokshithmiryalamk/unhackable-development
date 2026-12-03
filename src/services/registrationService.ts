@@ -1,6 +1,6 @@
 import { appEnv } from '@/config/env';
 import { FICTIONAL_DEV_REGISTRATIONS } from '@/data/fictionalDevFixtures';
-import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
+import { getFirebaseFunctions, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type { RegistrationStatusType, TrackSlug } from '@/types/portal';
 
 export interface RegistrationCheckResult {
@@ -31,10 +31,9 @@ export const registrationService = {
     }
 
     if (isFirebaseModeEnabled()) {
-      const runtime = await getFirebaseRuntime();
-      if (runtime) {
-        const { getFunctions, httpsCallable } = await import('firebase/functions');
-        const functions = getFunctions(runtime.app);
+      const functions = await getFirebaseFunctions();
+      if (functions) {
+        const { httpsCallable } = await import('firebase/functions');
         const fn = httpsCallable<
           { registrationRef: string; email: string },
           RegistrationCheckResult

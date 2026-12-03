@@ -47,6 +47,12 @@
 - **Organizer Operations & Platform Polish:** Expanded `/admin` with CSV/XLSX Registration Import & Approvals, Teams & Corrections, QR/Manual Check-In, and Support Queue; added Low-Data Mode toggle and `whitespace-nowrap` navbar polish.
 - **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (`7/7` unit tests), `firebase emulators:exec` (`3/3` Firestore Rules tests), `npm run build`, and desktop/mobile browser checks passed with 0 console/network errors.
 
+### Stage 2.5 — Integrated Platform Completion & Premium Experience
+- **Emulator & Trusted Backend:** Added `scripts/seedEmulator.mjs` (fictional isolated fixtures for `demo-unhackable-2027`), reproducible `package.json` emulator scripts (`emulators:start`, `emulators:seed`, `test:rules`), expanded `functions/src/index.ts` (`approveRegistration`, `approveProfileCorrection`, `revokeTeamMembership`, `verifyAndCheckInPass`, `activateParticipantAccount`, `checkRegistrationStatus`), and expanded `tests/firestoreRules.test.ts` to **9/9 passing emulator tests**.
+- **Real-Time Participant & Support Sync:** Upgraded `participantService.ts` with `onSnapshot` listeners for `teams/{teamId}` and `participant_passes/{uid}`, plus two-way support ticket replies (`replyToSupportTicket`), preparation checklist, and organizer bulk approval + `BarcodeDetector` camera check-in detection.
+- **Visual & Content Redesign:** Eliminated duplicate homepage countdowns, added `HowToParticipateSection.tsx`, transformed `PrizesSection.tsx` into a non-boxy architectural typographic stage, added live rulebook search in `GuidelinesPage.tsx`, and added internal document preview + Certificate Availability in `ResourcesPage.tsx`.
+- **Verification:** `typecheck`, `lint`, `vitest` (`7/7`), `test:rules` (`9/9`), `vite build` (`695ms`), and browser checks (`1440×900`, `768×1024`, `375×812`) all passed with 0 console/network errors.
+
 ---
 
 ## Pending Stages

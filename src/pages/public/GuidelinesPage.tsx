@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, FileText, Scale, ShieldCheck } from 'lucide-react';
+import { ChevronDown, FileText, Scale, Search, ShieldCheck } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -9,8 +9,18 @@ export function GuidelinesPage() {
   const { snapshot } = usePortalContent();
   const { rules, evaluationCriteria, resources, faqs } = snapshot;
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
-  const sortedRules = [...rules].sort((a, b) => a.order - b.order);
+  const q = query.trim().toLowerCase();
+  const sortedRules = [...rules]
+    .sort((a, b) => a.order - b.order)
+    .filter(
+      (r) =>
+        !q ||
+        r.category.toLowerCase().includes(q) ||
+        (r.title ?? '').toLowerCase().includes(q) ||
+        r.text.toLowerCase().includes(q),
+    );
   const sortedCriteria = [...evaluationCriteria].sort((a, b) => a.order - b.order);
   const sortedFaqs = [...faqs].sort((a, b) => a.order - b.order);
 
@@ -19,11 +29,26 @@ export function GuidelinesPage() {
       <PageHeader
         eyebrow="Rules, Evaluation & Resources"
         title="Guidelines & FAQs"
-        description="Competition rules, eligibility requirements, evaluation criteria, official documents, and frequently asked questions for UNHACKABLE 2027."
+        description="Searchable competition rules, eligibility requirements, evaluation criteria, official documents, and frequently asked questions."
       />
 
       <div className="mx-auto max-w-5xl space-y-14 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        {/* Rules & Eligibility */}
+        {/* Searchable Rulebook Filter */}
+        <div className="relative max-w-md">
+          <Search
+            className="absolute top-2.5 left-3 h-4 w-4 text-[#93B4D8]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search rules and guidelines..."
+            aria-label="Search rules and guidelines"
+            className="w-full rounded-md border border-[#DCEEFF]/18 bg-[#03122E] py-2 pr-3 pl-9 text-sm text-[#F7FAFF] placeholder:text-[#93B4D8]"
+          />
+        </div>
+
         <section aria-labelledby="rules-heading">
           <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -41,7 +66,11 @@ export function GuidelinesPage() {
               <EmptyState
                 icon={ShieldCheck}
                 badgeText="Pending Publication"
-                title="Official Rules & Eligibility Pending Confirmation"
+                title={
+                  q
+                    ? 'No Rules Matching Your Search'
+                    : 'Official Rules & Eligibility Pending Confirmation'
+                }
                 description="Team size limits, eligibility criteria, and the official UNHACKABLE 2027 Code of Conduct will be published here once approved by organizers."
               />
             ) : (
@@ -49,7 +78,7 @@ export function GuidelinesPage() {
                 {sortedRules.map((rule) => (
                   <li
                     key={rule.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#04173A] p-5"
+                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5"
                   >
                     <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
                       {rule.category}
@@ -57,7 +86,7 @@ export function GuidelinesPage() {
                     {rule.title && (
                       <h3 className="mt-1 font-semibold text-[#F7FAFF]">{rule.title}</h3>
                     )}
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#92B2D6]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#93B4D8]">
                       {rule.text}
                     </p>
                   </li>
@@ -67,7 +96,6 @@ export function GuidelinesPage() {
           </div>
         </section>
 
-        {/* Evaluation Criteria */}
         <section aria-labelledby="evaluation-heading">
           <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
             <Scale className="h-4 w-4" aria-hidden="true" />
@@ -93,7 +121,7 @@ export function GuidelinesPage() {
                 {sortedCriteria.map((criterion) => (
                   <div
                     key={criterion.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#04173A] p-5"
+                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5"
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="font-semibold text-[#F7FAFF]">{criterion.title}</h3>
@@ -103,7 +131,7 @@ export function GuidelinesPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-sm text-[#92B2D6]">{criterion.description}</p>
+                    <p className="mt-2 text-sm text-[#93B4D8]">{criterion.description}</p>
                   </div>
                 ))}
               </div>
@@ -111,7 +139,6 @@ export function GuidelinesPage() {
           </div>
         </section>
 
-        {/* Official Resources */}
         <section aria-labelledby="resources-heading">
           <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
             <FileText className="h-4 w-4" aria-hidden="true" />
@@ -140,13 +167,13 @@ export function GuidelinesPage() {
                     href={doc.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-xl border border-[#DCEEFF]/15 bg-[#04173A] p-5 transition-colors hover:border-[#00C8F5]/50"
+                    className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-5 transition-colors hover:border-[#00C8F5]/50"
                   >
                     <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
                       {doc.fileType}
                     </span>
                     <h3 className="mt-1 font-semibold text-[#F7FAFF]">{doc.title}</h3>
-                    <p className="mt-1 text-sm text-[#92B2D6]">{doc.description}</p>
+                    <p className="mt-1 text-sm text-[#93B4D8]">{doc.description}</p>
                   </a>
                 ))}
               </div>
@@ -154,7 +181,6 @@ export function GuidelinesPage() {
           </div>
         </section>
 
-        {/* FAQs */}
         {sortedFaqs.length > 0 && (
           <section aria-labelledby="faq-heading">
             <h2
@@ -170,7 +196,7 @@ export function GuidelinesPage() {
                 return (
                   <div
                     key={faq.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#04173A]"
+                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E]"
                   >
                     <button
                       type="button"
@@ -190,7 +216,7 @@ export function GuidelinesPage() {
                     {isOpen && (
                       <div
                         id={panelId}
-                        className="border-t border-[#DCEEFF]/10 px-5 py-4 text-sm leading-relaxed text-[#92B2D6]"
+                        className="border-t border-[#DCEEFF]/10 px-5 py-4 text-sm leading-relaxed text-[#93B4D8]"
                       >
                         {faq.answer}
                       </div>

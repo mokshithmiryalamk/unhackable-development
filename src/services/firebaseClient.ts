@@ -1,6 +1,7 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
+import type { Functions } from 'firebase/functions';
 import { appEnv, hasFirebaseWebConfig } from '@/config/env';
 
 export interface FirebaseRuntime {
@@ -11,7 +12,9 @@ export interface FirebaseRuntime {
 }
 
 let cachedRuntime: FirebaseRuntime | null = null;
+let cachedFunctions: Functions | null = null;
 let emulatorConnected = false;
+let functionsEmulatorConnected = false;
 
 export function isFirebaseModeEnabled(): boolean {
   if (appEnv.dataSourceMode === 'local') return false;
@@ -74,4 +77,30 @@ export async function getFirebaseRuntime(): Promise<FirebaseRuntime | null> {
 
   cachedRuntime = { app, auth, db, isEmulator };
   return cachedRuntime;
+}
+
+export async function getFirebaseFunctions(): Promise<Functions | null> {
+  if (cachedFunctions) {
+    return cachedFunctions;
+  }
+
+  const runtime = await getFirebaseRuntime();
+  if (!runtime) {
+    return null;
+  }
+
+  const { connectFunctionsEmulator, getFunctions } = await import('firebase/functions');
+  const functions = getFunctions(runtime.app);
+
+  if (runtime.isEmulator && !functionsEmulatorConnected) {
+    connectFunctionsEmulator(
+      functions,
+      appEnv.emulator.functionsHost,
+      appEnv.emulator.functionsPort,
+    );
+    functionsEmulatorConnected = true;
+  }
+
+  cachedFunctions = functions;
+  return cachedFunctions;
 }

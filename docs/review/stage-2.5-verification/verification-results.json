@@ -1,0 +1,261 @@
+{
+  "total": 40,
+  "passed": 40,
+  "failed": 0,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "results": [
+    {
+      "id": "V-01",
+      "category": "Visuals",
+      "name": "Hero architectural artwork renders in default dark mode",
+      "pass": true,
+      "note": "{\"found\":true,\"complete\":true,\"naturalWidth\":1376,\"naturalHeight\":768,\"clientWidth\":1440,\"clientHeight\":725.15625,\"opacity\":\"0.8\",\"display\":\"block\",\"visibility\":\"visible\",\"src\":\"/src/assets/hero-monolith.jpg\",\"overlays\":[{\"tag\":\"IMG\",\"cls\":\"h-full w-full object-cover object-right opacity-70 sm:opacity-80\",\"z\":\"auto\",\"bg\":\"none\"},{\"tag\":\"DIV\",\"cls\":\"absolute inset-0 bg-gradient-to-r from-[#020817] via-[#020817]/84 to-[#020817]/30\",\"z\":\"auto\",\"bg\":\"linear-gradient(to right, rgb(2, 8, 23) 0%, oklab(0.13627 -0.00681588 -0.0357581 / 0.84) 50%, oklab(0.13627 -0.00681588 -0.0357581 / 0.3) 100%)\"},{\"tag\":\"DIV\",\"cls\":\"absolute inset-0 bg-gradient-to-t from-[#020817] via-transparent to-[#020817]/70\",\"z\":\"auto\",\"bg\":\"linear-gradient(to top, rgb(2, 8, 23) 0%, rgba(0, 0, 0, 0) 50%, oklab(0.13627 -0.00681588 -0.0357581 / 0.7) 100%)\"},{\"tag\":\"DIV\",\"cls\":\"cyber-grid-pattern absolute inset-0 opacity-45 [mask-image:radial-gradient(ellipse_75%_65%_at_35%_40%,#000_25%,transparent_100%)]\",\"z\":\"auto\",\"bg\":\"linear-gradient(to right, rgba(220, 238, 255, 0.04) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(rgba(220, 238, 255, 0.04) 1px, rgba(0, 0, 0, 0) 1px)\"},{\"tag\":\"DIV\",\"cls\":\"absolute inset-0 hidden md:block\",\"z\":\"auto\",\"bg\":\"none\"}]}"
+    },
+    {
+      "id": "P-01",
+      "category": "Performance",
+      "name": "Homepage initial load & transfer",
+      "pass": true,
+      "note": "requests=82, transferKB=19809, {\"domContentLoadedMs\":277,\"loadEventMs\":279}"
+    },
+    {
+      "id": "V-02",
+      "category": "Visuals",
+      "name": "Low-Data Mode hides hero artwork & suppresses heavy media",
+      "pass": true
+    },
+    {
+      "id": "V-03",
+      "category": "Visuals",
+      "name": "Light theme toggle & persistence",
+      "pass": true,
+      "note": "data-theme=light"
+    },
+    {
+      "id": "R-320",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 320x568",
+      "pass": true,
+      "note": "320 <= 320"
+    },
+    {
+      "id": "R-375",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 375x812",
+      "pass": true,
+      "note": "375 <= 375"
+    },
+    {
+      "id": "R-768",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 768x1024",
+      "pass": true,
+      "note": "768 <= 768"
+    },
+    {
+      "id": "R-1440",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 1440x900",
+      "pass": true,
+      "note": "1440 <= 1440"
+    },
+    {
+      "id": "R-1920",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 1920x1080",
+      "pass": true,
+      "note": "1920 <= 1920"
+    },
+    {
+      "id": "J-01",
+      "category": "Public",
+      "name": "Mobile navigation drawer opens and closes with Escape",
+      "pass": true
+    },
+    {
+      "id": "J-02",
+      "category": "Public",
+      "name": "Global search (Ctrl+K) works and never leaks private team data",
+      "pass": true,
+      "note": "searchOk=true, privateLeak=false"
+    },
+    {
+      "id": "J-03",
+      "category": "Public",
+      "name": "Notification Centre opens",
+      "pass": true
+    },
+    {
+      "id": "J-04",
+      "category": "Public",
+      "name": "About #about anchor & browser history navigation",
+      "pass": true
+    },
+    {
+      "id": "J-05",
+      "category": "Public",
+      "name": "Live Hub (/live) renders",
+      "pass": true
+    },
+    {
+      "id": "J-06",
+      "category": "Public",
+      "name": "Schedule page renders sessions/bookmarks or pending state",
+      "pass": true
+    },
+    {
+      "id": "J-07",
+      "category": "Public",
+      "name": "Guidelines rulebook live search works",
+      "pass": true
+    },
+    {
+      "id": "J-08",
+      "category": "Public",
+      "name": "Resources document preview modal opens",
+      "pass": true
+    },
+    {
+      "id": "J-09",
+      "category": "Public",
+      "name": "Gallery page loads",
+      "pass": true
+    },
+    {
+      "id": "J-10",
+      "category": "Public",
+      "name": "Venue page loads",
+      "pass": true
+    },
+    {
+      "id": "J-11",
+      "category": "Public",
+      "name": "FAQ page loads",
+      "pass": true
+    },
+    {
+      "id": "J-12",
+      "category": "Public",
+      "name": "Venue Display (/display) loads",
+      "pass": true
+    },
+    {
+      "id": "J-13",
+      "category": "Public",
+      "name": "PWA manifest (/manifest.webmanifest) served",
+      "pass": true,
+      "note": "status=200"
+    },
+    {
+      "id": "J-14",
+      "category": "Public",
+      "name": "Offline indicator banner appears when offline",
+      "pass": true
+    },
+    {
+      "id": "B-01",
+      "category": "Registration",
+      "name": "Public registration checker returns confirmed TEAM-ALPHA via Cloud Function",
+      "pass": true
+    },
+    {
+      "id": "B-02",
+      "category": "Registration",
+      "name": "Registration checker prevents enumeration on mismatched email",
+      "pass": true
+    },
+    {
+      "id": "A-01",
+      "category": "Auth",
+      "name": "Unauthenticated /participant and /admin are gated",
+      "pass": true
+    },
+    {
+      "id": "A-02",
+      "category": "Auth",
+      "name": "Invalid login credentials display error alert",
+      "pass": true
+    },
+    {
+      "id": "A-03",
+      "category": "Auth",
+      "name": "Team Alpha leader logs in and loads /participant",
+      "pass": true
+    },
+    {
+      "id": "A-04",
+      "category": "Auth",
+      "name": "Authenticated session persists across page reload",
+      "pass": true
+    },
+    {
+      "id": "C-01",
+      "category": "Team Workspace",
+      "name": "Leader team profile edit persists in Firestore",
+      "pass": true,
+      "note": "persisted=\"Zero-Trust Kernel Shield (E2E)\""
+    },
+    {
+      "id": "G-01",
+      "category": "Venue/Pass",
+      "name": "Digital participant pass & QR render in Participant Portal",
+      "pass": true
+    },
+    {
+      "id": "H-01",
+      "category": "Support",
+      "name": "Participant creates support ticket in portal",
+      "pass": true
+    },
+    {
+      "id": "C-02",
+      "category": "Team Workspace",
+      "name": "Team Beta sees only Beta data & Alpha tickets are isolated",
+      "pass": true
+    },
+    {
+      "id": "A-05",
+      "category": "Auth",
+      "name": "Super Administrator logs into /admin",
+      "pass": true
+    },
+    {
+      "id": "B-03",
+      "category": "Registration",
+      "name": "CSV import, preview, commit, and organizer approval of UNH-E2E-777",
+      "pass": true
+    },
+    {
+      "id": "A-06",
+      "category": "Auth",
+      "name": "Newly imported fictional participant activates account & enters /participant",
+      "pass": true
+    },
+    {
+      "id": "D-01",
+      "category": "Announcements",
+      "name": "Unpublished announcement draft is hidden from public /updates",
+      "pass": true
+    },
+    {
+      "id": "D-02",
+      "category": "Announcements",
+      "name": "Published announcement appears in real-time without manual refresh",
+      "pass": true
+    },
+    {
+      "id": "H-02",
+      "category": "Support",
+      "name": "Organizer reply syncs to Team Alpha support thread",
+      "pass": true
+    },
+    {
+      "id": "A-07",
+      "category": "Auth",
+      "name": "Organizer sign out returns to login gate",
+      "pass": true
+    }
+  ]
+}

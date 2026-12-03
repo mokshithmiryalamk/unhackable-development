@@ -6,21 +6,18 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 initializeApp();
 const db = getFirestore();
 
-async function assertActiveOrganizer(uid: string) {
+async function assertActiveOrganizer(uid: string, allowedRoles = ['super_admin', 'organizer', 'editor']) {
   const snap = await db.doc(`organizers/${uid}`).get();
   if (!snap.exists) {
     throw new HttpsError('permission-denied', 'Organizer record not found.');
   }
   const data = snap.data();
-  if (!data?.active || !['super_admin', 'organizer', 'editor'].includes(data.role)) {
-    throw new HttpsError('permission-denied', 'Active organizer role required.');
+  if (!data?.active || !allowedRoles.includes(data.role)) {
+    throw new HttpsError('permission-denied', 'Insufficient organizer role.');
   }
   return data;
 }
 
-/**
- * Non-enumerating registration status check: requires both registrationRef and email.
- */
 export const checkRegistrationStatus = onCall(async (request) => {
   const ref = String(request.data?.registrationRef ?? '').trim().toUpperCase();
   const email = String(request.data?.email ?? '').trim().toLowerCase();
@@ -59,10 +56,6 @@ export const checkRegistrationStatus = onCall(async (request) => {
   };
 });
 
-/**
- * Activates an individual participant account once email is verified and
- * matched against an approved registration record.
- */
 export const activateParticipantAccount = onCall(async (request) => {
   if (!request.auth?.uid || !request.auth.token.email) {
     throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -158,14 +151,123 @@ export const activateParticipantAccount = onCall(async (request) => {
   return { activated: true, teamId: reg.teamId, isLeader };
 });
 
-/**
- * Idempotent QR or manual venue check-in executed by an active organizer.
- */
+export const approveRegistration = onCall(async (request) => {
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Organizer sign in required.');
+  await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+
+  const regId = String(request.data?.regId ?? '').trim();
+  const status = String(request.data?.status ?? 'confirmed').trim();
+  if (!regId) throw new HttpsError('invalid-argument', 'regId is required.');
+
+  const now = new Date().toISOString();
+  await db.runTransaction(async (tx) => {
+    const regRef = db.doc(`registrations/${regId}`);
+    const regSnap = await tx.get(regRef);
+    if (!regSnap.exists) throw new HttpsError('not-found', 'Registration not found.');
+
+    tx.update(regRef, { status, updatedAt: now });
+    const teamId = regSnap.data()?.teamId;
+    if (teamId) {
+      tx.set(
+        db.doc(`teams/${teamId}`),
+        { registrationStatus: status, updatedAt: now },
+        { merge: true },
+      );
+    }
+    tx.set(db.collection('audit_logs').doc(), {
+      actorUid: request.auth!.uid,
+      actorEmail: request.auth!.token.email ?? 'organizer',
+      action: 'approve_registration',
+      targetCollection: 'registrations',
+      targetId: regId,
+      summary: `Set registration ${regId} status to ${status}`,
+      createdAt: now,
+    });
+  });
+
+  return { updated: true, status };
+});
+
+export const approveProfileCorrection = onCall(async (request) => {
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Organizer sign in required.');
+  await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+
+  const correctionId = String(request.data?.correctionId ?? '').trim();
+  const approved = Boolean(request.data?.approved);
+  if (!correctionId) throw new HttpsError('invalid-argument', 'correctionId is required.');
+
+  const now = new Date().toISOString();
+  await db.runTransaction(async (tx) => {
+    const corrRef = db.doc(`profile_corrections/${correctionId}`);
+    const corrSnap = await tx.get(corrRef);
+    if (!corrSnap.exists) throw new HttpsError('not-found', 'Correction request not found.');
+    const corr = corrSnap.data()!;
+
+    tx.update(corrRef, {
+      status: approved ? 'approved' : 'rejected',
+      reviewedByEmail: request.auth!.token.email ?? 'organizer',
+      updatedAt: now,
+    });
+
+    if (approved && (corr.field === 'teamName' || corr.field === 'trackSlug')) {
+      tx.update(db.doc(`teams/${corr.teamId}`), {
+        [corr.field]: corr.requestedValue,
+        updatedAt: now,
+      });
+    }
+
+    tx.set(db.collection('audit_logs').doc(), {
+      actorUid: request.auth!.uid,
+      actorEmail: request.auth!.token.email ?? 'organizer',
+      action: approved ? 'approve_correction' : 'reject_correction',
+      targetCollection: 'profile_corrections',
+      targetId: correctionId,
+      summary: `${approved ? 'Approved' : 'Rejected'} ${corr.field} for ${corr.teamId}`,
+      createdAt: now,
+    });
+  });
+
+  return { updated: true };
+});
+
+export const revokeTeamMembership = onCall(async (request) => {
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Organizer sign in required.');
+  await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+
+  const memberUid = String(request.data?.memberUid ?? '').trim();
+  if (!memberUid) throw new HttpsError('invalid-argument', 'memberUid is required.');
+
+  const now = new Date().toISOString();
+  await db.runTransaction(async (tx) => {
+    const memRef = db.doc(`team_members/${memberUid}`);
+    const memSnap = await tx.get(memRef);
+    if (!memSnap.exists) throw new HttpsError('not-found', 'Member not found.');
+
+    tx.update(memRef, { activationStatus: 'revoked', updatedAt: now });
+    tx.set(
+      db.doc(`participant_passes/${memberUid}`),
+      { status: 'revoked' },
+      { merge: true },
+    );
+    tx.set(db.collection('audit_logs').doc(), {
+      actorUid: request.auth!.uid,
+      actorEmail: request.auth!.token.email ?? 'organizer',
+      action: 'revoke_membership',
+      targetCollection: 'team_members',
+      targetId: memberUid,
+      summary: `Revoked membership & pass for ${memberUid}`,
+      createdAt: now,
+    });
+  });
+
+  return { revoked: true };
+});
+
 export const verifyAndCheckInPass = onCall(async (request) => {
   if (!request.auth?.uid) {
     throw new HttpsError('unauthenticated', 'Organizer sign in required.');
   }
-  await assertActiveOrganizer(request.auth.uid);
+  await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
 
   const passId = String(request.data?.passId ?? '').trim();
   const opaqueToken = String(request.data?.opaqueToken ?? '').trim();
@@ -213,6 +315,15 @@ export const verifyAndCheckInPass = onCall(async (request) => {
       method,
       verifiedByUid: request.auth!.uid,
       verifiedByEmail: request.auth!.token.email ?? 'organizer',
+      createdAt: now,
+    });
+    tx.set(db.collection('audit_logs').doc(), {
+      actorUid: request.auth!.uid,
+      actorEmail: request.auth!.token.email ?? 'organizer',
+      action: 'venue_check_in',
+      targetCollection: 'check_ins',
+      targetId: passDoc.id,
+      summary: `Checked in ${pass.teamId} via ${method}`,
       createdAt: now,
     });
   });

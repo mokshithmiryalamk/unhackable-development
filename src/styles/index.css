@@ -160,13 +160,16 @@ html.light .from-\[\#020817\] {
 }
 
 html.light .via-\[\#020817\]\/84 {
-  --tw-gradient-via: rgb(244 247 252 / 0.92) !important;
+  --tw-gradient-via: rgb(244 247 252 / 0.78) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
 }
 
-html.light .to-\[\#020817\]\/30,
+html.light .to-\[\#020817\]\/30 {
+  --tw-gradient-to: rgb(244 247 252 / 0.2) !important;
+}
+
 html.light .to-\[\#020817\]\/70 {
-  --tw-gradient-to: rgb(244 247 252 / 0.65) !important;
+  --tw-gradient-to: rgb(244 247 252 / 0.55) !important;
 }
 
 html.light .bg-\[\#03122E\],
@@ -181,6 +184,7 @@ html.light .bg-\[\#04173A\]\/85,
 html.light .bg-\[\#04173A\]\/80,
 html.light .bg-\[\#04173A\]\/75,
 html.light .bg-\[\#04173A\]\/70,
+html.light .bg-\[\#062453\],
 html.light .bg-\[\#062453\]\/35,
 html.light .bg-\[\#062453\]\/40,
 html.light .bg-\[\#062453\]\/45,

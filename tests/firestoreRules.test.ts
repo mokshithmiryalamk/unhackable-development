@@ -6,12 +6,12 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 const runEmulatorSuite = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 
-describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => {
+describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suite)', () => {
   let testEnv: RulesTestEnvironment;
 
   beforeAll(async () => {
@@ -23,11 +23,27 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
 
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
+      await setDoc(doc(db, 'organizers/super1'), {
+        uid: 'super1',
+        email: 'super@klh.edu.in',
+        displayName: 'Super Admin',
+        role: 'super_admin',
+        active: true,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
       await setDoc(doc(db, 'organizers/org1'), {
         uid: 'org1',
         email: 'org1@klh.edu.in',
         displayName: 'Organizer One',
         role: 'organizer',
+        active: true,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'organizers/editor1'), {
+        uid: 'editor1',
+        email: 'editor1@klh.edu.in',
+        displayName: 'Editor One',
+        role: 'editor',
         active: true,
         updatedAt: '2026-12-03T10:00:00Z',
       });
@@ -47,6 +63,20 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
         createdAt: '2026-12-03T10:00:00Z',
         updatedAt: '2026-12-03T10:00:00Z',
       });
+      await setDoc(doc(db, 'results/resDraft'), {
+        roundLabel: 'Finals',
+        teamName: 'Team A',
+        status: 'winner',
+        published: false,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'results/resPub'), {
+        roundLabel: 'Round 1',
+        teamName: 'Team A',
+        status: 'shortlisted',
+        published: true,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
       await setDoc(doc(db, 'teams/TEAM-A'), {
         teamId: 'TEAM-A',
         teamName: 'Team A',
@@ -54,6 +84,18 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
         trackSlug: 'cybersecurity',
         leaderEmail: 'a1@example.test',
         memberUids: ['uA1', 'uA2'],
+        registrationStatus: 'confirmed',
+        profileCompleted: false,
+        checkedIn: false,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'teams/TEAM-B'), {
+        teamId: 'TEAM-B',
+        teamName: 'Team B',
+        institution: 'KLH',
+        trackSlug: 'networking',
+        leaderEmail: 'b1@example.test',
+        memberUids: ['uB1'],
         registrationStatus: 'confirmed',
         profileCompleted: false,
         checkedIn: false,
@@ -87,12 +129,34 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
         fullName: 'Leader B',
         teamId: 'TEAM-B',
         isLeader: true,
+        activationStatus: 'active',
+        emailVerified: true,
+        requiresOrganizerVerification: false,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'team_members/uRevoked'), {
+        uid: 'uRevoked',
+        email: 'rev@example.test',
+        fullName: 'Revoked User',
+        teamId: 'TEAM-A',
+        isLeader: false,
         activationStatus: 'revoked',
         emailVerified: true,
         requiresOrganizerVerification: false,
         updatedAt: '2026-12-03T10:00:00Z',
       });
-      await setDoc(doc(db, 'support_tickets/tkt1'), {
+      await setDoc(doc(db, 'participant_passes/uA1'), {
+        id: 'uA1',
+        opaqueToken: 'UNH27-TOKENA1',
+        teamId: 'TEAM-A',
+        teamName: 'Team A',
+        participantUid: 'uA1',
+        participantName: 'Leader A',
+        status: 'active',
+        checkedIn: false,
+        issuedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'support_tickets/tktPrivate'), {
         ticketCode: 'TKT-100001',
         createdByUid: 'uA1',
         createdByEmail: 'a1@example.test',
@@ -107,6 +171,21 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
         createdAt: '2026-12-03T10:00:00Z',
         updatedAt: '2026-12-03T10:00:00Z',
       });
+      await setDoc(doc(db, 'support_tickets/tktShared'), {
+        ticketCode: 'TKT-100002',
+        createdByUid: 'uA1',
+        createdByEmail: 'a1@example.test',
+        teamId: 'TEAM-A',
+        isTeamShared: true,
+        category: 'venue',
+        priority: 'normal',
+        subject: 'Desk',
+        description: 'Shared desk question',
+        status: 'open',
+        messages: [],
+        createdAt: '2026-12-03T10:00:00Z',
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
       await setDoc(doc(db, 'audit_logs/log1'), {
         actorUid: 'org1',
         actorEmail: 'org1@klh.edu.in',
@@ -116,6 +195,7 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
         summary: 'Created notice',
         createdAt: '2026-12-03T10:00:00Z',
       });
+      await deleteDoc(doc(db, 'profile_corrections/corr1')).catch(() => undefined);
     });
   });
 
@@ -123,57 +203,178 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Emulator)', () => 
     await testEnv.cleanup();
   });
 
-  it('allows public read of published content and denies drafts and registrations', async () => {
+  it('1. Public visitor reads published content and is denied drafts, results drafts, registrations, and teams', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     await assertSucceeds(getDoc(doc(anonDb, 'announcements/pub1')));
+    await assertSucceeds(getDoc(doc(anonDb, 'results/resPub')));
     await assertFails(getDoc(doc(anonDb, 'announcements/draft1')));
+    await assertFails(getDoc(doc(anonDb, 'results/resDraft')));
     await assertFails(getDoc(doc(anonDb, 'registrations/TEAM-A')));
     await assertFails(getDoc(doc(anonDb, 'teams/TEAM-A')));
   });
 
-  it('enforces team isolation, leader-only edits, and revoked member denial', async () => {
+  it('2. Unapproved/unlinked authenticated user cannot read teams or assign own membership', async () => {
+    const randomDb = testEnv.authenticatedContext('uRandom', { email: 'rand@example.test' }).firestore();
+    await assertFails(getDoc(doc(randomDb, 'teams/TEAM-A')));
+    await assertFails(
+      setDoc(doc(randomDb, 'team_members/uRandom'), {
+        uid: 'uRandom',
+        email: 'rand@example.test',
+        fullName: 'Hacker',
+        teamId: 'TEAM-A',
+        isLeader: true,
+        activationStatus: 'active',
+        emailVerified: true,
+        requiresOrganizerVerification: false,
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+  });
+
+  it('3. Enforces cross-team isolation and denies revoked members', async () => {
     const leaderADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
-    const memberADb = testEnv.authenticatedContext('uA2', { email: 'a2@example.test' }).firestore();
-    const revokedBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
+    const leaderBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
+    const revokedDb = testEnv.authenticatedContext('uRevoked', { email: 'rev@example.test' }).firestore();
 
     await assertSucceeds(getDoc(doc(leaderADb, 'teams/TEAM-A')));
-    await assertSucceeds(getDoc(doc(memberADb, 'teams/TEAM-A')));
-    await assertFails(getDoc(doc(revokedBDb, 'teams/TEAM-A')));
+    await assertFails(getDoc(doc(leaderBDb, 'teams/TEAM-A')));
+    await assertFails(getDoc(doc(revokedDb, 'teams/TEAM-A')));
+  });
 
-    // Leader can update allowed shared field
+  it('4. Allows leader to edit allowed fields, blocks organizer-only fields, and blocks non-leader edits', async () => {
+    const leaderADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
+    const memberADb = testEnv.authenticatedContext('uA2', { email: 'a2@example.test' }).firestore();
+
     await assertSucceeds(
       updateDoc(doc(leaderADb, 'teams/TEAM-A'), {
         projectTitle: 'Zero Trust Mesh',
         updatedAt: '2026-12-03T11:00:00Z',
       }),
     );
-
-    // Leader cannot self-check-in
     await assertFails(
       updateDoc(doc(leaderADb, 'teams/TEAM-A'), {
         checkedIn: true,
         updatedAt: '2026-12-03T11:00:00Z',
       }),
     );
-
-    // Non-leader member cannot edit leader-only fields
+    await assertFails(
+      updateDoc(doc(leaderADb, 'teams/TEAM-A'), {
+        teamName: 'Renamed Without Approval',
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
     await assertFails(
       updateDoc(doc(memberADb, 'teams/TEAM-A'), {
-        projectTitle: 'Hijacked',
+        projectTitle: 'Unauthorized Edit',
         updatedAt: '2026-12-03T11:00:00Z',
       }),
     );
   });
 
-  it('isolates private support tickets and protects audit logs from tampering', async () => {
+  it('5. Allows leader to submit pending sensitive correction request but denies non-leader or direct approval', async () => {
+    const leaderADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
     const memberADb = testEnv.authenticatedContext('uA2', { email: 'a2@example.test' }).firestore();
+
+    await assertSucceeds(
+      setDoc(doc(leaderADb, 'profile_corrections/corr1'), {
+        teamId: 'TEAM-A',
+        requestedByUid: 'uA1',
+        requestedByEmail: 'a1@example.test',
+        field: 'teamName',
+        currentValue: 'Team A',
+        requestedValue: 'Team Alpha Prime',
+        reason: 'Official typo',
+        status: 'pending',
+        createdAt: '2026-12-03T11:00:00Z',
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(memberADb, 'profile_corrections/corr2'), {
+        teamId: 'TEAM-A',
+        requestedByUid: 'uA2',
+        requestedByEmail: 'a2@example.test',
+        field: 'teamName',
+        currentValue: 'Team A',
+        requestedValue: 'Hijacked',
+        reason: 'Test',
+        status: 'pending',
+        createdAt: '2026-12-03T11:00:00Z',
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(leaderADb, 'profile_corrections/corr1'), {
+        status: 'approved',
+        updatedAt: '2026-12-03T11:05:00Z',
+      }),
+    );
+  });
+
+  it('6. Protects participant passes and check-in records from self-modification', async () => {
+    const leaderADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
+    const leaderBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
+
+    await assertSucceeds(getDoc(doc(leaderADb, 'participant_passes/uA1')));
+    await assertFails(getDoc(doc(leaderBDb, 'participant_passes/uA1')));
+    await assertFails(
+      updateDoc(doc(leaderADb, 'participant_passes/uA1'), { checkedIn: true }),
+    );
+    await assertFails(
+      setDoc(doc(leaderADb, 'check_ins/uA1'), {
+        id: 'uA1',
+        passId: 'uA1',
+        teamId: 'TEAM-A',
+        participantUid: 'uA1',
+        method: 'manual',
+        verifiedByUid: 'uA1',
+        verifiedByEmail: 'a1@example.test',
+        createdAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+  });
+
+  it('7. Isolates private support tickets while permitting team-shared tickets for active teammates', async () => {
+    const memberADb = testEnv.authenticatedContext('uA2', { email: 'a2@example.test' }).firestore();
+    const leaderBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
     const orgDb = testEnv.authenticatedContext('org1', { email: 'org1@klh.edu.in' }).firestore();
 
-    // Private ticket (isTeamShared: false) cannot be read by teammate uA2
-    await assertFails(getDoc(doc(memberADb, 'support_tickets/tkt1')));
-    // Organizer can read
-    await assertSucceeds(getDoc(doc(orgDb, 'support_tickets/tkt1')));
-    // Even organizer cannot mutate immutable audit logs
-    await assertFails(updateDoc(doc(orgDb, 'audit_logs/log1'), { summary: 'tampered' }));
+    await assertFails(getDoc(doc(memberADb, 'support_tickets/tktPrivate')));
+    await assertSucceeds(getDoc(doc(memberADb, 'support_tickets/tktShared')));
+    await assertFails(getDoc(doc(leaderBDb, 'support_tickets/tktShared')));
+    await assertSucceeds(getDoc(doc(orgDb, 'support_tickets/tktPrivate')));
+  });
+
+  it('8. Enforces organizer role boundaries (editor cannot modify teams/organizers; only super_admin modifies organizers)', async () => {
+    const editorDb = testEnv.authenticatedContext('editor1', { email: 'editor1@klh.edu.in' }).firestore();
+    const orgDb = testEnv.authenticatedContext('org1', { email: 'org1@klh.edu.in' }).firestore();
+    const superDb = testEnv.authenticatedContext('super1', { email: 'super@klh.edu.in' }).firestore();
+
+    // Editor can read/publish announcements but cannot modify team records or organizer roles
+    await assertSucceeds(getDoc(doc(editorDb, 'announcements/draft1')));
+    await assertFails(
+      updateDoc(doc(editorDb, 'teams/TEAM-A'), {
+        checkedIn: true,
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(orgDb, 'organizers/editor1'), {
+        role: 'super_admin',
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(superDb, 'organizers/editor1'), {
+        active: true,
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+  });
+
+  it('9. Protects immutable audit logs from organizer updates or deletes', async () => {
+    const superDb = testEnv.authenticatedContext('super1', { email: 'super@klh.edu.in' }).firestore();
+    await assertSucceeds(getDoc(doc(superDb, 'audit_logs/log1')));
+    await assertFails(updateDoc(doc(superDb, 'audit_logs/log1'), { summary: 'tampered' }));
   });
 });

@@ -25,6 +25,8 @@ export const appEnv = {
     firestoreHost: import.meta.env.VITE_FIRESTORE_EMULATOR_HOST ?? '127.0.0.1',
     firestorePort: Number(import.meta.env.VITE_FIRESTORE_EMULATOR_PORT ?? 8080),
     authUrl: import.meta.env.VITE_AUTH_EMULATOR_URL ?? 'http://127.0.0.1:9099',
+    functionsHost: import.meta.env.VITE_FUNCTIONS_EMULATOR_HOST ?? '127.0.0.1',
+    functionsPort: Number(import.meta.env.VITE_FUNCTIONS_EMULATOR_PORT ?? 5001),
   },
   isDevelopment: import.meta.env.DEV,
   isProduction: import.meta.env.PROD,

@@ -1,5 +1,4 @@
 import { motion, useReducedMotion } from 'motion/react';
-import ElectricBorder from '@/components/animations/reactbits/ElectricBorder';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { usePortalTheme } from '@/hooks/usePortalTheme';
 import { formatInr } from '@/utils/format';
@@ -24,7 +23,6 @@ export function PrizesSection() {
       aria-labelledby="prizes-heading"
       className="relative overflow-hidden border-b border-[#DCEEFF]/12 bg-[#020817] py-24 sm:py-28"
     >
-      {/* Focused Stage Beam */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-80"
@@ -50,52 +48,42 @@ export function PrizesSection() {
           </p>
         </div>
 
-        {/* Sculptural First-Prize Monolith */}
+        {/* Architectural Typographic First-Prize Stage (Non-Boxy) */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5 }}
-          className="mt-12"
+          className="relative mt-14 border-b border-[#DCEEFF]/15 pb-14"
         >
-          <ElectricBorder
-            color="#00C8F5"
-            glowColor="#0878F9"
-            speed={0.75}
-            chaos={0.18}
-            borderRadius={12}
-            active={!prefersReducedMotion}
-            interactive={!prefersReducedMotion}
-          >
-            <div className="grid items-center gap-8 rounded-[12px] bg-gradient-to-br from-[#062453]/85 via-[#03122E] to-[#020817] px-7 py-10 sm:px-12 sm:py-14 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.22em] text-[#00C8F5] uppercase">
-                  01 // {firstPrize.tier}
-                </span>
-                <h3 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] sm:text-4xl">
-                  {firstPrize.title}
-                </h3>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#93B4D8]">
-                  {firstPrize.description}
-                </p>
-              </div>
+          <div className="grid items-end gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <span className="inline-block border-l-2 border-[#00C8F5] pl-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.22em] text-[#00C8F5] uppercase">
+                01 // {firstPrize.tier}
+              </span>
+              <h3 className="mt-4 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] sm:text-4xl">
+                {firstPrize.title}
+              </h3>
+              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#93B4D8]">
+                {firstPrize.description}
+              </p>
+            </div>
 
-              <div className="lg:col-span-7 lg:text-right">
-                <div className="font-[family-name:var(--font-display)] text-[clamp(3.25rem,8vw,6.25rem)] leading-none font-bold tracking-tight text-[#F7FAFF] tabular-nums">
-                  {formatInr(firstPrize.amountInr)}
-                </div>
+            <div className="lg:col-span-7 lg:text-right">
+              <div className="font-[family-name:var(--font-display)] text-[clamp(3.75rem,9vw,7rem)] leading-none font-bold tracking-tight text-[#F7FAFF] tabular-nums">
+                {formatInr(firstPrize.amountInr)}
               </div>
             </div>
-          </ElectricBorder>
+          </div>
         </motion.div>
 
         {/* Asymmetric Hairline Tiers for Second & Third Place */}
         {secondaryPrizes.length > 0 && (
-          <div className="mt-10 grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-y border-[#DCEEFF]/12 md:grid-cols-2 md:divide-x md:divide-y-0">
+          <div className="grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-b border-[#DCEEFF]/12 md:grid-cols-2 md:divide-x md:divide-y-0">
             {secondaryPrizes.map((prize, idx) => (
               <div
                 key={prize.id}
-                className={`py-8 ${idx === 0 ? 'md:pr-10' : 'md:pl-10'}`}
+                className={`py-10 ${idx === 0 ? 'md:pr-10' : 'md:pl-10'}`}
               >
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#DCEEFF]/75 uppercase">

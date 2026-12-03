@@ -1,9 +1,10 @@
 import type { User } from 'firebase/auth';
 import { cacheService } from '@/services/cacheService';
-import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
+import { getFirebaseFunctions, getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
   ParticipantPass,
   ProfileCorrectionRequest,
+  SupportMessage,
   SupportTicket,
   SupportTicketCategory,
   TeamMemberRecord,
@@ -39,16 +40,27 @@ export const participantService = {
 
     let cancelled = false;
     let unsubAuth: (() => void) | null = null;
+    let unsubTeam: (() => void) | null = null;
+    let unsubPass: (() => void) | null = null;
+
+    const cleanupDocListeners = () => {
+      unsubTeam?.();
+      unsubPass?.();
+      unsubTeam = null;
+      unsubPass = null;
+    };
 
     void (async () => {
       const runtime = await getFirebaseRuntime();
       if (!runtime || cancelled) return;
-      const [{ onAuthStateChanged }, { doc, getDoc }] = await Promise.all([
+      const [{ onAuthStateChanged }, { doc, getDoc, onSnapshot }] = await Promise.all([
         import('firebase/auth'),
         import('firebase/firestore'),
       ]);
 
       unsubAuth = onAuthStateChanged(runtime.auth, async (user) => {
+        cleanupDocListeners();
+
         if (!user) {
           callback({
             user: null,
@@ -85,17 +97,27 @@ export const participantService = {
             return;
           }
 
-          const [teamSnap, passSnap] = await Promise.all([
-            getDoc(doc(runtime.db, 'teams', member.teamId)),
-            getDoc(doc(runtime.db, 'participant_passes', user.uid)),
-          ]);
+          let latestTeam: TeamRecord | null = null;
+          let latestPass: ParticipantPass | null = null;
 
-          callback({
-            user,
-            member,
-            team: teamSnap.exists() ? (teamSnap.data() as TeamRecord) : null,
-            pass: passSnap.exists() ? (passSnap.data() as ParticipantPass) : null,
-            isActivated: true,
+          const emit = () => {
+            callback({
+              user,
+              member,
+              team: latestTeam,
+              pass: latestPass,
+              isActivated: true,
+            });
+          };
+
+          unsubTeam = onSnapshot(doc(runtime.db, 'teams', member.teamId), (snap) => {
+            latestTeam = snap.exists() ? (snap.data() as TeamRecord) : null;
+            emit();
+          });
+
+          unsubPass = onSnapshot(doc(runtime.db, 'participant_passes', user.uid), (snap) => {
+            latestPass = snap.exists() ? (snap.data() as ParticipantPass) : null;
+            emit();
           });
         } catch {
           callback({
@@ -111,6 +133,7 @@ export const participantService = {
 
     return () => {
       cancelled = true;
+      cleanupDocListeners();
       unsubAuth?.();
     };
   },
@@ -141,8 +164,11 @@ export const participantService = {
     if (!runtime.auth.currentUser.emailVerified) {
       throw new Error('Please verify your email address before activating.');
     }
-    const { getFunctions, httpsCallable } = await import('firebase/functions');
-    const functions = getFunctions(runtime.app);
+    // Force-refresh ID token so Cloud Functions see the updated email_verified claim immediately.
+    await runtime.auth.currentUser.getIdToken(true);
+    const functions = await getFirebaseFunctions();
+    if (!functions) throw new Error('Firebase Functions is not configured.');
+    const { httpsCallable } = await import('firebase/functions');
     const fn = httpsCallable<undefined, { activated: boolean; teamId: string; isLeader: boolean }>(
       functions,
       'activateParticipantAccount',
@@ -175,7 +201,6 @@ export const participantService = {
       const { signOut } = await import('firebase/auth');
       await signOut(runtime.auth);
     }
-    // Clear cached snapshots on shared-device logout.
     cacheService.clear();
   },
 
@@ -246,6 +271,34 @@ export const participantService = {
       status: 'open',
       messages: [],
       createdAt: now,
+      updatedAt: now,
+    });
+  },
+
+  async replyToSupportTicket(
+    ticketId: string,
+    senderUid: string,
+    senderEmail: string,
+    existingMessages: SupportMessage[],
+    body: string,
+  ): Promise<void> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) throw new Error('Firebase is not configured.');
+    const { doc, updateDoc } = await import('firebase/firestore');
+    const now = new Date().toISOString();
+    const nextMessages: SupportMessage[] = [
+      ...existingMessages,
+      {
+        id: `msg-${Date.now()}`,
+        senderUid,
+        senderEmail,
+        senderRole: 'participant',
+        body: body.trim(),
+        createdAt: now,
+      },
+    ];
+    await updateDoc(doc(runtime.db, 'support_tickets', ticketId), {
+      messages: nextMessages,
       updatedAt: now,
     });
   },

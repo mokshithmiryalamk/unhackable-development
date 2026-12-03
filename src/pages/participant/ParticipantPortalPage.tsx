@@ -53,6 +53,10 @@ export function ParticipantPortalPage() {
   const [ticketSubj, setTicketSubj] = useState('');
   const [ticketDesc, setTicketDesc] = useState('');
   const [ticketShared, setTicketShared] = useState(true);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  // Preparation checklist (local persisted per team)
+  const [prepChecks, setPrepChecks] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     return participantService.subscribeSession((next) => {
@@ -273,6 +277,36 @@ export function ParticipantPortalPage() {
                     ))}
                   </ul>
                 </div>
+
+                {/* Preparation Checklist */}
+                <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+                  <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                    Preparation Checklist
+                  </h2>
+                  <div className="mt-4 space-y-2.5 text-sm text-[#DCEEFF]">
+                    {[
+                      'Verify institutional ID & digital pass QR',
+                      'Confirm laptop, chargers, and required development tools',
+                      'Review competition track guidelines & evaluation rubric',
+                    ].map((item) => (
+                      <label key={item} className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(prepChecks[item])}
+                          onChange={(e) =>
+                            setPrepChecks((prev) => ({
+                              ...prev,
+                              [item]: e.target.checked,
+                            }))
+                          }
+                        />
+                        <span className={prepChecks[item] ? 'line-through opacity-70' : ''}>
+                          {item}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -473,18 +507,70 @@ export function ParticipantPortalPage() {
                   </button>
                 </form>
 
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {tickets.map((t) => (
                     <div
                       key={t.id}
-                      className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-4"
+                      className="space-y-3 rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5"
                     >
                       <div className="flex justify-between font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
                         <span>{t.ticketCode} • {t.category}</span>
                         <span className="uppercase">{t.status}</span>
                       </div>
-                      <p className="mt-1 font-semibold text-[#F7FAFF]">{t.subject}</p>
-                      <p className="mt-1 text-xs text-[#93B4D8]">{t.description}</p>
+                      <p className="font-semibold text-[#F7FAFF]">{t.subject}</p>
+                      <p className="text-xs text-[#93B4D8]">{t.description}</p>
+
+                      {t.messages && t.messages.length > 0 && (
+                        <div className="space-y-2 border-t border-[#DCEEFF]/10 pt-3">
+                          {t.messages.map((msg) => (
+                            <div
+                              key={msg.id}
+                              className="rounded-lg bg-[#020817]/70 px-3 py-2 text-xs"
+                            >
+                              <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                                {msg.senderRole} ({msg.senderEmail})
+                              </span>
+                              <p className="mt-0.5 text-[#DCEEFF]">{msg.body}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {t.status !== 'closed' && (
+                        <div className="flex gap-2">
+                          <input
+                            value={replyDrafts[t.id] ?? ''}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [t.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Reply to organizer..."
+                            className="flex-1 rounded border border-[#DCEEFF]/20 bg-[#020817] px-3 py-1.5 text-xs text-[#F7FAFF]"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const body = (replyDrafts[t.id] ?? '').trim();
+                              if (!body) return;
+                              await participantService.replyToSupportTicket(
+                                t.id,
+                                member.uid,
+                                member.email,
+                                t.messages ?? [],
+                                body,
+                              );
+                              setReplyDrafts((prev) => ({ ...prev, [t.id]: '' }));
+                              setTickets(await participantService.listMyTickets(member.uid));
+                              setFeedback('Reply sent.');
+                            }}
+                            className="rounded bg-[#0878F9] px-3 py-1.5 text-xs font-semibold text-[#F7FAFF]"
+                          >
+                            Send Reply
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

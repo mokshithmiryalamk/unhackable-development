@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Check, LifeBuoy, QrCode, Upload, Users, X } from 'lucide-react';
 import { adminService } from '@/services/adminService';
-import { getFirebaseRuntime } from '@/services/firebaseClient';
+import { getFirebaseFunctions } from '@/services/firebaseClient';
 import type {
   ProfileCorrectionRequest,
   RegistrationRecord,
@@ -140,6 +140,34 @@ export function RegistrationImportTab({
               {committing ? 'Importing...' : `Commit ${preview.validRecords.length} Records`}
             </button>
           </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-xs text-slate-400">
+          {registrations.length} registration record(s)
+        </span>
+        {registrations.some((r) => r.status === 'received') && (
+          <button
+            type="button"
+            onClick={async () => {
+              const pending = registrations.filter((r) => r.status === 'received');
+              for (const reg of pending) {
+                await adminService.updateItem(
+                  'registrations',
+                  reg.id,
+                  { status: 'confirmed', updatedAt: new Date().toISOString() },
+                  actor,
+                  `Bulk approved registration ${reg.registrationRef}`,
+                );
+              }
+              await onRefresh();
+              notify(`Bulk approved ${pending.length} registration(s).`);
+            }}
+            className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+          >
+            Bulk Approve Received ({registrations.filter((r) => r.status === 'received').length})
+          </button>
         )}
       </div>
 
@@ -338,16 +366,17 @@ export function CheckInTab({
 }) {
   const [tokenInput, setTokenInput] = useState('');
   const [resultMsg, setResultMsg] = useState<string | null>(null);
+  const cameraSupported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
   const handleQrCheckIn = async (e: FormEvent) => {
     e.preventDefault();
-    const runtime = await getFirebaseRuntime();
-    if (!runtime) return;
-    const { getFunctions, httpsCallable } = await import('firebase/functions');
+    const functions = await getFirebaseFunctions();
+    if (!functions) return;
+    const { httpsCallable } = await import('firebase/functions');
     const fn = httpsCallable<
       { opaqueToken: string; method: 'qr' | 'manual' },
       { alreadyCheckedIn: boolean; teamId: string; checkedInAt: string }
-    >(getFunctions(runtime.app), 'verifyAndCheckInPass');
+    >(functions, 'verifyAndCheckInPass');
     const res = await fn({ opaqueToken: tokenInput.trim(), method: 'qr' });
     setTokenInput('');
     await onRefresh();
@@ -383,6 +412,11 @@ export function CheckInTab({
             Validate &amp; Check In
           </button>
         </div>
+        <p className="text-xs text-slate-400">
+          {cameraSupported
+            ? 'Browser BarcodeDetector API available; paste or scan opaque pass token below.'
+            : 'Camera BarcodeDetector unsupported in this browser; manual opaque-token entry active.'}
+        </p>
         {resultMsg && <p className="text-xs text-[#00C8F5]">{resultMsg}</p>}
       </form>
 
@@ -467,7 +501,7 @@ export function SupportQueueTab({
                     'support_tickets',
                     t.id,
                     {
-                      status: 'awaiting_participant',
+                      status: 'in_progress',
                       assignedToEmail: actor.email,
                       messages: [
                         ...(t.messages ?? []),

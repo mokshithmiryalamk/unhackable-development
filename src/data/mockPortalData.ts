@@ -28,6 +28,21 @@ export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
     currentRoundLabel: 'Preliminary Planning',
     isConfirmedByOrganizers: false,
   },
+  registration: {
+    status: 'upcoming',
+    instructions:
+      'Registration is hosted on the official external registration platform. Once your registration is approved and imported, use your registered email to verify status and activate your participant workspace.',
+    buttonVisible: true,
+    isConfirmed: false,
+  },
+  certificates: {
+    status: 'not_available',
+    eligibilityNote:
+      'Certificates are issued to verified participants who complete venue check-in and hackathon participation requirements.',
+    distributionInstructions:
+      'Certificate availability dates and collection instructions will be published after event conclusion.',
+    isConfirmed: false,
+  },
   timer: {
     currentRoundLabel: 'Pre-Event Planning',
     isPaused: false,

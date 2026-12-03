@@ -1,17 +1,9 @@
-import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
-import {
-  connectAuthEmulator,
-  getAuth,
-  type Auth,
-} from 'firebase/auth';
-import {
-  connectFirestoreEmulator,
-  getFirestore,
-  type Firestore,
-} from 'firebase/firestore';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
 import { appEnv, hasFirebaseWebConfig } from '@/config/env';
 
-interface FirebaseRuntime {
+export interface FirebaseRuntime {
   app: FirebaseApp;
   auth: Auth;
   db: Firestore;
@@ -21,23 +13,33 @@ interface FirebaseRuntime {
 let cachedRuntime: FirebaseRuntime | null = null;
 let emulatorConnected = false;
 
+export function isFirebaseModeEnabled(): boolean {
+  if (appEnv.dataSourceMode === 'local') return false;
+  if (appEnv.dataSourceMode === 'emulator') return true;
+  return hasFirebaseWebConfig();
+}
+
 /**
- * Initializes Firebase Auth & Firestore only when mode is "emulator" or "firebase"
- * and valid configuration (or emulator mode) is active.
+ * Dynamically imports Firebase SDK modules only when emulator or remote mode is active,
+ * keeping the initial public bundle lightweight in local mode and before auth/db calls.
  */
-export function getFirebaseRuntime(): FirebaseRuntime | null {
+export async function getFirebaseRuntime(): Promise<FirebaseRuntime | null> {
   if (cachedRuntime) {
     return cachedRuntime;
   }
 
-  if (appEnv.dataSourceMode === 'local') {
+  if (!isFirebaseModeEnabled()) {
     return null;
   }
 
   const isEmulator = appEnv.dataSourceMode === 'emulator';
-  if (!isEmulator && !hasFirebaseWebConfig()) {
-    return null;
-  }
+
+  const [{ initializeApp, getApps }, { getAuth, connectAuthEmulator }, { getFirestore, connectFirestoreEmulator }] =
+    await Promise.all([
+      import('firebase/app'),
+      import('firebase/auth'),
+      import('firebase/firestore'),
+    ]);
 
   const config = isEmulator
     ? {

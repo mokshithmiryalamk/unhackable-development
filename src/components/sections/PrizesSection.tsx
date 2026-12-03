@@ -1,11 +1,13 @@
 import { motion, useReducedMotion } from 'motion/react';
 import ElectricBorder from '@/components/animations/reactbits/ElectricBorder';
 import { usePortalContent } from '@/hooks/usePortalContent';
+import { usePortalTheme } from '@/hooks/usePortalTheme';
 import { formatInr } from '@/utils/format';
 
 export function PrizesSection() {
   const { snapshot } = usePortalContent();
-  const prefersReducedMotion = useReducedMotion();
+  const { lowDataMode } = usePortalTheme();
+  const prefersReducedMotion = useReducedMotion() || lowDataMode;
   const prizes = [...snapshot.prizes].sort((a, b) => a.rank - b.rank);
   const totalPool = prizes.reduce((sum, prize) => sum + prize.amountInr, 0);
 

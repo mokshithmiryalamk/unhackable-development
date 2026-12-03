@@ -11,6 +11,11 @@ export const ROUTES = {
   VENUE: '/venue',
   GALLERY: '/gallery',
   FAQ: '/faq',
+  SUPPORT: '/support',
+  REGISTER_STATUS: '/register-status',
+  ACTIVATE: '/activate',
+  LOGIN: '/login',
+  PARTICIPANT: '/participant',
   DISPLAY: '/display',
   ADMIN: '/admin',
 } as const;

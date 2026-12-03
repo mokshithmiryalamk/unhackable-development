@@ -1,0 +1,187 @@
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircle2, KeyRound, MailCheck, ShieldAlert } from 'lucide-react';
+import { PublicLayout } from '@/components/layout/PublicLayout';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
+import { participantService } from '@/services/participantService';
+
+export function ActivatePage() {
+  const navigate = useNavigate();
+  const backendConfigured = participantService.isBackendConfigured();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [step, setStep] = useState<'create' | 'verify' | 'done'>('create');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+
+  const handleCreateAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    try {
+      await participantService.registerAndSendVerification(email, password);
+      setStep('verify');
+      setInfo('Verification email sent. Verify your inbox link, then click Complete Activation.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to start activation.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCompleteActivation = async () => {
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    try {
+      await participantService.activateAfterVerification();
+      setStep('done');
+      navigate(ROUTES.PARTICIPANT);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Activation check failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow="Participant Onboarding"
+        title="Activate Participant Account"
+        description="Each approved team member activates their own account using their registered email, email ownership verification, and a personal password."
+      />
+
+      <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 sm:py-16">
+        {!backendConfigured && (
+          <div
+            role="status"
+            className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-xs text-amber-200"
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              <span>Local Preview Mode</span>
+            </div>
+            <p className="mt-1">
+              Firebase Authentication is inactive in local mode. Configure{' '}
+              <code>VITE_DATA_SOURCE_MODE=emulator</code> or <code>firebase</code> in{' '}
+              <code>.env.local</code> to activate live participant accounts.
+            </p>
+          </div>
+        )}
+
+        <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7">
+          {step === 'create' && (
+            <form onSubmit={(e) => void handleCreateAccount(e)} className="space-y-4">
+              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <span>Step 1 // Create Personal Credentials</span>
+              </div>
+
+              <div>
+                <label htmlFor="act-email" className="block text-xs font-medium text-[#DCEEFF]">
+                  Registered Email Address
+                </label>
+                <input
+                  id="act-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="member@institution.edu"
+                  className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="act-password" className="block text-xs font-medium text-[#DCEEFF]">
+                  Create Password (min 8 characters)
+                </label>
+                <input
+                  id="act-password"
+                  type="password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                />
+              </div>
+
+              {error && (
+                <p role="alert" className="text-xs text-red-400">
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={busy || !backendConfigured}
+                className="w-full rounded-md bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? 'Creating Account...' : 'Create Account & Send Verification'}
+              </button>
+            </form>
+          )}
+
+          {step === 'verify' && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                <MailCheck className="h-4 w-4" aria-hidden="true" />
+                <span>Step 2 // Verify Email &amp; Link Team</span>
+              </div>
+
+              {info && <p className="text-sm text-[#DCEEFF]">{info}</p>}
+              {error && (
+                <p role="alert" className="text-xs text-red-400">
+                  {error}
+                </p>
+              )}
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleCompleteActivation()}
+                  className="rounded-md bg-[#0878F9] px-5 py-2.5 text-sm font-semibold text-[#F7FAFF]"
+                >
+                  {busy ? 'Verifying...' : 'Complete Activation'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void participantService.resendVerification()}
+                  className="rounded-md border border-[#DCEEFF]/20 px-4 py-2.5 text-xs text-[#DCEEFF]"
+                >
+                  Resend Verification
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'done' && (
+            <div className="flex items-center gap-3 text-emerald-300">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              <span>Account activated! Redirecting to your team workspace...</span>
+            </div>
+          )}
+
+          <div className="mt-6 flex items-center justify-between border-t border-[#DCEEFF]/12 pt-4 text-xs text-[#93B4D8]">
+            <Link to={ROUTES.LOGIN} className="hover:text-[#00C8F5]">
+              Already activated? Sign In →
+            </Link>
+            <Link to={ROUTES.REGISTER_STATUS} className="hover:text-[#00C8F5]">
+              Check Status
+            </Link>
+          </div>
+        </div>
+      </div>
+    </PublicLayout>
+  );
+}
+
+export default ActivatePage;

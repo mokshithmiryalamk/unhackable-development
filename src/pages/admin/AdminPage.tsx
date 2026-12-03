@@ -10,18 +10,28 @@ import {
   FileText,
   History,
   Layers,
+  LifeBuoy,
   Lock,
   LogOut,
   Megaphone,
   Monitor,
   Plus,
+  QrCode,
   ShieldAlert,
   Trash2,
   Trophy,
+  Upload,
+  Users,
 } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { appEnv } from '@/config/env';
 import { usePortalContent } from '@/hooks/usePortalContent';
+import {
+  CheckInTab,
+  RegistrationImportTab,
+  SupportQueueTab,
+  TeamsAndCorrectionsTab,
+} from '@/pages/admin/OrganizerOpsModules';
 import { adminService, type AdminSessionState } from '@/services/adminService';
 import { analyticsService } from '@/services/analyticsService';
 import type {
@@ -31,12 +41,20 @@ import type {
   EventPhaseOverride,
   PortalSectionKey,
   ProblemStatement,
+  ProfileCorrectionRequest,
+  RegistrationRecord,
   ScheduleItem,
   ShortlistResultItem,
+  SupportTicket,
+  TeamRecord,
 } from '@/types/portal';
 
 type AdminTab =
   | 'overview'
+  | 'registrations'
+  | 'teams'
+  | 'checkin'
+  | 'support'
   | 'lifecycle'
   | 'announcements'
   | 'schedule'
@@ -64,6 +82,10 @@ export function AdminPage() {
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [challenges, setChallenges] = useState<ProblemStatement[]>([]);
   const [results, setResults] = useState<ShortlistResultItem[]>([]);
+  const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [teams, setTeams] = useState<TeamRecord[]>([]);
+  const [corrections, setCorrections] = useState<ProfileCorrectionRequest[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
 
   // Form inputs
@@ -91,17 +113,25 @@ export function AdminPage() {
 
   const loadAdminCollections = async () => {
     if (!session.isAuthorized) return;
-    const [ann, sch, ps, res, logs] = await Promise.all([
+    const [ann, sch, ps, res, regs, tms, corrs, tix, logs] = await Promise.all([
       adminService.listCollection<AnnouncementItem>('announcements'),
       adminService.listCollection<ScheduleItem>('schedule'),
       adminService.listCollection<ProblemStatement>('problem_statements'),
       adminService.listCollection<ShortlistResultItem>('results'),
+      adminService.listCollection<RegistrationRecord>('registrations'),
+      adminService.listCollection<TeamRecord>('teams'),
+      adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
+      adminService.listCollection<SupportTicket>('support_tickets'),
       adminService.listAuditLogs(25),
     ]);
     setAnnouncements(ann);
     setSchedule(sch);
     setChallenges(ps);
     setResults(res);
+    setRegistrations(regs);
+    setTeams(tms);
+    setCorrections(corrs);
+    setSupportTickets(tix);
     setAuditLogs(logs);
   };
 
@@ -110,11 +140,15 @@ export function AdminPage() {
     let active = true;
 
     async function syncAdmin() {
-      const [ann, sch, ps, res, logs] = await Promise.all([
+      const [ann, sch, ps, res, regs, tms, corrs, tix, logs] = await Promise.all([
         adminService.listCollection<AnnouncementItem>('announcements'),
         adminService.listCollection<ScheduleItem>('schedule'),
         adminService.listCollection<ProblemStatement>('problem_statements'),
         adminService.listCollection<ShortlistResultItem>('results'),
+        adminService.listCollection<RegistrationRecord>('registrations'),
+        adminService.listCollection<TeamRecord>('teams'),
+        adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
+        adminService.listCollection<SupportTicket>('support_tickets'),
         adminService.listAuditLogs(25),
       ]);
       if (!active) return;
@@ -122,6 +156,10 @@ export function AdminPage() {
       setSchedule(sch);
       setChallenges(ps);
       setResults(res);
+      setRegistrations(regs);
+      setTeams(tms);
+      setCorrections(corrs);
+      setSupportTickets(tix);
       setAuditLogs(logs);
     }
 
@@ -264,6 +302,10 @@ export function AdminPage() {
 
   const tabs: { id: AdminTab; label: string; icon: typeof Activity }[] = [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'registrations', label: 'Imports & Approvals', icon: Upload },
+    { id: 'teams', label: 'Teams & Corrections', icon: Users },
+    { id: 'checkin', label: 'Venue Check-In', icon: QrCode },
+    { id: 'support', label: 'Support Queue', icon: LifeBuoy },
     { id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
     { id: 'schedule', label: 'Schedule', icon: Calendar },
@@ -357,6 +399,43 @@ export function AdminPage() {
               </p>
             </div>
           </div>
+        )}
+
+        {/* Registrations, Teams, Check-In & Support Tabs */}
+        {activeTab === 'registrations' && actor && (
+          <RegistrationImportTab
+            registrations={registrations}
+            actor={actor}
+            onRefresh={loadAdminCollections}
+            notify={notify}
+          />
+        )}
+
+        {activeTab === 'teams' && actor && (
+          <TeamsAndCorrectionsTab
+            teams={teams}
+            corrections={corrections}
+            actor={actor}
+            onRefresh={loadAdminCollections}
+            notify={notify}
+          />
+        )}
+
+        {activeTab === 'checkin' && (
+          <CheckInTab
+            teams={teams}
+            notify={notify}
+            onRefresh={loadAdminCollections}
+          />
+        )}
+
+        {activeTab === 'support' && actor && (
+          <SupportQueueTab
+            tickets={supportTickets}
+            actor={actor}
+            onRefresh={loadAdminCollections}
+            notify={notify}
+          />
         )}
 
         {/* Lifecycle, Timer & Display Tab */}

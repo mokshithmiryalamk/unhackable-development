@@ -1,5 +1,4 @@
-import { addDoc, collection } from 'firebase/firestore';
-import { getFirebaseRuntime } from '@/services/firebaseClient';
+import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 
 const LOCAL_ANALYTICS_KEY = 'unhackable_2027_local_analytics_v1';
 
@@ -20,7 +19,6 @@ export const analyticsService = {
   recordPageView(path: string): void {
     const deviceCategory = detectDeviceCategory();
 
-    // Update local aggregate counter without fingerprinting or PII.
     try {
       const current = this.getLocalSummary();
       current.totalViews += 1;
@@ -31,15 +29,17 @@ export const analyticsService = {
       // Ignore storage errors.
     }
 
-    const runtime = getFirebaseRuntime();
-    if (runtime) {
-      void addDoc(collection(runtime.db, 'analytics_events'), {
-        path: path.slice(0, 120),
-        deviceCategory,
-        createdAt: new Date().toISOString(),
-      }).catch(() => {
-        // Non-blocking analytics failure.
-      });
+    if (isFirebaseModeEnabled()) {
+      void (async () => {
+        const runtime = await getFirebaseRuntime();
+        if (!runtime) return;
+        const { addDoc, collection } = await import('firebase/firestore');
+        await addDoc(collection(runtime.db, 'analytics_events'), {
+          path: path.slice(0, 120),
+          deviceCategory,
+          createdAt: new Date().toISOString(),
+        }).catch(() => undefined);
+      })();
     }
   },
 

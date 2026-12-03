@@ -1,6 +1,7 @@
 /**
- * Core domain types for UNHACKABLE 2027 public portal, live hub,
- * organizer CMS, and Firebase Firestore synchronization.
+ * Core domain types for UNHACKABLE 2027 public portal, participant portal,
+ * registration verification, digital passes, check-in, support tickets,
+ * live event hub, and organizer operations console.
  */
 
 export type EventLifecycleStatus =
@@ -14,6 +15,15 @@ export type EventPhase = 'before' | 'during' | 'after';
 export type EventPhaseOverride = 'auto' | EventPhase;
 
 export type AnnouncementPriority = 'normal' | 'pinned' | 'emergency';
+export type AnnouncementCategory =
+  | 'general'
+  | 'technical'
+  | 'academic'
+  | 'logistical'
+  | 'registration'
+  | 'track'
+  | 'round'
+  | 'team';
 
 export type TrackSlug = 'cybersecurity' | 'networking' | 'artificial-intelligence';
 
@@ -22,6 +32,37 @@ export type ScheduleActivityStatus = 'completed' | 'ongoing' | 'upcoming';
 export type OrganizerRole = 'super_admin' | 'organizer' | 'editor';
 
 export type DisplayMode = 'countdown' | 'schedule' | 'announcements' | 'emergency';
+
+export type RegistrationStatusType =
+  | 'not_found'
+  | 'received'
+  | 'under_verification'
+  | 'confirmed'
+  | 'action_required'
+  | 'waitlisted'
+  | 'rejected'
+  | 'cancelled';
+
+export type SupportTicketStatus =
+  | 'open'
+  | 'assigned'
+  | 'in_progress'
+  | 'awaiting_participant'
+  | 'resolved'
+  | 'closed';
+
+export type SupportTicketCategory =
+  | 'registration'
+  | 'participant_accounts'
+  | 'team_information'
+  | 'technical'
+  | 'connectivity'
+  | 'venue'
+  | 'schedule'
+  | 'competition'
+  | 'resources'
+  | 'certificates'
+  | 'general';
 
 export type PortalSectionKey =
   | 'hero'
@@ -46,6 +87,24 @@ export type PortalSectionKey =
   | 'contact';
 
 export type SectionVisibilityMap = Record<PortalSectionKey, boolean>;
+
+export interface RegistrationConfig {
+  externalUrl?: string;
+  openingIso?: string;
+  closingIso?: string;
+  status: 'upcoming' | 'open' | 'closed' | 'paused';
+  instructions: string;
+  buttonVisible: boolean;
+  isConfirmed: boolean;
+}
+
+export interface CertificateInfo {
+  status: 'not_available' | 'processing' | 'available';
+  eligibilityNote: string;
+  distributionInstructions: string;
+  expectedDateLabel?: string;
+  isConfirmed: boolean;
+}
 
 export interface TimerConfig {
   startDateIso?: string;
@@ -92,6 +151,9 @@ export interface AnnouncementItem {
   title: string;
   body: string;
   priority: AnnouncementPriority;
+  category?: AnnouncementCategory;
+  targetTrack?: TrackSlug;
+  targetTeamId?: string;
   published: boolean;
   createdAt: string;
   updatedAt: string;
@@ -104,6 +166,8 @@ export interface ScheduleItem {
   dayLabel: string;
   startTimeIso: string;
   endTimeIso: string;
+  previousStartTimeIso?: string;
+  previousEndTimeIso?: string;
   location?: string;
   status: ScheduleActivityStatus;
   isCurrentRound?: boolean;
@@ -129,6 +193,8 @@ export interface ProblemStatement {
   code: string;
   title: string;
   summary: string;
+  roundLabel?: string;
+  version?: string;
   difficulty?: 'foundational' | 'intermediate' | 'advanced';
   published: boolean;
   updatedAt: string;
@@ -189,6 +255,7 @@ export interface ResourceDocument {
   fileUrl: string;
   fileType: string;
   fileSizeLabel?: string;
+  revision?: string;
   category?: 'handbook' | 'guidelines' | 'schedule' | 'preparation' | 'problem';
   published: boolean;
   updatedAt: string;
@@ -202,6 +269,9 @@ export interface VenueInfo {
   competitionAreas?: string;
   foodAreas?: string;
   helpDeskInfo?: string;
+  wifiInstructions?: string;
+  parkingInfo?: string;
+  accessibilityInfo?: string;
   emergencyContact?: string;
   roomDetails?: string;
   mapUrl?: string;
@@ -213,6 +283,7 @@ export interface ShortlistResultItem {
   id: string;
   roundLabel: string;
   teamName: string;
+  teamId?: string;
   trackSlug?: TrackSlug;
   rankLabel?: string;
   score?: number;
@@ -250,6 +321,141 @@ export interface ContactInfo {
   isConfirmed: boolean;
 }
 
+export interface RegistrationMemberEntry {
+  email: string;
+  fullName: string;
+  isLeader: boolean;
+  requiresVerification: boolean;
+}
+
+export interface RegistrationRecord {
+  id: string;
+  registrationRef: string;
+  teamId: string;
+  teamName: string;
+  institution: string;
+  trackSlug: TrackSlug;
+  leaderEmail: string;
+  members: RegistrationMemberEntry[];
+  status: RegistrationStatusType;
+  statusNote?: string;
+  importBatchId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ImportBatchRecord {
+  id: string;
+  fileName: string;
+  importedByEmail: string;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  createdAt: string;
+}
+
+export interface TeamRecord {
+  teamId: string;
+  teamName: string;
+  institution: string;
+  trackSlug: TrackSlug;
+  leaderUid?: string;
+  leaderEmail: string;
+  memberUids: string[];
+  memberEmails: string[];
+  registrationStatus: RegistrationStatusType;
+  profileCompleted: boolean;
+  projectTitle?: string;
+  githubOrRepoNote?: string;
+  reportingDesk?: string;
+  venueRoom?: string;
+  checkedIn: boolean;
+  checkedInAt?: string;
+  checkedInByEmail?: string;
+  qualificationStatus?: string;
+  updatedAt: string;
+}
+
+export interface TeamMemberRecord {
+  uid: string;
+  email: string;
+  fullName: string;
+  teamId: string;
+  isLeader: boolean;
+  activationStatus: 'pending_activation' | 'active' | 'revoked';
+  emailVerified: boolean;
+  requiresOrganizerVerification: boolean;
+  updatedAt: string;
+}
+
+export interface ProfileCorrectionRequest {
+  id: string;
+  teamId: string;
+  requestedByUid: string;
+  requestedByEmail: string;
+  field: 'leaderEmail' | 'memberReplacement' | 'trackSlug' | 'teamName' | 'other';
+  currentValue: string;
+  requestedValue: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedByEmail?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ParticipantPass {
+  id: string;
+  opaqueToken: string;
+  teamId: string;
+  teamName: string;
+  participantUid: string;
+  participantName: string;
+  status: 'active' | 'revoked' | 'expired';
+  checkedIn: boolean;
+  checkedInAt?: string;
+  issuedAt: string;
+}
+
+export interface CheckInRecord {
+  id: string;
+  passId: string;
+  opaqueToken?: string;
+  teamId: string;
+  participantUid?: string;
+  participantName?: string;
+  method: 'qr' | 'manual';
+  verifiedByUid: string;
+  verifiedByEmail: string;
+  createdAt: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  senderUid: string;
+  senderEmail: string;
+  senderRole: 'participant' | 'organizer';
+  body: string;
+  createdAt: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  ticketCode: string;
+  createdByUid: string;
+  createdByEmail: string;
+  teamId?: string;
+  isTeamShared: boolean;
+  category: SupportTicketCategory;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  subject: string;
+  description: string;
+  status: SupportTicketStatus;
+  assignedToEmail?: string;
+  messages: SupportMessage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface OrganizerRecord {
   uid: string;
   email: string;
@@ -272,6 +478,8 @@ export interface AuditLogEntry {
 
 export interface PortalSnapshot {
   event: EventMetadata;
+  registration: RegistrationConfig;
+  certificates: CertificateInfo;
   timer: TimerConfig;
   display: DisplayConfig;
   sectionVisibility: SectionVisibilityMap;

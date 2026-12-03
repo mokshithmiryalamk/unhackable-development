@@ -34,6 +34,8 @@ rules_version = '2';
 //    - people/{id}: name, role, designation, organization, published,
 //        [id, avatarUrl, profileUrl, updatedAt]
 //    - sponsors/{id}: name, tier, published, [id, logoUrl, websiteUrl, updatedAt]
+//    - evaluation_criteria/{id}: title, description, order, published, [id, weightPercent, updatedAt]
+//    - lost_and_found/{id}: published, [id, title, description, location, category, status, imageUrl, createdAt, updatedAt]
 //
 // 4. admin_config/{docId}
 //    - Readable/writable ONLY by active 'super_admin' or 'organizer' roles
@@ -51,6 +53,23 @@ rules_version = '2';
 //    - deviceCategory: string in ['mobile', 'tablet', 'desktop']
 //    - createdAt: timestamp | ISO-8601 string
 //    - read: active organizers only; update/delete: ALWAYS denied
+//
+// 7. Stage 2.4 Participant, Team & Operations Collections:
+//    - registrations/{id} & import_batches/{id}: organizer/admin only
+//    - teams/{teamId}: read by active team members or active organizers;
+//      create/delete by organizer/admin; update by organizer/admin or
+//      team leader (only projectTitle, githubOrRepoNote, profileCompleted, updatedAt)
+//    - team_members/{uid}: read by self, active teammates, or active organizers;
+//      write by organizer/admin only
+//    - profile_corrections/{id}: read by active organizers or active teammates;
+//      create by team leader with status == 'pending' and requestedByUid == auth.uid;
+//      update/delete by organizer/admin
+//    - participant_passes/{passId} & check_ins/{id}: read by active organizers or
+//      matching participantUid; write by organizer/admin only
+//    - support_tickets/{ticketId}: read by active organizers, ticket creator, or
+//      active teammates when isTeamShared == true; create by authenticated user
+//      with status == 'open'; update by active organizers or creator (only
+//      messages, updatedAt); delete by super_admin only
 //
 // ===============================================================
 
@@ -204,6 +223,22 @@ service cloud.firestore {
         ) ||
         (!organizerExists(request.auth.uid) && request.auth.token.super_admin == true)
       );
+    }
+
+    // ===============================================================
+    // Participant & Team RBAC Helpers (Stage 2.4)
+    // ===============================================================
+
+    function isActiveMember(teamId) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/team_members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/team_members/$(request.auth.uid)).data.teamId == teamId &&
+        get(/databases/$(database)/documents/team_members/$(request.auth.uid)).data.activationStatus == 'active';
+    }
+
+    function isTeamLeader(teamId) {
+      return isActiveMember(teamId) &&
+        get(/databases/$(database)/documents/team_members/$(request.auth.uid)).data.isLeader == true;
     }
 
     // ===============================================================
@@ -393,6 +428,111 @@ service cloud.firestore {
         isValidTimestampOrIso(data.createdAt);
     }
 
+    function isValidEvaluationCriterion(data) {
+      return hasRequiredFields(['title', 'description', 'order', 'published']) &&
+        hasOnlyAllowedFields(['id', 'title', 'description', 'weightPercent', 'order', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('description', 1, 2000) &&
+        (!('weightPercent' in data) || (data.weightPercent is number && data.weightPercent >= 0 && data.weightPercent <= 100)) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.published is bool &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidRegistrationRecord(data) {
+      return data.keys().size() >= 1 &&
+        data.keys().size() <= 50 &&
+        isValidOptionalId() &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidImportBatch(data) {
+      return data.keys().size() >= 1 &&
+        data.keys().size() <= 40 &&
+        isValidOptionalId() &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidTeam(data) {
+      return data.keys().size() >= 1 &&
+        data.keys().size() <= 40 &&
+        isValidOptionalId() &&
+        isValidOptionalString('projectTitle', 0, 200) &&
+        isValidOptionalString('githubOrRepoNote', 0, 1000) &&
+        isValidOptionalBool('profileCompleted') &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidTeamMember(data, uid) {
+      return hasRequiredFields(['teamId', 'activationStatus']) &&
+        data.keys().size() >= 2 &&
+        data.keys().size() <= 35 &&
+        validStringLength('teamId', 1, 128) &&
+        validStringLength('activationStatus', 1, 40) &&
+        isValidOptionalBool('isLeader') &&
+        (!('uid' in data) || (data.uid is string && data.uid == uid && data.uid.size() <= 128)) &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidProfileCorrection(data) {
+      return hasRequiredFields(['teamId', 'requestedByUid', 'status']) &&
+        data.keys().size() >= 3 &&
+        data.keys().size() <= 30 &&
+        validStringLength('teamId', 1, 128) &&
+        validStringLength('requestedByUid', 1, 128) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        isValidOptionalString('reason', 0, 2000) &&
+        isValidOptionalString('notes', 0, 2000) &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidParticipantPassOrCheckIn(data) {
+      return hasRequiredFields(['participantUid']) &&
+        data.keys().size() >= 1 &&
+        data.keys().size() <= 35 &&
+        validStringLength('participantUid', 1, 128) &&
+        isValidOptionalId() &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidSupportTicket(data) {
+      return hasRequiredFields(['createdByUid', 'status']) &&
+        data.keys().size() >= 2 &&
+        data.keys().size() <= 30 &&
+        validStringLength('createdByUid', 1, 128) &&
+        data.status in ['open', 'in_progress', 'resolved', 'closed'] &&
+        isValidOptionalBool('isTeamShared') &&
+        isValidOptionalString('teamId', 0, 128) &&
+        isValidOptionalString('subject', 0, 200) &&
+        isValidOptionalString('category', 0, 80) &&
+        isValidOptionalString('description', 0, 4000) &&
+        (!('messages' in data) || (data.messages is list && data.messages.size() <= 200)) &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidLostAndFound(data) {
+      return hasRequiredFields(['published']) &&
+        data.keys().size() >= 1 &&
+        data.keys().size() <= 30 &&
+        data.published is bool &&
+        isValidOptionalId() &&
+        isValidOptionalString('title', 0, 200) &&
+        isValidOptionalString('description', 0, 2000) &&
+        isValidOptionalString('location', 0, 200) &&
+        isValidOptionalString('category', 0, 80) &&
+        isValidOptionalString('status', 0, 40) &&
+        isValidOptionalUrl('imageUrl') &&
+        isValidOptionalTimestampOrIso('createdAt') &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -478,6 +618,12 @@ service cloud.firestore {
       allow delete: if isActiveOrganizer();
     }
 
+    match /evaluation_criteria/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidEvaluationCriterion(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
     // Admin configuration: super_admin or organizer roles only
     match /admin_config/{docId} {
       allow read: if isOrganizerOrAdmin();
@@ -497,6 +643,119 @@ service cloud.firestore {
       allow read: if isActiveOrganizer();
       allow create: if isValidAnalyticsEvent(request.resource.data);
       allow update, delete: if false;
+    }
+
+    // ===============================================================
+    // Stage 2.4 Collections: Registrations, Teams, Operations & Support
+    // ===============================================================
+
+    // Registrations & import batches: organizer/admin only (never public, never participants)
+    match /registrations/{id} {
+      allow read: if isOrganizerOrAdmin();
+      allow create, update: if isOrganizerOrAdmin() && isValidRegistrationRecord(request.resource.data);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    match /import_batches/{id} {
+      allow read: if isOrganizerOrAdmin();
+      allow create, update: if isOrganizerOrAdmin() && isValidImportBatch(request.resource.data);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    // Teams: active team members or active organizers can read;
+    // organizer/admin can create/delete/update; team leader can update bounded profile fields
+    match /teams/{teamId} {
+      allow read: if isActiveMember(teamId) || isActiveOrganizer();
+      allow create: if isOrganizerOrAdmin() && isValidTeam(request.resource.data);
+      allow update: if (isOrganizerOrAdmin() && isValidTeam(request.resource.data)) ||
+        (
+          isTeamLeader(teamId) &&
+          isValidTeam(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'projectTitle', 'githubOrRepoNote', 'profileCompleted', 'updatedAt'
+          ])
+        );
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    // Team members: self-read, active teammate read, or active organizer read; organizer/admin write only
+    match /team_members/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) ||
+        (resource != null && isActiveMember(resource.data.teamId)) ||
+        isActiveOrganizer();
+      allow create, update: if isOrganizerOrAdmin() && isValidTeamMember(request.resource.data, uid);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    // Profile correction requests: team leader creates pending requests; organizers review/manage
+    match /profile_corrections/{id} {
+      allow read: if isActiveOrganizer() || (resource != null && isActiveMember(resource.data.teamId));
+      allow create: if isTeamLeader(request.resource.data.teamId) &&
+        request.resource.data.requestedByUid == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        isValidProfileCorrection(request.resource.data);
+      allow update: if isOrganizerOrAdmin() &&
+        isValidProfileCorrection(request.resource.data) &&
+        areImmutableFieldsUnchanged(['teamId', 'requestedByUid', 'createdAt']);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    // Participant passes & check-ins: owner participant or active organizer read; organizer/admin write only
+    match /participant_passes/{passId} {
+      allow read: if isActiveOrganizer() ||
+        (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
+      allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    match /check_ins/{id} {
+      allow read: if isActiveOrganizer() ||
+        (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
+      allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
+      allow delete: if isOrganizerOrAdmin();
+    }
+
+    // Support tickets: creator, shared team members, or active organizers can read;
+    // authenticated creator opens ticket; creator can append messages; super_admin can delete
+    match /support_tickets/{ticketId} {
+      allow read: if isActiveOrganizer() ||
+        (
+          request.auth != null &&
+          resource != null &&
+          (
+            resource.data.createdByUid == request.auth.uid ||
+            (
+              resource.data.isTeamShared == true &&
+              resource.data.teamId is string &&
+              isActiveMember(resource.data.teamId)
+            )
+          )
+        );
+      allow create: if request.auth != null &&
+        request.resource.data.createdByUid == request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        (!('isTeamShared' in request.resource.data && request.resource.data.isTeamShared == true) ||
+          (request.resource.data.teamId is string && isActiveMember(request.resource.data.teamId))) &&
+        isValidSupportTicket(request.resource.data);
+      allow update: if (
+          isActiveOrganizer() &&
+          isValidSupportTicket(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdByUid', 'createdAt'])
+        ) ||
+        (
+          request.auth != null &&
+          resource.data.createdByUid == request.auth.uid &&
+          isValidSupportTicket(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Lost and found: public read when published == true; full CRUD for active organizers
+    match /lost_and_found/{id} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidLostAndFound(request.resource.data);
+      allow delete: if isActiveOrganizer();
     }
   }
 }

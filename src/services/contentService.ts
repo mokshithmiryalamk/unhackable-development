@@ -1,17 +1,7 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-  type Unsubscribe,
-} from 'firebase/firestore';
 import { appEnv } from '@/config/env';
 import { PRELIMINARY_PORTAL_SNAPSHOT } from '@/data/mockPortalData';
 import { cacheService } from '@/services/cacheService';
-import { getFirebaseRuntime } from '@/services/firebaseClient';
+import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
   AnnouncementItem,
   EvaluationCriterion,
@@ -29,7 +19,7 @@ import type {
 
 export interface ContentProvider {
   fetchPublicSnapshot: () => Promise<PortalSnapshot>;
-  subscribe?: (onUpdate: (snapshot: PortalSnapshot) => void) => Unsubscribe;
+  subscribe?: (onUpdate: (snapshot: PortalSnapshot) => void) => () => void;
 }
 
 function filterPublishedContent(snapshot: PortalSnapshot): PortalSnapshot {
@@ -57,26 +47,22 @@ const localContentProvider: ContentProvider = {
   },
 };
 
-async function fetchPublishedCollection<T>(
-  collectionName: string,
-): Promise<T[]> {
-  const runtime = getFirebaseRuntime();
-  if (!runtime) return [];
-
-  const q = query(
-    collection(runtime.db, collectionName),
-    where('published', '==', true),
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
-}
-
 const firestoreContentProvider: ContentProvider = {
   async fetchPublicSnapshot(): Promise<PortalSnapshot> {
-    const runtime = getFirebaseRuntime();
+    const runtime = await getFirebaseRuntime();
     if (!runtime) {
       return filterPublishedContent(PRELIMINARY_PORTAL_SNAPSHOT);
     }
+
+    const { collection, doc, getDoc, getDocs, query, where } = await import(
+      'firebase/firestore'
+    );
+
+    const fetchPublished = async <T>(name: string): Promise<T[]> => {
+      const q = query(collection(runtime.db, name), where('published', '==', true));
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
+    };
 
     const metaSnap = await getDoc(doc(runtime.db, 'portal_meta', 'public'));
     const metaData = metaSnap.exists()
@@ -96,46 +82,39 @@ const firestoreContentProvider: ContentProvider = {
       sponsors,
       evaluationCriteria,
     ] = await Promise.all([
-      fetchPublishedCollection<AnnouncementItem>('announcements'),
-      fetchPublishedCollection<ScheduleItem>('schedule'),
-      fetchPublishedCollection<ProblemStatement>('problem_statements'),
-      fetchPublishedCollection<ShortlistResultItem>('results'),
-      fetchPublishedCollection<RuleItem>('guidelines'),
-      fetchPublishedCollection<FaqItem>('faqs'),
-      fetchPublishedCollection<ResourceDocument>('resources'),
-      fetchPublishedCollection<GalleryItem>('gallery'),
-      fetchPublishedCollection<PersonProfile>('people'),
-      fetchPublishedCollection<SponsorItem>('sponsors'),
-      fetchPublishedCollection<EvaluationCriterion>('evaluation_criteria'),
+      fetchPublished<AnnouncementItem>('announcements'),
+      fetchPublished<ScheduleItem>('schedule'),
+      fetchPublished<ProblemStatement>('problem_statements'),
+      fetchPublished<ShortlistResultItem>('results'),
+      fetchPublished<RuleItem>('guidelines'),
+      fetchPublished<FaqItem>('faqs'),
+      fetchPublished<ResourceDocument>('resources'),
+      fetchPublished<GalleryItem>('gallery'),
+      fetchPublished<PersonProfile>('people'),
+      fetchPublished<SponsorItem>('sponsors'),
+      fetchPublished<EvaluationCriterion>('evaluation_criteria'),
     ]);
 
     const snapshot: PortalSnapshot = {
       ...PRELIMINARY_PORTAL_SNAPSHOT,
       ...metaData,
-      event: {
-        ...PRELIMINARY_PORTAL_SNAPSHOT.event,
-        ...(metaData.event ?? {}),
+      event: { ...PRELIMINARY_PORTAL_SNAPSHOT.event, ...(metaData.event ?? {}) },
+      registration: {
+        ...PRELIMINARY_PORTAL_SNAPSHOT.registration,
+        ...(metaData.registration ?? {}),
       },
-      timer: {
-        ...PRELIMINARY_PORTAL_SNAPSHOT.timer,
-        ...(metaData.timer ?? {}),
+      certificates: {
+        ...PRELIMINARY_PORTAL_SNAPSHOT.certificates,
+        ...(metaData.certificates ?? {}),
       },
-      display: {
-        ...PRELIMINARY_PORTAL_SNAPSHOT.display,
-        ...(metaData.display ?? {}),
-      },
+      timer: { ...PRELIMINARY_PORTAL_SNAPSHOT.timer, ...(metaData.timer ?? {}) },
+      display: { ...PRELIMINARY_PORTAL_SNAPSHOT.display, ...(metaData.display ?? {}) },
       sectionVisibility: {
         ...PRELIMINARY_PORTAL_SNAPSHOT.sectionVisibility,
         ...(metaData.sectionVisibility ?? {}),
       },
-      venue: {
-        ...PRELIMINARY_PORTAL_SNAPSHOT.venue,
-        ...(metaData.venue ?? {}),
-      },
-      contact: {
-        ...PRELIMINARY_PORTAL_SNAPSHOT.contact,
-        ...(metaData.contact ?? {}),
-      },
+      venue: { ...PRELIMINARY_PORTAL_SNAPSHOT.venue, ...(metaData.venue ?? {}) },
+      contact: { ...PRELIMINARY_PORTAL_SNAPSHOT.contact, ...(metaData.contact ?? {}) },
       announcements,
       schedule,
       problemStatements,
@@ -157,114 +136,95 @@ const firestoreContentProvider: ContentProvider = {
     return filterPublishedContent(snapshot);
   },
 
-  subscribe(onUpdate: (snapshot: PortalSnapshot) => void): Unsubscribe {
-    const runtime = getFirebaseRuntime();
-    if (!runtime) {
-      return () => {};
-    }
+  subscribe(onUpdate: (snapshot: PortalSnapshot) => void): () => void {
+    let cancelled = false;
+    const unsubs: Array<() => void> = [];
 
-    let current: PortalSnapshot = {
-      ...PRELIMINARY_PORTAL_SNAPSHOT,
-      source: runtime.isEmulator ? 'emulator' : 'remote',
-    };
+    void (async () => {
+      const runtime = await getFirebaseRuntime();
+      if (!runtime || cancelled) return;
 
-    const emit = () => {
-      const filtered = filterPublishedContent({
-        ...current,
-        lastUpdatedAt: new Date().toISOString(),
+      const { collection, doc, onSnapshot, query, where } = await import(
+        'firebase/firestore'
+      );
+
+      let current: PortalSnapshot = {
+        ...PRELIMINARY_PORTAL_SNAPSHOT,
+        source: runtime.isEmulator ? 'emulator' : 'remote',
+      };
+
+      const emit = () => {
+        const filtered = filterPublishedContent({
+          ...current,
+          lastUpdatedAt: new Date().toISOString(),
+        });
+        cacheService.save(filtered);
+        onUpdate(filtered);
+      };
+
+      unsubs.push(
+        onSnapshot(doc(runtime.db, 'portal_meta', 'public'), (snap) => {
+          if (snap.exists()) {
+            const meta = snap.data() as Partial<PortalSnapshot>;
+            current = {
+              ...current,
+              ...meta,
+              event: { ...current.event, ...(meta.event ?? {}) },
+              registration: { ...current.registration, ...(meta.registration ?? {}) },
+              certificates: { ...current.certificates, ...(meta.certificates ?? {}) },
+              timer: { ...current.timer, ...(meta.timer ?? {}) },
+              display: { ...current.display, ...(meta.display ?? {}) },
+              sectionVisibility: {
+                ...current.sectionVisibility,
+                ...(meta.sectionVisibility ?? {}),
+              },
+              venue: { ...current.venue, ...(meta.venue ?? {}) },
+              contact: { ...current.contact, ...(meta.contact ?? {}) },
+            };
+            emit();
+          }
+        }),
+      );
+
+      const watch = (col: string, apply: (docs: unknown[]) => void) => {
+        unsubs.push(
+          onSnapshot(
+            query(collection(runtime.db, col), where('published', '==', true)),
+            (snap) => {
+              apply(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+              emit();
+            },
+          ),
+        );
+      };
+
+      watch('announcements', (docs) => {
+        current = { ...current, announcements: docs as AnnouncementItem[] };
       });
-      cacheService.save(filtered);
-      onUpdate(filtered);
-    };
-
-    const unsubMeta = onSnapshot(doc(runtime.db, 'portal_meta', 'public'), (snap) => {
-      if (snap.exists()) {
-        const meta = snap.data() as Partial<PortalSnapshot>;
-        current = {
-          ...current,
-          ...meta,
-          event: { ...current.event, ...(meta.event ?? {}) },
-          timer: { ...current.timer, ...(meta.timer ?? {}) },
-          display: { ...current.display, ...(meta.display ?? {}) },
-          sectionVisibility: {
-            ...current.sectionVisibility,
-            ...(meta.sectionVisibility ?? {}),
-          },
-          venue: { ...current.venue, ...(meta.venue ?? {}) },
-          contact: { ...current.contact, ...(meta.contact ?? {}) },
-        };
-        emit();
-      }
-    });
-
-    const unsubAnnouncements = onSnapshot(
-      query(collection(runtime.db, 'announcements'), where('published', '==', true)),
-      (snap) => {
-        current = {
-          ...current,
-          announcements: snap.docs.map(
-            (d) => ({ id: d.id, ...d.data() }) as AnnouncementItem,
-          ),
-        };
-        emit();
-      },
-    );
-
-    const unsubSchedule = onSnapshot(
-      query(collection(runtime.db, 'schedule'), where('published', '==', true)),
-      (snap) => {
-        current = {
-          ...current,
-          schedule: snap.docs.map((d) => ({ id: d.id, ...d.data() }) as ScheduleItem),
-        };
-        emit();
-      },
-    );
-
-    const unsubChallenges = onSnapshot(
-      query(
-        collection(runtime.db, 'problem_statements'),
-        where('published', '==', true),
-      ),
-      (snap) => {
-        current = {
-          ...current,
-          problemStatements: snap.docs.map(
-            (d) => ({ id: d.id, ...d.data() }) as ProblemStatement,
-          ),
-        };
-        emit();
-      },
-    );
-
-    const unsubResults = onSnapshot(
-      query(collection(runtime.db, 'results'), where('published', '==', true)),
-      (snap) => {
-        current = {
-          ...current,
-          results: snap.docs.map(
-            (d) => ({ id: d.id, ...d.data() }) as ShortlistResultItem,
-          ),
-        };
-        emit();
-      },
-    );
+      watch('schedule', (docs) => {
+        current = { ...current, schedule: docs as ScheduleItem[] };
+      });
+      watch('problem_statements', (docs) => {
+        current = { ...current, problemStatements: docs as ProblemStatement[] };
+      });
+      watch('results', (docs) => {
+        current = { ...current, results: docs as ShortlistResultItem[] };
+      });
+    })();
 
     return () => {
-      unsubMeta();
-      unsubAnnouncements();
-      unsubSchedule();
-      unsubChallenges();
-      unsubResults();
+      cancelled = true;
+      unsubs.forEach((u) => u());
     };
   },
 };
 
 function getActiveProvider(): ContentProvider {
-  if (appEnv.dataSourceMode === 'firebase' || appEnv.dataSourceMode === 'emulator') {
-    if (getFirebaseRuntime()) {
-      return firestoreContentProvider;
-    }
+  if (
+    (appEnv.dataSourceMode === 'firebase' || appEnv.dataSourceMode === 'emulator') &&
+    isFirebaseModeEnabled()
+  ) {
+    return firestoreContentProvider;
   }
   return localContentProvider;
 }

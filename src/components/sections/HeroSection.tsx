@@ -9,11 +9,13 @@ import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
+import { usePortalTheme } from '@/hooks/usePortalTheme';
 
 export function HeroSection() {
   const { snapshot } = usePortalContent();
+  const { lowDataMode } = usePortalTheme();
   const { event } = snapshot;
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useReducedMotion() || lowDataMode;
 
   return (
     <section
@@ -25,13 +27,15 @@ export function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <img
-          src={heroMonolithImg}
-          alt=""
-          loading="eager"
-          decoding="async"
-          className="h-full w-full object-cover object-right opacity-70 sm:opacity-80"
-        />
+        {!lowDataMode && (
+          <img
+            src={heroMonolithImg}
+            alt=""
+            loading="eager"
+            decoding="async"
+            className="h-full w-full object-cover object-right opacity-70 sm:opacity-80"
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#020817] via-[#020817]/84 to-[#020817]/30" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#020817] via-transparent to-[#020817]/70" />
         <div className="cyber-grid-pattern absolute inset-0 opacity-45 [mask-image:radial-gradient(ellipse_75%_65%_at_35%_40%,#000_25%,transparent_100%)]" />

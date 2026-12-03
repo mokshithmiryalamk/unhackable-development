@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronDown, Menu, Moon, Radio, Search, Sun, X } from 'lucide-react';
+import {
+  ChevronDown,
+  Menu,
+  Moon,
+  Radio,
+  Search,
+  Sun,
+  UserCheck,
+  Wifi,
+  X,
+} from 'lucide-react';
 import { NotificationCentre } from '@/components/shared/NotificationCentre';
 import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { ROUTES } from '@/config/routes';
@@ -14,7 +24,7 @@ interface NavbarProps {
 
 export function Navbar({ onOpenSearch }: NavbarProps) {
   const { snapshot } = usePortalContent();
-  const { theme, toggleTheme } = usePortalTheme();
+  const { theme, lowDataMode, toggleTheme, toggleLowDataMode } = usePortalTheme();
   const { sectionVisibility, announcements, event } = snapshot;
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
@@ -27,21 +37,29 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   );
 
   const primaryLinks = [
-    { label: 'Overview', to: ROUTES.HOME },
+    { label: 'Home', to: ROUTES.HOME },
     { label: 'About', to: '/#about', isHash: true },
     { label: 'Live Hub', to: ROUTES.LIVE },
     { label: 'Schedule', to: ROUTES.SCHEDULE },
     { label: 'Challenges', to: ROUTES.CHALLENGES },
-    { label: 'Guidelines', to: ROUTES.GUIDELINES },
     ...(sectionVisibility.results
       ? [{ label: 'Results', to: ROUTES.RESULTS }]
       : []),
   ];
 
+  const participantLinks = [
+    { label: 'Registration Status', to: ROUTES.REGISTER_STATUS },
+    { label: 'Activate Account', to: ROUTES.ACTIVATE },
+    { label: 'Participant Login', to: ROUTES.LOGIN },
+    { label: 'Team Workspace', to: ROUTES.PARTICIPANT },
+  ];
+
   const moreLinks = [
     { label: 'About (Full)', to: ROUTES.ABOUT },
+    { label: 'Guidelines & Rules', to: ROUTES.GUIDELINES },
     { label: 'Resources & Handbook', to: ROUTES.RESOURCES },
     { label: 'Venue & Campus Guide', to: ROUTES.VENUE },
+    { label: 'Support Centre', to: ROUTES.SUPPORT },
     { label: 'Gallery', to: ROUTES.GALLERY },
     { label: 'FAQs', to: ROUTES.FAQ },
     { label: 'Venue Display Mode', to: ROUTES.DISPLAY },
@@ -110,7 +128,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`px-2.5 py-2 text-sm font-medium transition-colors ${
                     isAboutActive
                       ? 'text-[#00C8F5]'
                       : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
@@ -127,9 +145,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 to={item.to}
                 end={item.to === ROUTES.HOME}
                 className={({ isActive }) =>
-                  `relative px-3 py-2 text-sm font-medium transition-colors ${
+                  `relative whitespace-nowrap px-2.5 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'text-[#00C8F5] after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-[#00C8F5]'
+                      ? 'text-[#00C8F5] after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:bg-[#00C8F5]'
                       : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
                   }`
                 }
@@ -139,15 +157,26 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             );
           })}
 
+          <NavLink
+            to={ROUTES.REGISTER_STATUS}
+            className={({ isActive }) =>
+              `relative px-2.5 py-2 text-sm font-medium transition-colors ${
+                isActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+              }`
+            }
+          >
+            Register
+          </NavLink>
+
           {/* Grouped More Dropdown */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setMoreOpen((prev) => !prev)}
               aria-expanded={moreOpen}
-              className="inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-[#DCEEFF]/80 hover:text-[#F7FAFF]"
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-sm font-medium text-[#DCEEFF]/80 hover:text-[#F7FAFF]"
             >
-              <span>More</span>
+              <span>Portal</span>
               <ChevronDown
                 className={`h-3.5 w-3.5 transition-transform ${
                   moreOpen ? 'rotate-180' : ''
@@ -159,20 +188,31 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             {moreOpen && (
               <div
                 onMouseLeave={() => setMoreOpen(false)}
-                className="absolute left-0 z-50 mt-2 w-56 rounded-xl border border-[#DCEEFF]/18 bg-[#020817] p-2 shadow-2xl"
+                className="absolute left-0 z-50 mt-2 w-60 rounded-xl border border-[#DCEEFF]/18 bg-[#020817] p-2 shadow-2xl"
               >
+                <div className="px-3 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                  Participants
+                </div>
+                {participantLinks.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    onClick={() => setMoreOpen(false)}
+                    className="block rounded-lg px-3 py-1.5 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/60"
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+                <div className="my-1.5 border-t border-[#DCEEFF]/12" />
+                <div className="px-3 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                  Information Centres
+                </div>
                 {moreLinks.map((link) => (
                   <NavLink
                     key={link.to}
                     to={link.to}
                     onClick={() => setMoreOpen(false)}
-                    className={({ isActive }) =>
-                      `block rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-                        isActive
-                          ? 'bg-[#0878F9]/20 text-[#00C8F5]'
-                          : 'text-[#DCEEFF] hover:bg-[#062453]/60'
-                      }`
-                    }
+                    className="block rounded-lg px-3 py-1.5 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/60"
                   >
                     {link.label}
                   </NavLink>
@@ -183,7 +223,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         </div>
 
         {/* Right Controls */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenSearch}
@@ -195,6 +235,21 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             <span className="hidden font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] xl:inline">
               Ctrl+K
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleLowDataMode}
+            aria-pressed={lowDataMode}
+            aria-label={lowDataMode ? 'Disable low-data mode' : 'Enable low-data mode'}
+            title={lowDataMode ? 'Low-Data Mode: On' : 'Low-Data Mode: Off'}
+            className={`hidden h-9 w-9 items-center justify-center rounded-md border transition-colors sm:inline-flex ${
+              lowDataMode
+                ? 'border-[#00C8F5] bg-[#00C8F5]/15 text-[#00C8F5]'
+                : 'border-[#DCEEFF]/18 bg-[#04173A]/70 text-[#93B4D8] hover:text-[#F7FAFF]'
+            }`}
+          >
+            <Wifi className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <button
@@ -212,6 +267,16 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           </button>
 
           <NotificationCentre />
+
+          <Link
+            to={ROUTES.PARTICIPANT}
+            aria-label="Participant Portal"
+            title="Participant Portal"
+            className="hidden h-9 items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#04173A]/70 px-2.5 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]/60 xl:inline-flex"
+          >
+            <UserCheck className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+            <span>Team</span>
+          </Link>
 
           <Link
             to={ROUTES.UPDATES}
@@ -260,7 +325,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             className="max-h-[82vh] overflow-y-auto border-t border-[#DCEEFF]/12 bg-[#020817]/98 px-4 py-5 backdrop-blur-xl lg:hidden"
           >
             <div className="flex flex-col divide-y divide-[#DCEEFF]/10">
-              {[...primaryLinks, ...moreLinks].map((item, idx) =>
+              {[...primaryLinks, ...participantLinks, ...moreLinks].map((item, idx) =>
                 'isHash' in item && item.isHash ? (
                   <Link
                     key={item.to}
@@ -294,14 +359,14 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
               )}
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[#DCEEFF]/10 pt-4">
-              <Link
-                to={ROUTES.UPDATES}
-                onClick={() => setMobileOpen(false)}
-                className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5]"
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEEFF]/10 pt-4">
+              <button
+                type="button"
+                onClick={toggleLowDataMode}
+                className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]"
               >
-                Updates Feed →
-              </Link>
+                Low-Data: {lowDataMode ? 'On' : 'Off'}
+              </button>
               <ShareEventButton variant="compact" />
             </div>
           </motion.div>

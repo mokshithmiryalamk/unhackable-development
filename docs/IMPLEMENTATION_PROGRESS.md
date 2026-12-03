@@ -40,6 +40,13 @@
 - **Firebase & Security:** Installed `firebase`, configured `firebase.json` and `firebaseClient.ts` (`local` | `emulator` | `firebase`), implemented Firestore `ContentProvider` + real-time `onSnapshot` subscriptions in `contentService.ts`, built `adminService.ts` + `AdminPage.tsx`, and authored deny-by-default `firestore.rules` via `firestore-rules-author`.
 - **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (6/6 Vitest tests), `npm run build`, and desktop/mobile browser checks all passed.
 
+### Stage 2.4 — Full-Fledged Official Hackathon Platform
+- **Performance & Architecture:** Converted Firebase SDK (`firebaseClient.ts`, `contentService.ts`, `adminService.ts`, `analyticsService.ts`, `pushService.ts`) and `xlsx` (`registrationImport.ts`) to dynamic imports, reducing `index.js` from `852.18 kB` (`261.72 kB` gzip) to `271.29 kB` (`87.02 kB` gzip).
+- **Trusted Backend & Security Rules:** Added `functions/src/index.ts` (`checkRegistrationStatus`, `activateParticipantAccount`, `verifyAndCheckInPass`), expanded deny-by-default `firestore.rules` via `firestore-rules-author`, and verified 3/3 authorization tests against the local Firebase Firestore Emulator (`cloud-firestore-emulator-v1.22.0.jar`).
+- **Registration, Activation & Participant Portal:** Implemented `/register-status` (with non-enumerating fictional fixture check in local mode), `/activate`, `/login`, `/participant/*` (Team Progress Tracker, Leader-only edits, Sensitive Correction Requests, Digital Pass QR, Support Tickets), and `/support`.
+- **Organizer Operations & Platform Polish:** Expanded `/admin` with CSV/XLSX Registration Import & Approvals, Teams & Corrections, QR/Manual Check-In, and Support Queue; added Low-Data Mode toggle and `whitespace-nowrap` navbar polish.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (`7/7` unit tests), `firebase emulators:exec` (`3/3` Firestore Rules tests), `npm run build`, and desktop/mobile browser checks passed with 0 console/network errors.
+
 ---
 
 ## Pending Stages

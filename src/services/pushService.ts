@@ -1,6 +1,5 @@
-import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import { appEnv } from '@/config/env';
-import { getFirebaseRuntime } from '@/services/firebaseClient';
+import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 
 const PUSH_PREF_KEY = 'unhackable_2027_push_subscribed';
 
@@ -19,8 +18,13 @@ export const pushService = {
       'Notification' in window &&
       'serviceWorker' in navigator;
 
-    const fcmSupported = hasNotificationApi ? await isSupported().catch(() => false) : false;
-    const fcmConfigured = Boolean(getFirebaseRuntime() && appEnv.firebase.vapidKey);
+    let fcmSupported = false;
+    if (hasNotificationApi && isFirebaseModeEnabled()) {
+      const { isSupported } = await import('firebase/messaging');
+      fcmSupported = await isSupported().catch(() => false);
+    }
+
+    const fcmConfigured = Boolean(isFirebaseModeEnabled() && appEnv.firebase.vapidKey);
     let subscribed: boolean;
 
     try {
@@ -30,7 +34,7 @@ export const pushService = {
     }
 
     return {
-      supported: hasNotificationApi && fcmSupported,
+      supported: hasNotificationApi && (fcmSupported || !isFirebaseModeEnabled()),
       permission: hasNotificationApi ? Notification.permission : 'unsupported',
       subscribed,
       fcmConfigured,
@@ -47,17 +51,22 @@ export const pushService = {
       return this.getStatus();
     }
 
-    const runtime = getFirebaseRuntime();
     let token: string | undefined;
 
-    if (runtime && appEnv.firebase.vapidKey && (await isSupported().catch(() => false))) {
+    if (isFirebaseModeEnabled() && appEnv.firebase.vapidKey) {
       try {
-        const registration = await navigator.serviceWorker.ready;
-        const messaging = getMessaging(runtime.app);
-        token = await getToken(messaging, {
-          vapidKey: appEnv.firebase.vapidKey,
-          serviceWorkerRegistration: registration,
-        });
+        const runtime = await getFirebaseRuntime();
+        const { getMessaging, getToken, isSupported } = await import(
+          'firebase/messaging'
+        );
+        if (runtime && (await isSupported().catch(() => false))) {
+          const registration = await navigator.serviceWorker.ready;
+          const messaging = getMessaging(runtime.app);
+          token = await getToken(messaging, {
+            vapidKey: appEnv.firebase.vapidKey,
+            serviceWorkerRegistration: registration,
+          });
+        }
       } catch {
         // Fallback to local permission status when VAPID/SW is pending deployment.
       }

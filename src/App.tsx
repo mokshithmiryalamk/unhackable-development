@@ -19,7 +19,14 @@ const ResourcesPage = lazy(() => import('@/pages/public/ResourcesPage'));
 const VenuePage = lazy(() => import('@/pages/public/VenuePage'));
 const GalleryPage = lazy(() => import('@/pages/public/GalleryPage'));
 const FaqPage = lazy(() => import('@/pages/public/FaqPage'));
+const SupportCentrePage = lazy(() => import('@/pages/public/SupportCentrePage'));
+const RegisterStatusPage = lazy(() => import('@/pages/public/RegisterStatusPage'));
+const ActivatePage = lazy(() => import('@/pages/public/ActivatePage'));
+const LoginPage = lazy(() => import('@/pages/public/LoginPage'));
 const DisplayPage = lazy(() => import('@/pages/public/DisplayPage'));
+const ParticipantPortalPage = lazy(
+  () => import('@/pages/participant/ParticipantPortalPage'),
+);
 const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
 
 function RouteFallback() {
@@ -52,6 +59,11 @@ export function App() {
                   <Route path={ROUTES.VENUE} element={<VenuePage />} />
                   <Route path={ROUTES.GALLERY} element={<GalleryPage />} />
                   <Route path={ROUTES.FAQ} element={<FaqPage />} />
+                  <Route path={ROUTES.SUPPORT} element={<SupportCentrePage />} />
+                  <Route path={ROUTES.REGISTER_STATUS} element={<RegisterStatusPage />} />
+                  <Route path={ROUTES.ACTIVATE} element={<ActivatePage />} />
+                  <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+                  <Route path={`${ROUTES.PARTICIPANT}/*`} element={<ParticipantPortalPage />} />
                   <Route path={ROUTES.DISPLAY} element={<DisplayPage />} />
                   <Route path={ROUTES.ADMIN} element={<AdminPage />} />
                   <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />

@@ -1,81 +1,65 @@
 # UNHACKABLE 2027
 
-Official cybersecurity hackathon information portal for **KLH University**.
+Official cybersecurity hackathon information and live event management portal for **KLH University**.
 
-> **Current Status:** Stage 2.2 — Flagship UI/UX Transformation Complete.  
-> All public routes, editorial layouts, bespoke hero artwork, React Bits integrations, lightweight usability features, and responsive compositions are verified. Firebase integration and the private organizer admin portal are planned for Stage 3+.
+> **Current Status:** Stage 2.3 — Advanced UI/UX, Feature Expansion & Integrated Firebase Foundation.  
+> All 17 approved public features, About anchor navigation fix, Light/Dark theme toggle, Live Hub, Venue Display, PWA manifest/SW, Firebase Firestore/Auth/Security Rules foundation, and Organizer Control Centre are implemented. Local mode is active until Firebase project credentials (`.env.local`) are supplied.
 
 ---
 
 ## Technology Stack
 
 **Frontend**
-- React `19.3.1`
-- TypeScript `5.9.3` (strict mode enabled)
-- Vite `8.4.1`
-- Tailwind CSS `4.3.5` (`@tailwindcss/vite`)
-- React Router DOM `7.18.7`
-- Motion `14.14.0`
-- Lucide React `1.86.0`
-- ESLint `10.16.0` + `typescript-eslint` `8.74.0`
+- React `19.3.1` • TypeScript `5.9.3` (strict) • Vite `8.4.1` • Tailwind CSS `4.3.5`
+- React Router DOM `7.18.7` • Motion `14.14.0` • Lucide React `1.86.0` • QRCode `1.5.x`
+- React Bits (`LightRays`, `ElectricBorder`)
 
-**External UI Components (Zero-Dependency Registry Integrations)**
-- React Bits (`reactbits.dev`, MIT + Commons Clause): `LightRays`, `ElectricBorder`
+**Backend & Security Foundation**
+- Firebase SDK (`firebase` — Auth, Firestore, Messaging)
+- `firestore.rules` (deny-by-default RBAC, draft/published separation, immutable audit logs)
+- `firebase.json` (Firestore Rules + Auth/Firestore Emulator Suite config)
 
-**Planned Backend & Testing (Stage 3+)**
-- Firebase Firestore, Authentication, Hosting (and Storage only if required)
-- Vitest, Playwright, Firebase Emulator Suite, Grafana k6, Better Stack
+**Testing & Linting**
+- Vitest `4.1.12` • ESLint `10.16.0` + `typescript-eslint` `8.74.0`
 
 ---
 
-## Design System & Typography
+## Public & Organizer Routes
 
-- **Creative Direction:** *UNHACKABLE — The Future of Digital Defence* (internal creative direction complementing the official taglines *Think Different. Build Better.* / *Innovate. Compete. Conquer.*).
-- **Colour Tokens (`src/styles/index.css`):**
-  - Abyssal Obsidian: `#020817` (`--bg-abyss`)
-  - Midnight Navy: `#03122E` (`--bg-primary`)
-  - Deep Navy: `#062453` (`--bg-secondary`)
-  - Cobalt Slate: `#0B1F44` (`--surface-elevated`)
-  - Electric Blue: `#0878F9` (`--accent-primary`)
-  - Cyber Cyan: `#00C8F5` (`--accent-secondary`)
-  - Ice Blue: `#DCEEFF` (`--text-secondary`)
-  - Cloud White: `#F7FAFF` (`--text-primary`)
-  - Muted Text (WCAG AA): `#93B4D8` (`--text-muted`)
-- **Typography:** `Space Grotesk` (display/headings), `Plus Jakarta Sans` (body), `JetBrains Mono` (selective technical labels, timestamps, codes).
-
----
-
-## Public Routes & Usability Features
-
-- `/` — Main flagship portal (Cinematic Hero with bespoke `hero-monolith.jpg` + `LightRays`, Announcement Ticker, Event Scale & Countdown, Editorial Mission, Interactive Tracks Dossier, Sculptural Prize Monolith with `ElectricBorder`, Venue & Directory)
-- `/schedule` — 24-hour event timeline (`Asia/Kolkata` / IST) with pending state
+- `/` — Flagship portal (Hero + Countdown, Announcement Ticker, Event Scale, Mission `#about`, Tracks Dossier, Prize Monolith, Venue & Directory)
+- `/about` — Expanded About page (`/#about` anchor also works across all routes)
+- `/live` — Live Hackathon Hub (event phase, current round, countdowns, alerts, updates)
+- `/schedule` — 24-hour timeline (`Asia/Kolkata`) with local bookmarks & `.ics` calendar export
 - `/challenges` — Tracks & filterable problem statements
-- `/guidelines` — Rules, eligibility, evaluation criteria, official documents, and accessible FAQs
-- `/updates` — Full announcement feed with priority filtering (`all`, `pinned`, `emergency`)
-- `/results` — Round-wise shortlists and final results (configurable visibility + pending state)
-- `/admin` — Inactive Stage 1 placeholder (reserved for Stage 3/4 Firebase Auth + CMS)
-- **Usability Enhancements:** Top `ScrollProgressBar`, contextual `QuickAccessDock` with Back-to-Top, route-transition Motion wrapper, and `ShareEventButton` (Web Share API + clipboard fallback, safe against sharing `localhost`).
+- `/guidelines` — Rules, eligibility, evaluation rubric, resources, and FAQs
+- `/updates` — Full announcement feed with priority filtering
+- `/results` — Searchable & filterable round-wise shortlists and winners
+- `/resources` — Official handbooks & downloadable documents
+- `/venue` — Venue & Campus Guide
+- `/gallery` — Category-filtered event gallery with lightbox
+- `/faq` — Dedicated FAQs page
+- `/display` — Full-screen auditorium/projector display mode
+- `/admin` — Firebase Auth-gated Organizer Control Centre
 
 ---
 
-## Development & Build Commands
+## Firebase & Organizer Provisioning
+
+1. Copy `.env.example` to `.env.local`.
+2. For local emulator testing, set `VITE_DATA_SOURCE_MODE=emulator` and run Firebase Emulators (`firebase.json` configures Auth `9099` and Firestore `8080`).
+3. For live Firebase, set `VITE_DATA_SOURCE_MODE=firebase` and populate `VITE_FIREBASE_*` keys.
+4. Provision the initial `super_admin` in Firebase Auth and create `organizers/{uid}` in Firestore with `{ uid, email, displayName, role: "super_admin", active: true, updatedAt }`.
+5. Deploy `firestore.rules` via `firebase deploy --only firestore:rules` before opening public writes/reads.
+
+---
+
+## Commands
 
 | Command | Description |
 | :--- | :--- |
-| `npm run dev` | Start the local Vite development server |
-| `npm run build` | Run TypeScript project build check (`tsc -b`) and production bundle (`vite build`) |
-| `npm run typecheck` | Run TypeScript type checking (`tsc -b`) |
-| `npm run lint` | Run ESLint across the repository |
-| `npm run preview` | Preview the production `dist/` build locally |
-
----
-
-## Implementation Status
-
-- [x] Stage 1: Project Setup and Application Foundation
-- [x] Stage 2: Public Portal UI/UX Design & Interactive Sections
-- [x] Stage 2.1: React Bits Integration & Visual Refinement
-- [x] Stage 2.2: Flagship UI/UX Transformation
-- [ ] Stage 3: Firebase Integration, Security Rules & Live Content Sync
-- [ ] Stage 4: Private Organizer Admin Portal & Hardening
-- [ ] Stage 5: Testing, Performance Hardening & Production Deployment
+| `npm run dev` | Start Vite development server |
+| `npm run build` | Run `tsc -b` and `vite build` |
+| `npm run typecheck` | Run TypeScript strict check |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit tests |
+| `npm run preview` | Preview production `dist/` build |

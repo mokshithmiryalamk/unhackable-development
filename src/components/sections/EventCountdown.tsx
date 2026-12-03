@@ -1,129 +1,129 @@
 import { useEffect, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
-import type { EventMetadata } from '@/types/portal';
+import { CalendarClock, PauseCircle } from 'lucide-react';
+import { usePortalContent } from '@/hooks/usePortalContent';
+import { computeMultiStageTimer } from '@/utils/countdown';
 import { formatIstDateTime } from '@/utils/format';
 
-interface CountdownParts {
-  days: number;
-  hours: number;
-  minutes: number;
-  seconds: number;
+interface EventCountdownProps {
+  compact?: boolean;
 }
 
-function computeRemaining(targetMs: number): CountdownParts | null {
-  const diff = targetMs - Date.now();
-  if (diff <= 0) return null;
+/**
+ * Centralized multi-stage countdown component.
+ * Uses explicit backend/config timestamps when confirmed, and displays a
+ * provisional date-only countdown (without inventing midnight) until kickoff time is confirmed.
+ */
+export function EventCountdown({ compact = false }: EventCountdownProps) {
+  const { snapshot } = usePortalContent();
+  const { event, timer } = snapshot;
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const totalSeconds = Math.floor(diff / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return { days, hours, minutes, seconds };
-}
-
-export function EventCountdown({ event }: { event: EventMetadata }) {
-  const startMs = event.startDateIso ? Date.parse(event.startDateIso) : NaN;
-  const endMs = event.endDateIso ? Date.parse(event.endDateIso) : NaN;
-  const hasValidStart = !Number.isNaN(startMs);
-  const hasValidEnd = !Number.isNaN(endMs);
-
-  const [, setTick] = useState(0);
+  const state = computeMultiStageTimer(event, timer, nowMs);
 
   useEffect(() => {
-    if (!hasValidStart) return;
+    if (!state.hasConfirmedSchedule || state.isPaused) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [state.hasConfirmedSchedule, state.isPaused]);
 
-    const intervalId = window.setInterval(() => {
-      setTick((t) => (t + 1) % 60);
-    }, 1000);
+  // Provisional date-only window when exact kickoff time is unconfirmed
+  if (!state.hasConfirmedSchedule) {
+    const targetDayMs = Date.parse('2027-01-23T00:00:00+05:30');
+    const approxDays = Math.max(0, Math.ceil((targetDayMs - nowMs) / 86_400_000));
 
-    return () => window.clearInterval(intervalId);
-  }, [hasValidStart]);
-
-  if (!hasValidStart) {
     return (
-      <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#062453]/35 p-6">
-        <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#00C8F5] uppercase">
-          <CalendarClock className="h-4 w-4" aria-hidden="true" />
-          <span>Event Schedule Window</span>
+      <div
+        className={`rounded-xl border border-[#DCEEFF]/15 bg-[#04173A]/75 ${
+          compact ? 'p-4' : 'p-6'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] tracking-wider text-[#00C8F5] uppercase">
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            <span>Provisional Date Countdown</span>
+          </span>
+          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+            Exact IST Time Pending
+          </span>
         </div>
-        <p className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
-          {event.proposedDatesLabel}
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-[#92B2D6]">
-          Exact kickoff and closing times (IST) are pending official organizer confirmation.
-          The live countdown will activate once verified timestamps are published.
-        </p>
+
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <div className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] tabular-nums">
+              {approxDays} Days
+            </div>
+            <p className="mt-1 text-xs text-[#93B4D8]">
+              Target Dates: {event.proposedDatesLabel}
+            </p>
+          </div>
+          <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] text-amber-200 uppercase">
+            Preliminary
+          </span>
+        </div>
       </div>
     );
   }
 
-  const remainingToStart = computeRemaining(startMs);
-  const remainingToEnd = hasValidEnd ? computeRemaining(endMs) : null;
-
-  if (!remainingToStart && remainingToEnd) {
-    return (
-      <div className="rounded-xl border border-[#10B981]/35 bg-[#10B981]/10 p-6">
-        <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-emerald-300 uppercase">
-          Hackathon In Progress
-        </span>
-        <p className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-          {remainingToEnd.days}d {remainingToEnd.hours}h {remainingToEnd.minutes}m{' '}
-          {remainingToEnd.seconds}s remaining
-        </p>
-        <p className="mt-1 text-xs text-[#DCEEFF]/80">
-          Ends: {formatIstDateTime(event.endDateIso!)}
-        </p>
-      </div>
-    );
-  }
-
-  if (!remainingToStart) {
-    return (
-      <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#062453]/35 p-6">
-        <span className="font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#92B2D6] uppercase">
-          Event Concluded
-        </span>
-        <p className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-          {event.name} ({event.proposedDatesLabel})
-        </p>
-      </div>
-    );
-  }
-
-  const units = [
-    { label: 'Days', value: remainingToStart.days },
-    { label: 'Hours', value: remainingToStart.hours },
-    { label: 'Mins', value: remainingToStart.minutes },
-    { label: 'Secs', value: remainingToStart.seconds },
-  ];
+  const parts = state.countdown;
+  const units = parts
+    ? [
+        { label: 'Days', value: parts.days },
+        { label: 'Hours', value: parts.hours },
+        { label: 'Mins', value: parts.minutes },
+        { label: 'Secs', value: parts.seconds },
+      ]
+    : [];
 
   return (
-    <div className="rounded-xl border border-[#00C8F5]/30 bg-[#062453]/40 p-6">
-      <div className="flex items-center justify-between">
-        <span className="font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#00C8F5] uppercase">
-          Countdown to Kickoff
+    <div
+      className={`rounded-xl border border-[#00C8F5]/35 bg-[#04173A]/85 ${
+        compact ? 'p-4' : 'p-6'
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[#00C8F5] uppercase">
+          {state.isPaused && <PauseCircle className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />}
+          <span>{state.activeLabel}</span>
         </span>
-        <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#92B2D6]">
-          {formatIstDateTime(event.startDateIso!)}
-        </span>
+        {(timer.startDateIso ?? event.startDateIso) && (
+          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
+            {formatIstDateTime((timer.startDateIso ?? event.startDateIso)!)}
+          </span>
+        )}
       </div>
-      <div className="mt-4 grid grid-cols-4 gap-2.5">
-        {units.map((unit) => (
-          <div
-            key={unit.label}
-            className="rounded-lg border border-[#DCEEFF]/12 bg-[#03122E]/80 py-3 text-center"
-          >
-            <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF] tabular-nums">
-              {String(unit.value).padStart(2, '0')}
+
+      {units.length > 0 && (
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {units.map((u) => (
+            <div
+              key={u.label}
+              className="rounded-lg border border-[#DCEEFF]/12 bg-[#020817]/80 py-2.5 text-center"
+            >
+              <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF] tabular-nums">
+                {String(u.value).padStart(2, '0')}
+              </div>
+              <div className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                {u.label}
+              </div>
             </div>
-            <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[10px] tracking-wider text-[#92B2D6] uppercase">
-              {unit.label}
-            </div>
+          ))}
+        </div>
+      )}
+
+      {state.phase === 'during' && (
+        <div className="mt-4">
+          <div className="flex justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
+            <span>Sprint Progress</span>
+            <span>{state.eventProgressPercent}%</span>
           </div>
-        ))}
-      </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#020817]">
+            <div
+              className="h-full bg-gradient-to-r from-[#0878F9] to-[#00C8F5]"
+              style={{ width: `${state.eventProgressPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

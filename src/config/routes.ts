@@ -1,9 +1,16 @@
 export const ROUTES = {
   HOME: '/',
+  ABOUT: '/about',
+  LIVE: '/live',
   SCHEDULE: '/schedule',
   CHALLENGES: '/challenges',
   GUIDELINES: '/guidelines',
   UPDATES: '/updates',
   RESULTS: '/results',
+  RESOURCES: '/resources',
+  VENUE: '/venue',
+  GALLERY: '/gallery',
+  FAQ: '/faq',
+  DISPLAY: '/display',
   ADMIN: '/admin',
 } as const;

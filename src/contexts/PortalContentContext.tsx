@@ -22,6 +22,9 @@ export function PortalContentProvider({ children }: { children: ReactNode }) {
   );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -60,13 +63,37 @@ export function PortalContentProvider({ children }: { children: ReactNode }) {
     }
 
     void syncSnapshot();
+
+    const unsubscribeRealtime = contentService.subscribePublicPortal((next) => {
+      if (active) {
+        setSnapshot(next);
+        setError(null);
+      }
+    });
+
     const timerId = window.setInterval(() => {
-      void syncSnapshot();
+      if (navigator.onLine) {
+        void syncSnapshot();
+      }
     }, SYNC_INTERVAL_MS);
+
+    const handleOnline = () => {
+      setIsOffline(false);
+      void syncSnapshot();
+    };
+    const handleOffline = () => {
+      setIsOffline(true);
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
 
     return () => {
       active = false;
+      unsubscribeRealtime();
       window.clearInterval(timerId);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, []);
 
@@ -74,10 +101,11 @@ export function PortalContentProvider({ children }: { children: ReactNode }) {
     () => ({
       snapshot,
       isLoading,
+      isOffline,
       error,
       refresh,
     }),
-    [snapshot, isLoading, error, refresh],
+    [snapshot, isLoading, isOffline, error, refresh],
   );
 
   return (

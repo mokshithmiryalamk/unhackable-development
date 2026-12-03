@@ -1,14 +1,14 @@
 import type { PortalSnapshot } from '@/types/portal';
 
 /**
- * Preliminary working data for Stage 1-2 frontend development.
+ * Preliminary working data for local development.
  *
  * IMPORTANT:
  * - Event details reflect preliminary planning and must be confirmed against
  *   official organizer-approved materials before public launch.
  * - Exact start/end times are omitted until confirmed.
  * - Unconfirmed schedules, contacts, judges, sponsors, problem statements,
- *   and participant statistics are intentionally omitted rather than fabricated.
+ *   gallery photos, and participant statistics are intentionally omitted.
  */
 export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
   event: {
@@ -24,8 +24,21 @@ export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
     proposedDatesLabel: 'January 23–24, 2027',
     venueName: 'Aziz Nagar Campus',
     status: 'upcoming',
+    phaseOverride: 'auto',
     currentRoundLabel: 'Preliminary Planning',
     isConfirmedByOrganizers: false,
+  },
+  timer: {
+    currentRoundLabel: 'Pre-Event Planning',
+    isPaused: false,
+    extensionMinutes: 0,
+    updatedAt: '2026-12-03T09:00:00+05:30',
+  },
+  display: {
+    mode: 'countdown',
+    rotationIntervalSec: 15,
+    emergencyTakeoverEnabled: true,
+    bannerMessage: 'UNHACKABLE 2027 — KLH University, Aziz Nagar Campus',
   },
   sectionVisibility: {
     hero: true,

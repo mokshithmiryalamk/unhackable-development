@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowDownRight, Calendar, Clock, MapPin, Radio } from 'lucide-react';
+import { Activity, ArrowDownRight, Calendar, Clock, MapPin, Radio } from 'lucide-react';
 import heroMonolithImg from '@/assets/hero-monolith.jpg';
 import { SplitHeadline } from '@/components/animations/SplitHeadline';
 import LightRays from '@/components/animations/reactbits/LightRays';
+import { EventCountdown } from '@/components/sections/EventCountdown';
 import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { ROUTES } from '@/config/routes';
@@ -17,7 +18,7 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative overflow-hidden border-b border-[#DCEEFF]/12 bg-[#020817] pt-12 pb-12 sm:pt-20 sm:pb-16 lg:pt-24 lg:pb-20"
+      className="relative overflow-hidden border-b border-[#DCEEFF]/12 bg-[#020817] pt-10 pb-12 sm:pt-16 sm:pb-16 lg:pt-20 lg:pb-20"
     >
       {/* Full-Bleed Architectural Artwork + Controlled Volumetric Lighting */}
       <div
@@ -29,17 +30,12 @@ export function HeroSection() {
           alt=""
           loading="eager"
           decoding="async"
-          className="h-full w-full object-cover object-right opacity-75 sm:opacity-85"
+          className="h-full w-full object-cover object-right opacity-70 sm:opacity-80"
         />
-
-        {/* High-contrast editorial scrims for typography legibility */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#020817] via-[#020817]/82 to-[#020817]/25" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#020817] via-transparent to-[#020817]/65" />
-
-        {/* Subtle technical grid */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#020817] via-[#020817]/84 to-[#020817]/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#020817] via-transparent to-[#020817]/70" />
         <div className="cyber-grid-pattern absolute inset-0 opacity-45 [mask-image:radial-gradient(ellipse_75%_65%_at_35%_40%,#000_25%,transparent_100%)]" />
 
-        {/* React Bits LightRays on desktop only */}
         {!prefersReducedMotion && (
           <div className="absolute inset-0 hidden md:block">
             <LightRays
@@ -50,7 +46,7 @@ export function HeroSection() {
               rayLength={1.4}
               followMouse={true}
               mouseInfluence={0.1}
-              opacity={0.34}
+              opacity={0.32}
               maxDevicePixelRatio={1.5}
             />
           </div>
@@ -65,16 +61,14 @@ export function HeroSection() {
           transition={{ duration: 0.35 }}
           className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCEEFF]/12 pb-5"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
-              {event.institution} // {event.category}
-            </span>
-          </div>
+          <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
+            {event.institution} // {event.category}
+          </span>
           <StatusBadge status={event.status} />
         </motion.div>
 
         {/* Monumental Display Wordmark */}
-        <div className="mt-10 sm:mt-14">
+        <div className="mt-8 sm:mt-12">
           <SplitHeadline
             as="h1"
             text="UNHACKABLE"
@@ -91,51 +85,52 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Asymmetric Editorial Sub-Grid */}
-        <div className="mt-10 grid items-end gap-8 lg:mt-14 lg:grid-cols-12">
-          <div className="lg:col-span-6">
+        {/* Asymmetric Sub-Grid: Taglines + Actions on Left, Prominent Countdown on Right */}
+        <div className="mt-10 grid items-end gap-8 lg:mt-12 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             <p className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[#F7FAFF] sm:text-3xl">
               {event.primaryTagline}
             </p>
             <p className="mt-1.5 font-[family-name:var(--font-mono)] text-sm tracking-wider text-[#93B4D8]">
               {event.secondaryTagline}
             </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a
+                href="#overview"
+                className="inline-flex items-center gap-2 rounded-md bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] shadow-[0_0_32px_-6px_rgba(8,120,249,0.8)] transition-all hover:bg-[#00C8F5] hover:text-[#020817]"
+              >
+                <span>Explore Event</span>
+                <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+
+              <Link
+                to={ROUTES.LIVE}
+                className="inline-flex items-center gap-2 rounded-md border border-[#00C8F5]/45 bg-[#062453]/70 px-5 py-3 text-sm font-semibold text-[#F7FAFF] transition-colors hover:border-[#00C8F5]"
+              >
+                <Activity className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                <span>Live Hub</span>
+              </Link>
+
+              <Link
+                to={ROUTES.UPDATES}
+                className="inline-flex items-center gap-2 rounded-md border border-[#DCEEFF]/25 bg-[#03122E]/75 px-4 py-3 text-sm font-semibold text-[#DCEEFF] backdrop-blur-sm transition-colors hover:border-[#00C8F5]/70 hover:text-[#F7FAFF]"
+              >
+                <Radio className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                <span>Latest Updates</span>
+              </Link>
+
+              <ShareEventButton className="py-3" />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3.5 lg:col-span-6 lg:justify-end">
-            <a
-              href="#overview"
-              className="inline-flex items-center gap-2 rounded-md bg-[#0878F9] px-6 py-3.5 text-sm font-semibold text-[#F7FAFF] shadow-[0_0_32px_-6px_rgba(8,120,249,0.8)] transition-all hover:bg-[#00C8F5] hover:text-[#020817]"
-            >
-              <span>Explore Event</span>
-              <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-
-            <Link
-              to={ROUTES.UPDATES}
-              className="inline-flex items-center gap-2 rounded-md border border-[#DCEEFF]/25 bg-[#03122E]/75 px-5 py-3.5 text-sm font-semibold text-[#DCEEFF] backdrop-blur-sm transition-colors hover:border-[#00C8F5]/70 hover:text-[#F7FAFF]"
-            >
-              <Radio className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
-              <span>Live Updates</span>
-            </Link>
-
-            <ShareEventButton className="py-3.5" />
-
-            {event.externalRegistrationUrl && (
-              <a
-                href={event.externalRegistrationUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md border border-[#00C8F5]/45 px-5 py-3.5 text-sm font-semibold text-[#00C8F5] transition-colors hover:bg-[#00C8F5]/10"
-              >
-                Official Registration
-              </a>
-            )}
+          <div className="lg:col-span-5">
+            <EventCountdown compact />
           </div>
         </div>
 
         {/* Architectural Telemetry Baseline */}
-        <dl className="mt-14 grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-t border-[#DCEEFF]/12 pt-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <dl className="mt-12 grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-t border-[#DCEEFF]/12 pt-6 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="flex items-center gap-3.5 py-3 sm:py-1 sm:pr-6">
             <Calendar className="h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
             <div>

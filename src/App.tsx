@@ -2,22 +2,29 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
+import { HashScrollHandler } from '@/components/shared/HashScrollHandler';
 import { ROUTES } from '@/config/routes';
 import { PortalContentProvider } from '@/contexts/PortalContentContext';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
+const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
+const LiveHubPage = lazy(() => import('@/pages/public/LiveHubPage'));
 const SchedulePage = lazy(() => import('@/pages/public/SchedulePage'));
 const ChallengesPage = lazy(() => import('@/pages/public/ChallengesPage'));
 const GuidelinesPage = lazy(() => import('@/pages/public/GuidelinesPage'));
 const UpdatesPage = lazy(() => import('@/pages/public/UpdatesPage'));
 const ResultsPage = lazy(() => import('@/pages/public/ResultsPage'));
-const AdminPlaceholderPage = lazy(
-  () => import('@/pages/admin/AdminPlaceholderPage'),
-);
+const ResourcesPage = lazy(() => import('@/pages/public/ResourcesPage'));
+const VenuePage = lazy(() => import('@/pages/public/VenuePage'));
+const GalleryPage = lazy(() => import('@/pages/public/GalleryPage'));
+const FaqPage = lazy(() => import('@/pages/public/FaqPage'));
+const DisplayPage = lazy(() => import('@/pages/public/DisplayPage'));
+const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#03122E] font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#92B2D6] uppercase">
+    <div className="flex min-h-screen items-center justify-center bg-[#020817] font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#93B4D8] uppercase">
       Loading UNHACKABLE 2027...
     </div>
   );
@@ -27,22 +34,32 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ErrorBoundary sectionName="Application Root">
-        <PortalContentProvider>
-          <BrowserRouter>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path={ROUTES.HOME} element={<HomePage />} />
-                <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
-                <Route path={ROUTES.CHALLENGES} element={<ChallengesPage />} />
-                <Route path={ROUTES.GUIDELINES} element={<GuidelinesPage />} />
-                <Route path={ROUTES.UPDATES} element={<UpdatesPage />} />
-                <Route path={ROUTES.RESULTS} element={<ResultsPage />} />
-                <Route path={ROUTES.ADMIN} element={<AdminPlaceholderPage />} />
-                <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </PortalContentProvider>
+        <ThemeProvider>
+          <PortalContentProvider>
+            <BrowserRouter>
+              <HashScrollHandler />
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path={ROUTES.HOME} element={<HomePage />} />
+                  <Route path={ROUTES.ABOUT} element={<AboutPage />} />
+                  <Route path={ROUTES.LIVE} element={<LiveHubPage />} />
+                  <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
+                  <Route path={ROUTES.CHALLENGES} element={<ChallengesPage />} />
+                  <Route path={ROUTES.GUIDELINES} element={<GuidelinesPage />} />
+                  <Route path={ROUTES.UPDATES} element={<UpdatesPage />} />
+                  <Route path={ROUTES.RESULTS} element={<ResultsPage />} />
+                  <Route path={ROUTES.RESOURCES} element={<ResourcesPage />} />
+                  <Route path={ROUTES.VENUE} element={<VenuePage />} />
+                  <Route path={ROUTES.GALLERY} element={<GalleryPage />} />
+                  <Route path={ROUTES.FAQ} element={<FaqPage />} />
+                  <Route path={ROUTES.DISPLAY} element={<DisplayPage />} />
+                  <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+                  <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
+                </Routes>
+              </Suspense>
+            </BrowserRouter>
+          </PortalContentProvider>
+        </ThemeProvider>
       </ErrorBoundary>
     </MotionConfig>
   );

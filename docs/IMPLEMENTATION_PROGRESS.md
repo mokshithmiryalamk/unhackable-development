@@ -33,6 +33,13 @@
 - Verified `npm run typecheck`, `npm run lint`, `npm run build` (`673ms` / `589ms` after final fix), and browser rendering across `320×568`, `375×812`, and `1440×900` with 0 console/network errors and 0 horizontal overflow.
 - Stored screenshot evidence in `docs/review/stage-2-final/` (outside `public/`).
 
+### Stage 2.3 — Advanced UI/UX, Feature Expansion & Integrated Backend Foundation
+- **Bug Fixes:** Fixed cross-route `#about` anchor scrolling via `HashScrollHandler.tsx` + `scroll-mt-24` (verified from `/schedule`, browser back/forward, and direct `/#about` reload); fixed Light Theme contrast on Navbar, Hero scrims, and preliminary badges.
+- **UI/UX & New Routes:** Added Light/Dark theme persistence (`ThemeContext.tsx`), grouped `More` dropdown in `Navbar`, and 8 new routes: `/about`, `/live`, `/resources`, `/venue`, `/gallery`, `/faq`, `/display`, and `/admin` (`AdminPage.tsx`).
+- **17 Approved Features:** Implemented Live Hub (`/live`), Event Lifecycle phase engine (`before`/`during`/`after` + `phaseOverride`), Notification Centre with local read tracking, Multi-stage Countdown (`src/utils/countdown.ts`), Global Search (`Ctrl+K`), Searchable Results, Offline banner + Service Worker (`public/sw.js`), Venue Guide (`/venue`), Full-screen Display (`/display`), Gallery + Lightbox (`/gallery`), QR Code + Web Share (`ShareEventButton.tsx`), Handbook/Resources (`/resources`), Push Notification opt-in (`pushService.ts`), PWA manifest (`public/manifest.webmanifest`), Anonymous local/Firestore page-view analytics (`analyticsService.ts`), Schedule Bookmarks (`preferencesService.ts`), and `.ics` Calendar Export (`src/utils/ics.ts`).
+- **Firebase & Security:** Installed `firebase`, configured `firebase.json` and `firebaseClient.ts` (`local` | `emulator` | `firebase`), implemented Firestore `ContentProvider` + real-time `onSnapshot` subscriptions in `contentService.ts`, built `adminService.ts` + `AdminPage.tsx`, and authored deny-by-default `firestore.rules` via `firestore-rules-author`.
+- **Verification:** `npm run typecheck`, `npm run lint`, `npm test` (6/6 Vitest tests), `npm run build`, and desktop/mobile browser checks all passed.
+
 ---
 
 ## Pending Stages

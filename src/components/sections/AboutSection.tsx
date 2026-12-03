@@ -10,7 +10,7 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative border-b border-[#DCEEFF]/12 bg-[#04173A] py-24 sm:py-28"
+      className="relative scroll-mt-24 border-b border-[#DCEEFF]/12 bg-[#04173A] py-24 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">

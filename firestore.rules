@@ -1,0 +1,502 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — UNHACKABLE 2027 Hackathon Portal
+// ===============================================================
+//
+// 1. organizers/{uid}
+//    - uid: string (required, immutable, must equal {uid}, <= 128 chars)
+//    - email: string (required, valid email, <= 254 chars)
+//    - displayName: string (required, 1..100 chars)
+//    - role: string (required, in ['super_admin', 'organizer', 'editor'])
+//    - active: bool (required)
+//    - updatedAt: timestamp | ISO-8601 string (required)
+//
+// 2. portal_meta/{docId}
+//    - docId == 'public': public portal snapshot/config (readable by all)
+//    - other docIds: internal organizer metadata (readable by active organizers)
+//    - Fields vary by meta doc; bounded map/string/timestamp fields, <= 30 keys
+//
+// 3. Content Collections (public read ONLY when published == true;
+//    full read/write by active organizers with strict schema & size bounds):
+//    - announcements/{id}: title, body, priority, published, createdAt, updatedAt, [id]
+//    - schedule/{id}: title, dayLabel, startTimeIso, endTimeIso, status, published, updatedAt,
+//        [id, description, location, isCurrentRound, isUpdated, isConfirmed, notes]
+//    - problem_statements/{id}: trackSlug, code, title, summary, published, updatedAt,
+//        [id, difficulty]
+//    - results/{id}: roundLabel, teamName, status, published, updatedAt,
+//        [id, trackSlug, rankLabel, score]
+//    - guidelines/{id}: category, text, order, published, updatedAt, [id, title]
+//    - faqs/{id}: question, answer, order, published, [id, updatedAt]
+//    - resources/{id}: title, description, fileUrl, fileType, published, updatedAt,
+//        [id, fileSizeLabel, category]
+//    - gallery/{id}: title, imageUrl, category, published, [id, caption, updatedAt]
+//    - people/{id}: name, role, designation, organization, published,
+//        [id, avatarUrl, profileUrl, updatedAt]
+//    - sponsors/{id}: name, tier, published, [id, logoUrl, websiteUrl, updatedAt]
+//
+// 4. admin_config/{docId}
+//    - Readable/writable ONLY by active 'super_admin' or 'organizer' roles
+//    - updatedAt: timestamp | ISO-8601 string (required), plus bounded config keys
+//
+// 5. audit_logs/{logId}
+//    - Append-only by active organizers (actorUid == request.auth.uid)
+//    - update and delete ALWAYS denied
+//    - Fields: actorUid, actorEmail, action, targetCollection, targetId, summary, createdAt, [id]
+//
+// 6. analytics_events/{eventId}
+//    - Public create-only telemetry with strict schema:
+//      keys().hasOnly(['path', 'deviceCategory', 'createdAt'])
+//    - path: string (1..120 chars)
+//    - deviceCategory: string in ['mobile', 'tablet', 'desktop']
+//    - createdAt: timestamp | ISO-8601 string
+//    - read: active organizers only; update/delete: ALWAYS denied
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Default Deny
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        url.size() <= 500 &&
+        (url.matches("^https://.*") || url.matches("^http://.*") || url.matches("^/.*"));
+    }
+
+    function isValidOptionalUrl(field) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] == "" ||
+        isValidUrl(request.resource.data[field]);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isValidTimestampOrIso(val) {
+      return val is timestamp || isValidDateString(val);
+    }
+
+    function isValidOptionalTimestampOrIso(field) {
+      return !(field in request.resource.data) ||
+        isValidTimestampOrIso(request.resource.data[field]);
+    }
+
+    function isValidOptionalBool(field) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] is bool;
+    }
+
+    function isValidOptionalId() {
+      return !('id' in request.resource.data) ||
+        (request.resource.data.id is string &&
+         request.resource.data.id.size() >= 1 &&
+         request.resource.data.id.size() <= 128);
+    }
+
+    // ===============================================================
+    // Organizer RBAC Helpers
+    // ===============================================================
+
+    function organizerExists(uid) {
+      return exists(/databases/$(database)/documents/organizers/$(uid));
+    }
+
+    function organizerData(uid) {
+      return get(/databases/$(database)/documents/organizers/$(uid)).data;
+    }
+
+    function hasOrganizerClaim() {
+      return isAuthenticated() && request.auth.token.organizer == true;
+    }
+
+    function isActiveOrganizer() {
+      return isAuthenticated() && (
+        (
+          organizerExists(request.auth.uid) &&
+          organizerData(request.auth.uid).active == true &&
+          organizerData(request.auth.uid).role in ['super_admin', 'organizer', 'editor']
+        ) ||
+        (!organizerExists(request.auth.uid) && hasOrganizerClaim())
+      );
+    }
+
+    function isOrganizerOrAdmin() {
+      return isAuthenticated() && (
+        (
+          organizerExists(request.auth.uid) &&
+          organizerData(request.auth.uid).active == true &&
+          organizerData(request.auth.uid).role in ['super_admin', 'organizer']
+        ) ||
+        (!organizerExists(request.auth.uid) && hasOrganizerClaim())
+      );
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        (
+          organizerExists(request.auth.uid) &&
+          organizerData(request.auth.uid).active == true &&
+          organizerData(request.auth.uid).role == 'super_admin'
+        ) ||
+        (!organizerExists(request.auth.uid) && request.auth.token.super_admin == true)
+      );
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidOrganizer(data, uid) {
+      return hasRequiredFields(['uid', 'email', 'displayName', 'role', 'active', 'updatedAt']) &&
+        hasOnlyAllowedFields(['uid', 'email', 'displayName', 'role', 'active', 'updatedAt']) &&
+        data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        isValidEmail(data.email) &&
+        validStringLength('displayName', 1, 100) &&
+        data.role in ['super_admin', 'organizer', 'editor'] &&
+        data.active is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidPortalMeta(data) {
+      return data.keys().size() >= 1 &&
+        data.keys().size() <= 30 &&
+        hasRequiredFields(['updatedAt']) &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidAdminConfig(data) {
+      return data.keys().size() >= 1 &&
+        data.keys().size() <= 30 &&
+        hasRequiredFields(['updatedAt']) &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return hasRequiredFields(['title', 'body', 'priority', 'published', 'createdAt', 'updatedAt']) &&
+        hasOnlyAllowedFields(['id', 'title', 'body', 'priority', 'published', 'createdAt', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('body', 1, 5000) &&
+        data.priority in ['normal', 'pinned', 'emergency'] &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.createdAt) &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidScheduleItem(data) {
+      return hasRequiredFields(['title', 'dayLabel', 'startTimeIso', 'endTimeIso', 'status', 'published', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'id', 'title', 'description', 'dayLabel', 'startTimeIso', 'endTimeIso',
+          'location', 'status', 'isCurrentRound', 'isUpdated', 'isConfirmed', 'notes',
+          'published', 'updatedAt'
+        ]) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        isValidOptionalString('description', 0, 2000) &&
+        validStringLength('dayLabel', 1, 60) &&
+        isValidDateString(data.startTimeIso) &&
+        isValidDateString(data.endTimeIso) &&
+        isValidOptionalString('location', 0, 200) &&
+        data.status in ['completed', 'ongoing', 'upcoming'] &&
+        isValidOptionalBool('isCurrentRound') &&
+        isValidOptionalBool('isUpdated') &&
+        isValidOptionalBool('isConfirmed') &&
+        isValidOptionalString('notes', 0, 1000) &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidProblemStatement(data) {
+      return hasRequiredFields(['trackSlug', 'code', 'title', 'summary', 'published', 'updatedAt']) &&
+        hasOnlyAllowedFields(['id', 'trackSlug', 'code', 'title', 'summary', 'difficulty', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        data.trackSlug in ['cybersecurity', 'networking', 'artificial-intelligence'] &&
+        validStringLength('code', 1, 40) &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('summary', 1, 4000) &&
+        (!('difficulty' in data) || data.difficulty in ['foundational', 'intermediate', 'advanced']) &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidResultItem(data) {
+      return hasRequiredFields(['roundLabel', 'teamName', 'status', 'published', 'updatedAt']) &&
+        hasOnlyAllowedFields(['id', 'roundLabel', 'teamName', 'trackSlug', 'rankLabel', 'score', 'status', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('roundLabel', 1, 100) &&
+        validStringLength('teamName', 1, 150) &&
+        (!('trackSlug' in data) || data.trackSlug in ['cybersecurity', 'networking', 'artificial-intelligence']) &&
+        isValidOptionalString('rankLabel', 0, 60) &&
+        (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 10000)) &&
+        data.status in ['shortlisted', 'finalist', 'winner'] &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidGuideline(data) {
+      return hasRequiredFields(['category', 'text', 'order', 'published', 'updatedAt']) &&
+        hasOnlyAllowedFields(['id', 'category', 'title', 'text', 'order', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('category', 1, 100) &&
+        isValidOptionalString('title', 0, 200) &&
+        validStringLength('text', 1, 4000) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidFaq(data) {
+      return hasRequiredFields(['question', 'answer', 'order', 'published']) &&
+        hasOnlyAllowedFields(['id', 'question', 'answer', 'order', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('question', 1, 300) &&
+        validStringLength('answer', 1, 4000) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.published is bool &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidResource(data) {
+      return hasRequiredFields(['title', 'description', 'fileUrl', 'fileType', 'published', 'updatedAt']) &&
+        hasOnlyAllowedFields(['id', 'title', 'description', 'fileUrl', 'fileType', 'fileSizeLabel', 'category', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        validStringLength('description', 1, 2000) &&
+        isValidUrl(data.fileUrl) &&
+        validStringLength('fileType', 1, 40) &&
+        isValidOptionalString('fileSizeLabel', 0, 40) &&
+        (!('category' in data) || data.category in ['handbook', 'guidelines', 'schedule', 'preparation', 'problem']) &&
+        data.published is bool &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidGalleryItem(data) {
+      return hasRequiredFields(['title', 'imageUrl', 'category', 'published']) &&
+        hasOnlyAllowedFields(['id', 'title', 'imageUrl', 'caption', 'category', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        isValidUrl(data.imageUrl) &&
+        isValidOptionalString('caption', 0, 500) &&
+        data.category in ['before', 'during', 'after'] &&
+        data.published is bool &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidPersonProfile(data) {
+      return hasRequiredFields(['name', 'role', 'designation', 'organization', 'published']) &&
+        hasOnlyAllowedFields(['id', 'name', 'role', 'designation', 'organization', 'avatarUrl', 'profileUrl', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('name', 1, 120) &&
+        data.role in ['judge', 'mentor', 'organizer', 'faculty'] &&
+        validStringLength('designation', 1, 150) &&
+        validStringLength('organization', 1, 150) &&
+        isValidOptionalUrl('avatarUrl') &&
+        isValidOptionalUrl('profileUrl') &&
+        data.published is bool &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidSponsorItem(data) {
+      return hasRequiredFields(['name', 'tier', 'published']) &&
+        hasOnlyAllowedFields(['id', 'name', 'tier', 'logoUrl', 'websiteUrl', 'published', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('name', 1, 150) &&
+        validStringLength('tier', 1, 60) &&
+        isValidOptionalUrl('logoUrl') &&
+        isValidOptionalUrl('websiteUrl') &&
+        data.published is bool &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
+    function isValidAuditLog(data) {
+      return hasRequiredFields(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt']) &&
+        hasOnlyAllowedFields(['id', 'actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'createdAt']) &&
+        isValidOptionalId() &&
+        data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128 &&
+        isValidEmail(data.actorEmail) &&
+        validStringLength('action', 1, 80) &&
+        validStringLength('targetCollection', 1, 80) &&
+        validStringLength('targetId', 1, 128) &&
+        validStringLength('summary', 1, 500) &&
+        isValidTimestampOrIso(data.createdAt);
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return hasRequiredFields(['path', 'deviceCategory', 'createdAt']) &&
+        hasOnlyAllowedFields(['path', 'deviceCategory', 'createdAt']) &&
+        data.path is string && data.path.size() >= 1 && data.path.size() <= 120 &&
+        data.deviceCategory in ['mobile', 'tablet', 'desktop'] &&
+        isValidTimestampOrIso(data.createdAt);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Organizers directory: self-read or active organizer read; super_admin-only writes
+    match /organizers/{uid} {
+      allow read: if isOwner(uid) || isActiveOrganizer();
+      allow create: if isSuperAdmin() && isValidOrganizer(request.resource.data, uid);
+      allow update: if isSuperAdmin() &&
+        isValidOrganizer(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid']);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Portal metadata: 'public' doc is publicly readable; all other meta docs are organizer-only
+    match /portal_meta/{docId} {
+      allow read: if docId == 'public' || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidPortalMeta(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Content collections: public read ONLY when published == true; active organizers have full CRUD
+    match /announcements/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create: if isActiveOrganizer() && isValidAnnouncement(request.resource.data);
+      allow update: if isActiveOrganizer() &&
+        isValidAnnouncement(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /schedule/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidScheduleItem(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /problem_statements/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidProblemStatement(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /results/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidResultItem(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /guidelines/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidGuideline(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /faqs/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidFaq(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /resources/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidResource(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /gallery/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidGalleryItem(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /people/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidPersonProfile(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    match /sponsors/{docId} {
+      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow create, update: if isActiveOrganizer() && isValidSponsorItem(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    // Admin configuration: super_admin or organizer roles only
+    match /admin_config/{docId} {
+      allow read: if isOrganizerOrAdmin();
+      allow create, update: if isOrganizerOrAdmin() && isValidAdminConfig(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Audit logs: append-only by active organizers; immutable once written
+    match /audit_logs/{logId} {
+      allow read: if isActiveOrganizer();
+      allow create: if isActiveOrganizer() && isValidAuditLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // Analytics events: public write-only with strict schema; organizer-only read
+    match /analytics_events/{eventId} {
+      allow read: if isActiveOrganizer();
+      allow create: if isValidAnalyticsEvent(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}

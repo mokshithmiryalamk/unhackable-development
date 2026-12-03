@@ -1,0 +1,97 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { PublicLayout } from '@/components/layout/PublicLayout';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
+import { usePortalContent } from '@/hooks/usePortalContent';
+
+export function AboutPage() {
+  const { snapshot } = usePortalContent();
+  const { event, highlights, tracks, venue } = snapshot;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow={`${event.institution} // ${event.category}`}
+        title={`About ${event.name}`}
+        description={event.aboutHeadline}
+      />
+
+      <div className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <section className="space-y-6">
+          <p className="text-lg leading-relaxed text-[#DCEEFF]/90">
+            {event.aboutSummary}
+          </p>
+
+          <blockquote className="border-l-2 border-[#00C8F5] pl-5 font-[family-name:var(--font-display)] text-xl font-semibold text-[#F7FAFF]">
+            {event.primaryTagline} {event.secondaryTagline}
+          </blockquote>
+        </section>
+
+        {highlights.length > 0 && (
+          <section aria-labelledby="about-highlights-heading">
+            <h2
+              id="about-highlights-heading"
+              className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+            >
+              Key Highlights
+            </h2>
+            <ul className="mt-4 divide-y divide-[#DCEEFF]/12 border-y border-[#DCEEFF]/12">
+              {highlights.map((item, idx) => (
+                <li
+                  key={item}
+                  className="flex items-baseline gap-4 py-4 text-sm text-[#DCEEFF]"
+                >
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="grid gap-6 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-6">
+            <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              Competition Domains
+            </span>
+            <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+              {tracks.length} Specialized Tracks
+            </h3>
+            <p className="mt-2 text-sm text-[#93B4D8]">
+              {tracks.map((t) => t.name).join(' • ')}
+            </p>
+            <Link
+              to={ROUTES.CHALLENGES}
+              className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:underline"
+            >
+              <span>Explore Challenges</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-6">
+            <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              Host Campus
+            </span>
+            <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+              {venue.campusName}
+            </h3>
+            <p className="mt-2 text-sm text-[#93B4D8]">{venue.institution}</p>
+            <Link
+              to={ROUTES.VENUE}
+              className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:underline"
+            >
+              <span>Venue &amp; Campus Guide</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </div>
+    </PublicLayout>
+  );
+}
+
+export default AboutPage;

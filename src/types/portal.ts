@@ -1,7 +1,6 @@
 /**
- * Core domain types for the UNHACKABLE 2027 public portal and future admin CMS.
- * Designed to decouple UI components from the underlying data source
- * (local mock provider in Stage 1-2, Firebase Firestore in Stage 3+).
+ * Core domain types for UNHACKABLE 2027 public portal, live hub,
+ * organizer CMS, and Firebase Firestore synchronization.
  */
 
 export type EventLifecycleStatus =
@@ -11,11 +10,18 @@ export type EventLifecycleStatus =
   | 'completed'
   | 'paused';
 
+export type EventPhase = 'before' | 'during' | 'after';
+export type EventPhaseOverride = 'auto' | EventPhase;
+
 export type AnnouncementPriority = 'normal' | 'pinned' | 'emergency';
 
 export type TrackSlug = 'cybersecurity' | 'networking' | 'artificial-intelligence';
 
 export type ScheduleActivityStatus = 'completed' | 'ongoing' | 'upcoming';
+
+export type OrganizerRole = 'super_admin' | 'organizer' | 'editor';
+
+export type DisplayMode = 'countdown' | 'schedule' | 'announcements' | 'emergency';
 
 export type PortalSectionKey =
   | 'hero'
@@ -41,6 +47,26 @@ export type PortalSectionKey =
 
 export type SectionVisibilityMap = Record<PortalSectionKey, boolean>;
 
+export interface TimerConfig {
+  startDateIso?: string;
+  endDateIso?: string;
+  currentRoundLabel: string;
+  roundDeadlineIso?: string;
+  submissionDeadlineIso?: string;
+  resultsAnnouncementIso?: string;
+  isPaused: boolean;
+  pausedRemainingMs?: number;
+  extensionMinutes: number;
+  updatedAt: string;
+}
+
+export interface DisplayConfig {
+  mode: DisplayMode;
+  rotationIntervalSec: number;
+  emergencyTakeoverEnabled: boolean;
+  bannerMessage?: string;
+}
+
 export interface EventMetadata {
   name: string;
   institution: string;
@@ -51,11 +77,11 @@ export interface EventMetadata {
   aboutSummary: string;
   durationHours: number;
   proposedDatesLabel: string;
-  /** Exact ISO timestamps; omitted until organizers confirm official start/end times. */
   startDateIso?: string;
   endDateIso?: string;
   venueName: string;
   status: EventLifecycleStatus;
+  phaseOverride: EventPhaseOverride;
   currentRoundLabel: string;
   externalRegistrationUrl?: string;
   isConfirmedByOrganizers: boolean;
@@ -82,6 +108,7 @@ export interface ScheduleItem {
   status: ScheduleActivityStatus;
   isCurrentRound?: boolean;
   isUpdated?: boolean;
+  isConfirmed?: boolean;
   notes?: string;
   published: boolean;
   updatedAt: string;
@@ -161,6 +188,8 @@ export interface ResourceDocument {
   description: string;
   fileUrl: string;
   fileType: string;
+  fileSizeLabel?: string;
+  category?: 'handbook' | 'guidelines' | 'schedule' | 'preparation' | 'problem';
   published: boolean;
   updatedAt: string;
 }
@@ -169,6 +198,11 @@ export interface VenueInfo {
   campusName: string;
   institution: string;
   addressLine?: string;
+  reportingLocation?: string;
+  competitionAreas?: string;
+  foodAreas?: string;
+  helpDeskInfo?: string;
+  emergencyContact?: string;
   roomDetails?: string;
   mapUrl?: string;
   notes?: string;
@@ -181,6 +215,7 @@ export interface ShortlistResultItem {
   teamName: string;
   trackSlug?: TrackSlug;
   rankLabel?: string;
+  score?: number;
   status: 'shortlisted' | 'finalist' | 'winner';
   published: boolean;
   updatedAt: string;
@@ -191,6 +226,7 @@ export interface GalleryItem {
   title: string;
   imageUrl: string;
   caption?: string;
+  category: 'before' | 'during' | 'after';
   published: boolean;
 }
 
@@ -214,8 +250,30 @@ export interface ContactInfo {
   isConfirmed: boolean;
 }
 
+export interface OrganizerRecord {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: OrganizerRole;
+  active: boolean;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  targetCollection: string;
+  targetId: string;
+  summary: string;
+  createdAt: string;
+}
+
 export interface PortalSnapshot {
   event: EventMetadata;
+  timer: TimerConfig;
+  display: DisplayConfig;
   sectionVisibility: SectionVisibilityMap;
   highlights: string[];
   announcements: AnnouncementItem[];
@@ -234,5 +292,5 @@ export interface PortalSnapshot {
   faqs: FaqItem[];
   contact: ContactInfo;
   lastUpdatedAt: string;
-  source: 'local' | 'cache' | 'remote';
+  source: 'local' | 'cache' | 'emulator' | 'remote';
 }

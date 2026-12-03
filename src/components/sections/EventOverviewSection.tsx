@@ -78,7 +78,7 @@ export function EventOverviewSection() {
           {/* Countdown / Schedule Window */}
           {sectionVisibility.countdown && (
             <div className="lg:col-span-5">
-              <EventCountdown event={event} />
+              <EventCountdown />
             </div>
           )}
         </div>

@@ -2,8 +2,8 @@
 
 Official cybersecurity hackathon information portal for **KLH University**.
 
-> **Current Status:** Stage 2 — Public Frontend Implementation Complete.  
-> All public routes, responsive layouts, design tokens, motion components, and content-layer bindings are implemented and verified. Firebase integration and the private organizer admin portal are planned for Stage 3+.
+> **Current Status:** Stage 2.2 — Flagship UI/UX Transformation Complete.  
+> All public routes, editorial layouts, bespoke hero artwork, React Bits integrations, lightweight usability features, and responsive compositions are verified. Firebase integration and the private organizer admin portal are planned for Stage 3+.
 
 ---
 
@@ -19,6 +19,9 @@ Official cybersecurity hackathon information portal for **KLH University**.
 - Lucide React `1.86.0`
 - ESLint `10.16.0` + `typescript-eslint` `8.74.0`
 
+**External UI Components (Zero-Dependency Registry Integrations)**
+- React Bits (`reactbits.dev`, MIT + Commons Clause): `LightRays`, `ElectricBorder`
+
 **Planned Backend & Testing (Stage 3+)**
 - Firebase Firestore, Authentication, Hosting (and Storage only if required)
 - Vitest, Playwright, Firebase Emulator Suite, Grafana k6, Better Stack
@@ -27,26 +30,31 @@ Official cybersecurity hackathon information portal for **KLH University**.
 
 ## Design System & Typography
 
-- **Colour Palette (Provisional):**
-  - Midnight Navy `#03122E` (`--bg-primary`)
-  - Deep Navy `#062453` (`--bg-secondary`)
-  - Electric Blue `#0878F9` (`--accent-primary`)
-  - Cyber Cyan `#00C8F5` (`--accent-secondary`)
-  - Ice Blue `#DCEEFF` (`--text-secondary`)
-  - Cloud White `#F7FAFF` (`--text-primary`)
-- **Typography:** `Space Grotesk` (display/headings), `Plus Jakarta Sans` (body), `JetBrains Mono` (technical labels, timestamps, codes).
+- **Creative Direction:** *UNHACKABLE — The Future of Digital Defence* (internal creative direction complementing the official taglines *Think Different. Build Better.* / *Innovate. Compete. Conquer.*).
+- **Colour Tokens (`src/styles/index.css`):**
+  - Abyssal Obsidian: `#020817` (`--bg-abyss`)
+  - Midnight Navy: `#03122E` (`--bg-primary`)
+  - Deep Navy: `#062453` (`--bg-secondary`)
+  - Cobalt Slate: `#0B1F44` (`--surface-elevated`)
+  - Electric Blue: `#0878F9` (`--accent-primary`)
+  - Cyber Cyan: `#00C8F5` (`--accent-secondary`)
+  - Ice Blue: `#DCEEFF` (`--text-secondary`)
+  - Cloud White: `#F7FAFF` (`--text-primary`)
+  - Muted Text (WCAG AA): `#93B4D8` (`--text-muted`)
+- **Typography:** `Space Grotesk` (display/headings), `Plus Jakarta Sans` (body), `JetBrains Mono` (selective technical labels, timestamps, codes).
 
 ---
 
-## Public Routes
+## Public Routes & Usability Features
 
-- `/` — Main event portal (Hero, Announcement Ticker, Event Overview & Countdown, About, Proposed Tracks, Prize Showcase, Venue & Portal Directory)
+- `/` — Main flagship portal (Cinematic Hero with bespoke `hero-monolith.jpg` + `LightRays`, Announcement Ticker, Event Scale & Countdown, Editorial Mission, Interactive Tracks Dossier, Sculptural Prize Monolith with `ElectricBorder`, Venue & Directory)
 - `/schedule` — 24-hour event timeline (`Asia/Kolkata` / IST) with pending state
 - `/challenges` — Tracks & filterable problem statements
 - `/guidelines` — Rules, eligibility, evaluation criteria, official documents, and accessible FAQs
 - `/updates` — Full announcement feed with priority filtering (`all`, `pinned`, `emergency`)
 - `/results` — Round-wise shortlists and final results (configurable visibility + pending state)
 - `/admin` — Inactive Stage 1 placeholder (reserved for Stage 3/4 Firebase Auth + CMS)
+- **Usability Enhancements:** Top `ScrollProgressBar`, contextual `QuickAccessDock` with Back-to-Top, route-transition Motion wrapper, and `ShareEventButton` (Web Share API + clipboard fallback, safe against sharing `localhost`).
 
 ---
 
@@ -66,6 +74,8 @@ Official cybersecurity hackathon information portal for **KLH University**.
 
 - [x] Stage 1: Project Setup and Application Foundation
 - [x] Stage 2: Public Portal UI/UX Design & Interactive Sections
+- [x] Stage 2.1: React Bits Integration & Visual Refinement
+- [x] Stage 2.2: Flagship UI/UX Transformation
 - [ ] Stage 3: Firebase Integration, Security Rules & Live Content Sync
-- [ ] Stage 4: Private Organizer Admin Portal
+- [ ] Stage 4: Private Organizer Admin Portal & Hardening
 - [ ] Stage 5: Testing, Performance Hardening & Production Deployment

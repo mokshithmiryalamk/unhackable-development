@@ -9,7 +9,7 @@ This document serves as the persistent architectural and scope reference for **U
 Build a production-grade, publicly accessible cybersecurity hackathon information portal for **KLH University** with two strictly separated interfaces:
 
 1. **Public-Facing Portal** — Read-only access without authentication.
-2. **Private Admin Portal** — Backend-enforced organizer authentication and dynamic publishing (Stage 3/4).
+2. **Private Admin Portal** — Backend-enforced organizer authentication and dynamic publishing (Stage 3+).
 
 Core principle: **Organizers publish, participants view.**
 
@@ -29,26 +29,29 @@ Core principle: **Organizers publish, participants view.**
 - **Proposed Venue:** Aziz Nagar Campus
 - **Proposed Tracks:** Cybersecurity, Networking, Artificial Intelligence
 - **Preliminary Prize Pool:** ₹30,000 total (First: ₹15,000, Second: ₹10,000, Third: ₹5,000 — dynamically summed from prize entries)
-- **Introductory About Copy:** Neutral draft copy in `src/data/mockPortalData.ts` (`aboutHeadline`, `aboutSummary`), requiring official organizer approval.
+- **Introductory About Copy:** Neutral draft copy in `src/data/mockPortalData.ts`, requiring official organizer approval.
 
 ---
 
-## 3. Explicit Scope Exclusions
+## 3. Creative Direction & Design System (Stage 2.2)
 
-Do not implement: participant registration, participant login/signup, team formation, project submissions, payments, online evaluation systems, participant dashboards, chat systems, or AI chatbots/APIs.
+- **Internal Creative Concept:** *UNHACKABLE — The Future of Digital Defence*.
+- **Inspected Design References:**
+  - `awwwards.com` (cybersecurity & tech event dark-mode sites, layered data depth, clear high-contrast CTAs)
+  - `godly.website` (editorial typography systems, sub-surface obsidian tones, `1px` hairline structural dividers, asymmetric hero framing)
+  - `21st.dev` (dark hero grid compositions, interactive bento/dossier patterns)
+  - `reactbits.dev` (`LightRays` and `ElectricBorder` TS+TW registry components)
+- **Colour Palette (`src/styles/index.css`):** Abyssal Obsidian (`#020817`), Midnight Navy (`#03122E`), Deep Navy (`#062453`), Cobalt Slate (`#0B1F44`), Electric Blue (`#0878F9`), Cyber Cyan (`#00C8F5`), Ice Blue (`#DCEEFF`), Cloud White (`#F7FAFF`), Muted Text (`#93B4D8`).
+- **Typography:** `Space Grotesk` (display/headings, `clamp(2.25rem, 10vw, 8.25rem)` hero), `Plus Jakarta Sans` (body), `JetBrains Mono` (selective technical labels/timestamps).
+- **Graphical Assets:** Bespoke generated hero architectural artwork (`src/assets/hero-monolith.jpg`, not an official university/event logo) + custom SVG domain schematics in `TracksSection.tsx`.
 
 ---
 
-## 4. Design System & Architecture (Stage 2)
+## 4. Architecture, Usability & Accessibility
 
-- **CSS Tokens (`src/styles/index.css`):** Midnight Navy (`#03122E`), Deep Navy (`#062453`), Electric Blue (`#0878F9`), Cyber Cyan (`#00C8F5`), Ice Blue (`#DCEEFF`), Cloud White (`#F7FAFF`), semantic status colors, gradients, and motion variables.
-- **Fonts:** `Space Grotesk`, `Plus Jakarta Sans`, `JetBrains Mono` (loaded with `display=swap`).
-- **Custom & React Bits-Inspired Components (`src/components/animations/`):**
-  - `CyberGridBackdrop`: Single hero ambient grid + subtle beam with static reduced-motion fallback.
-  - `SplitHeadline`: Transform/opacity word entrance.
-  - `SpotlightSurface`: Pointer-tracked radial highlight on track/prize surfaces.
-  - `CountUpNumber`: `requestAnimationFrame` numeric reveal with cleanup and reduced-motion fallback.
-- **Data Boundary:** All pages and sections consume `usePortalContent()` backed by `contentService` and `cacheService`. `startDateIso` and `endDateIso` are intentionally omitted until organizers confirm exact IST kickoff/closing times.
+- **Data Boundary:** All public components consume `usePortalContent()` backed by `contentService` (`ContentProvider`) and `cacheService` (`localStorage` + memory fallback).
+- **Usability Enhancements:** `ScrollProgressBar`, `QuickAccessDock` (with Back-to-Top), `ShareEventButton` (`VITE_PUBLIC_SITE_URL` configurable; prevents sharing `localhost`), and route-entry Motion transitions.
+- **Performance & Accessibility:** `MotionConfig reducedMotion="user"`, CSS `prefers-reduced-motion`, mobile static fallback for `LightRays`, route-level `React.lazy`, `ErrorBoundary` isolation, WCAG AA contrast, and verified zero overflow at `320px`, `375px`, and `1440px`.
 
 ---
 
@@ -59,4 +62,4 @@ Do not implement: participant registration, participant login/signup, team forma
 3. Confirmed event dates, exact IST kickoff/closing times, and 24-hour session schedule.
 4. Confirmed venue room details and campus map URL.
 5. Confirmed rules, eligibility, evaluation criteria, FAQs, downloadable rulebooks/PDFs, and official contact email/social links.
-6. Official problem statements per track.
+6. Official problem statements per track and `VITE_PUBLIC_SITE_URL` production domain.

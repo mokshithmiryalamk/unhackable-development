@@ -29,7 +29,7 @@ export function EventOverviewSection() {
             className="lg:col-span-7"
           >
             <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
-              01 // Event at a Glance
+              01 // Event Scale
             </span>
             <h2
               id="overview-heading"
@@ -47,7 +47,7 @@ export function EventOverviewSection() {
                     HRS
                   </span>
                 </div>
-                <p className="mt-2 text-xs tracking-wide text-[#92B2D6] uppercase">
+                <p className="mt-2 text-xs tracking-wide text-[#93B4D8] uppercase">
                   Continuous Sprint
                 </p>
               </div>
@@ -56,7 +56,7 @@ export function EventOverviewSection() {
                 <div className="font-[family-name:var(--font-display)] text-5xl font-bold tracking-tight text-[#F7FAFF] tabular-nums">
                   0<CountUpNumber value={tracks.length} />
                 </div>
-                <p className="mt-2 text-xs tracking-wide text-[#92B2D6] uppercase">
+                <p className="mt-2 text-xs tracking-wide text-[#93B4D8] uppercase">
                   Proposed Tracks
                 </p>
               </div>
@@ -68,7 +68,7 @@ export function EventOverviewSection() {
                     formatter={(v) => formatInr(Math.round(v))}
                   />
                 </div>
-                <p className="mt-2 text-xs tracking-wide text-[#92B2D6] uppercase">
+                <p className="mt-2 text-xs tracking-wide text-[#93B4D8] uppercase">
                   Preliminary Pool
                 </p>
               </div>

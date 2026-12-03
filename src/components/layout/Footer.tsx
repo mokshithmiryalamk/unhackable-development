@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, Mail } from 'lucide-react';
+import { Calendar, Mail, MapPin } from 'lucide-react';
+import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 
@@ -8,33 +9,40 @@ export function Footer() {
   const { event, venue, contact, sectionVisibility } = snapshot;
 
   return (
-    <footer className="border-t border-[#DCEEFF]/12 bg-[#020C20] text-[#92B2D6]">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <footer className="border-t border-[#DCEEFF]/12 bg-[#020817] text-[#93B4D8]">
+      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-5">
-            <div className="flex items-baseline gap-2">
-              <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[#F7FAFF]">
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="h-5 w-1 rounded-full bg-gradient-to-b from-[#00C8F5] to-[#0878F9]"
+              />
+              <span className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#F7FAFF]">
                 UNHACKABLE
               </span>
               <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-widest text-[#00C8F5]">
                 2027
               </span>
             </div>
-            <p className="mt-2 text-sm text-[#DCEEFF]/80">
+            <p className="mt-3 text-sm text-[#DCEEFF]/85">
               {event.institution} — {event.category}
             </p>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#92B2D6]">
+            <p className="mt-2 max-w-sm text-xs leading-relaxed text-[#93B4D8]">
               {event.primaryTagline} {event.secondaryTagline}
             </p>
+            <div className="mt-5">
+              <ShareEventButton variant="compact" />
+            </div>
           </div>
 
           {/* Navigation Links */}
           <div className="md:col-span-3">
             <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#DCEEFF] uppercase">
-              Portal
+              Portal Index
             </h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <Link to={ROUTES.HOME} className="hover:text-[#00C8F5]">
                   Overview
@@ -75,23 +83,32 @@ export function Footer() {
             <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#DCEEFF] uppercase">
               Event Information
             </h2>
-            <ul className="mt-3 space-y-2.5 text-sm">
-              <li className="flex items-start gap-2">
-                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+            <ul className="mt-4 space-y-3 text-sm">
+              <li className="flex items-start gap-2.5">
+                <Calendar
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]"
+                  aria-hidden="true"
+                />
                 <span>
                   {event.proposedDatesLabel}
                   {!event.isConfirmedByOrganizers && ' (Preliminary)'}
                 </span>
               </li>
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+              <li className="flex items-start gap-2.5">
+                <MapPin
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]"
+                  aria-hidden="true"
+                />
                 <span>
                   {venue.campusName}, {venue.institution}
                 </span>
               </li>
               {contact.isConfirmed && contact.officialEmail ? (
-                <li className="flex items-start gap-2">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                <li className="flex items-start gap-2.5">
+                  <Mail
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]"
+                    aria-hidden="true"
+                  />
                   <a
                     href={`mailto:${contact.officialEmail}`}
                     className="hover:text-[#00C8F5]"
@@ -100,7 +117,7 @@ export function Footer() {
                   </a>
                 </li>
               ) : (
-                <li className="text-xs text-[#92B2D6]/85">
+                <li className="text-xs leading-relaxed text-[#93B4D8]/85">
                   {contact.coordinatorNote}
                 </li>
               )}
@@ -124,7 +141,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#DCEEFF]/10 pt-6 text-xs text-[#92B2D6]/80 sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#DCEEFF]/10 pt-6 text-xs text-[#93B4D8]/80 sm:flex-row sm:items-center">
           <p>
             © 2027 {event.name} — {event.institution}. All rights reserved.
           </p>

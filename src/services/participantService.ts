@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { cacheService } from '@/services/cacheService';
 import { getFirebaseFunctions, getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
+  AnnouncementItem,
   ParticipantPass,
   ProfileCorrectionRequest,
   SupportMessage,
@@ -301,5 +302,33 @@ export const participantService = {
       messages: nextMessages,
       updatedAt: now,
     });
+  },
+
+  async listTargetedAnnouncements(teamId: string): Promise<AnnouncementItem[]> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) return [];
+    const { collection, getDocs, query, where } = await import('firebase/firestore');
+    const [partSnap, teamSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(runtime.db, 'announcements'),
+          where('published', '==', true),
+          where('audience', 'in', ['participants', 'track']),
+        ),
+      ),
+      getDocs(
+        query(
+          collection(runtime.db, 'announcements'),
+          where('published', '==', true),
+          where('audience', '==', 'team'),
+          where('targetTeamId', '==', teamId),
+        ),
+      ),
+    ]);
+    const map = new Map<string, AnnouncementItem>();
+    for (const d of [...partSnap.docs, ...teamSnap.docs]) {
+      map.set(d.id, { id: d.id, ...d.data() } as AnnouncementItem);
+    }
+    return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 };

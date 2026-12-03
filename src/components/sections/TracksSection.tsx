@@ -4,242 +4,288 @@ import { ArrowUpRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
+import { usePortalTheme } from '@/hooks/usePortalTheme';
 import type { TrackSlug } from '@/types/portal';
 
-function TrackArchitecturalSchematic({ slug }: { slug: TrackSlug }) {
+function TrackArchitecturalSchematic({
+  slug,
+  animated,
+}: {
+  slug: TrackSlug;
+  animated: boolean;
+}) {
   if (slug === 'cybersecurity') {
     return (
-      <svg viewBox="0 0 360 180" className="h-44 w-full" fill="none" aria-hidden="true">
-        {/* Zero-Trust Concentric Perimeter */}
+      <svg viewBox="0 0 360 190" className="h-48 w-full" fill="none" aria-hidden="true">
+        {/* Zero-Trust Concentric Perimeter & Defensive Bastion */}
         <rect
-          x="24"
-          y="20"
-          width="312"
-          height="140"
-          rx="4"
+          x="22"
+          y="18"
+          width="316"
+          height="154"
+          rx="6"
           stroke="#DCEEFF"
           strokeOpacity="0.14"
         />
         <rect
-          x="64"
-          y="42"
-          width="232"
-          height="96"
-          rx="2"
+          x="52"
+          y="36"
+          width="256"
+          height="118"
+          rx="4"
           stroke="#0878F9"
-          strokeOpacity="0.55"
+          strokeOpacity="0.45"
           strokeDasharray="6 4"
         />
         <polygon
-          points="180,50 232,74 232,106 180,130 128,106 128,74"
+          points="180,38 242,68 242,122 180,152 118,122 118,68"
           fill="#062453"
-          fillOpacity="0.5"
+          fillOpacity="0.55"
           stroke="#00C8F5"
-          strokeWidth="1.5"
+          strokeWidth="1.6"
         />
-        <line x1="24" y1="90" x2="128" y2="90" stroke="#00C8F5" strokeOpacity="0.4" />
-        <line x1="232" y1="90" x2="336" y2="90" stroke="#00C8F5" strokeOpacity="0.4" />
-        <circle cx="180" cy="90" r="8" fill="#00C8F5" />
-        <circle cx="64" cy="90" r="3.5" fill="#0878F9" />
-        <circle cx="296" cy="90" r="3.5" fill="#0878F9" />
+        <polygon
+          points="180,58 218,77 218,113 180,132 142,113 142,77"
+          stroke="#0878F9"
+          strokeWidth="1.2"
+          strokeOpacity="0.85"
+        />
+        <line x1="22" y1="95" x2="118" y2="95" stroke="#00C8F5" strokeOpacity="0.45" />
+        <line x1="242" y1="95" x2="338" y2="95" stroke="#00C8F5" strokeOpacity="0.45" />
+        <line x1="180" y1="18" x2="180" y2="38" stroke="#00C8F5" strokeOpacity="0.4" />
+        <line x1="180" y1="152" x2="180" y2="172" stroke="#00C8F5" strokeOpacity="0.4" />
+        <circle cx="180" cy="95" r={animated ? 9 : 8} fill="#00C8F5" />
+        <circle cx="180" cy="95" r="18" stroke="#00C8F5" strokeOpacity="0.35" strokeDasharray="3 3" />
+        <circle cx="52" cy="95" r="4" fill="#0878F9" />
+        <circle cx="308" cy="95" r="4" fill="#0878F9" />
       </svg>
     );
   }
 
   if (slug === 'networking') {
     return (
-      <svg viewBox="0 0 360 180" className="h-44 w-full" fill="none" aria-hidden="true">
-        {/* Mesh Backbone & Packet Vectors */}
+      <svg viewBox="0 0 360 190" className="h-48 w-full" fill="none" aria-hidden="true">
+        {/* Distributed Mesh Backbone & Signal Routing Arcs */}
         <path
-          d="M40 130 L118 52 L198 118 L272 44 L324 96"
+          d="M44 136 L116 48 L194 126 L266 42 L322 102"
           stroke="#00C8F5"
-          strokeWidth="1.75"
+          strokeWidth="1.8"
         />
         <path
-          d="M40 130 L198 118 L324 96 M118 52 L272 44"
+          d="M44 136 L194 126 L322 102 M116 48 L266 42 M116 48 L116 146 L266 146 L266 42"
           stroke="#0878F9"
-          strokeOpacity="0.55"
-          strokeDasharray="5 5"
+          strokeOpacity="0.45"
+          strokeWidth="1.2"
+          strokeDasharray="4 4"
         />
-        <circle cx="40" cy="130" r="6" fill="#020817" stroke="#00C8F5" strokeWidth="1.75" />
-        <circle cx="118" cy="52" r="6" fill="#020817" stroke="#0878F9" strokeWidth="1.75" />
-        <circle cx="198" cy="118" r="6" fill="#020817" stroke="#00C8F5" strokeWidth="1.75" />
-        <circle cx="272" cy="44" r="6" fill="#020817" stroke="#0878F9" strokeWidth="1.75" />
-        <circle cx="324" cy="96" r="7" fill="#00C8F5" />
+        <path
+          d="M44 136 Q180 18 322 102"
+          stroke="#00C8F5"
+          strokeOpacity="0.28"
+          strokeWidth="1"
+        />
+        {[
+          [44, 136],
+          [116, 48],
+          [116, 146],
+          [194, 126],
+          [266, 42],
+          [266, 146],
+          [322, 102],
+        ].map(([cx, cy], idx) => (
+          <g key={cx + '-' + cy}>
+            <circle cx={cx} cy={cy} r="10" stroke="#0878F9" strokeOpacity="0.35" />
+            <circle cx={cx} cy={cy} r={idx % 2 === 0 ? 5 : 4} fill="#00C8F5" />
+          </g>
+        ))}
       </svg>
     );
   }
 
   return (
-    <svg viewBox="0 0 360 180" className="h-44 w-full" fill="none" aria-hidden="true">
-      {/* Neural Inference Lattice */}
-      <path
-        d="M56 44 L180 90 L304 44 M56 90 L180 90 L304 90 M56 136 L180 90 L304 136 M56 44 L180 140 L304 136"
-        stroke="#00C8F5"
-        strokeOpacity="0.4"
-        strokeWidth="1.25"
-      />
-      <circle cx="56" cy="44" r="5" fill="#00C8F5" />
-      <circle cx="56" cy="90" r="5" fill="#0878F9" />
-      <circle cx="56" cy="136" r="5" fill="#00C8F5" />
-      <circle cx="180" cy="90" r="10" fill="#0878F9" />
-      <circle cx="180" cy="140" r="4.5" fill="#DCEEFF" fillOpacity="0.7" />
-      <circle cx="304" cy="44" r="5" fill="#DCEEFF" />
-      <circle cx="304" cy="90" r="5" fill="#00C8F5" />
-      <circle cx="304" cy="136" r="5" fill="#DCEEFF" />
+    <svg viewBox="0 0 360 190" className="h-48 w-full" fill="none" aria-hidden="true">
+      {/* Neural Tensor Lattice & Adaptive Inference Graph */}
+      {[56, 100, 144].map((y1) =>
+        [44, 95, 146].map((y2) => (
+          <line
+            key={`${y1}-${y2}`}
+            x1="64"
+            y1={y1}
+            x2="180"
+            y2={y2}
+            stroke="#0878F9"
+            strokeOpacity="0.35"
+          />
+        )),
+      )}
+      {[44, 95, 146].map((y2) =>
+        [68, 122].map((y3) => (
+          <line
+            key={`${y2}-${y3}`}
+            x1="180"
+            y1={y2}
+            x2="296"
+            y2={y3}
+            stroke="#00C8F5"
+            strokeOpacity="0.45"
+          />
+        )),
+      )}
+      {[56, 100, 144].map((y) => (
+        <circle key={`in-${y}`} cx="64" cy={y} r="6" fill="#062453" stroke="#0878F9" strokeWidth="1.5" />
+      ))}
+      {[44, 95, 146].map((y) => (
+        <circle key={`hid-${y}`} cx="180" cy={y} r="7.5" fill="#03122E" stroke="#00C8F5" strokeWidth="1.7" />
+      ))}
+      {[68, 122].map((y) => (
+        <circle key={`out-${y}`} cx="296" cy={y} r="8" fill="#00C8F5" />
+      ))}
     </svg>
   );
 }
 
 export function TracksSection() {
   const { snapshot } = usePortalContent();
-  const { tracks } = snapshot;
-  const prefersReducedMotion = useReducedMotion();
+  const { lowDataMode } = usePortalTheme();
+  const tracks = snapshot.tracks;
   const [activeId, setActiveId] = useState<string>(tracks[0]?.id ?? '');
-
-  if (tracks.length === 0) {
-    return null;
-  }
-
+  const prefersReducedMotion = useReducedMotion() || lowDataMode;
   const activeTrack = tracks.find((t) => t.id === activeId) ?? tracks[0];
-  const activeIndex = tracks.findIndex((t) => t.id === activeTrack.id);
+
+  if (tracks.length === 0) return null;
 
   return (
     <section
       id="tracks"
       aria-labelledby="tracks-heading"
-      className="relative border-b border-[#DCEEFF]/12 bg-[#03122E] py-24 sm:py-28"
+      className="border-b border-[#DCEEFF]/12 bg-[#020817] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#DCEEFF]/12 pb-8 sm:flex-row sm:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#DCEEFF]/12 pb-8 sm:flex-row sm:items-end">
           <div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
               03 // Competition Domains
             </span>
             <h2
               id="tracks-heading"
-              className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] sm:text-5xl"
+              className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#F7FAFF] sm:text-5xl"
             >
-              Three Specialized Tracks
+              Three Specialized Battlegrounds
             </h2>
           </div>
-
           <Link
             to={ROUTES.CHALLENGES}
-            className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase hover:underline"
+            className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:underline"
           >
-            <span>Tracks &amp; Problem Statements</span>
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            <span>Explore Problem Statements</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Desktop Interactive Dossier */}
-        <div className="mt-12 hidden gap-10 lg:grid lg:grid-cols-12">
-          <div className="divide-y divide-[#DCEEFF]/12 border-y border-[#DCEEFF]/12 lg:col-span-5">
+        {/* Desktop Interactive Domain Dossier */}
+        <div className="mt-10 hidden gap-8 lg:grid lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-5">
             {tracks.map((track, idx) => {
-              const isSelected = track.id === activeTrack.id;
+              const selected = activeTrack?.id === track.id;
               return (
                 <button
                   key={track.id}
                   type="button"
                   onClick={() => setActiveId(track.id)}
-                  onMouseEnter={() => setActiveId(track.id)}
-                  className={`group flex w-full items-start justify-between gap-4 border-l-2 py-6 pr-4 pl-5 text-left transition-colors ${
-                    isSelected
-                      ? 'border-l-[#00C8F5] bg-[#062453]/35'
-                      : 'border-l-transparent hover:bg-[#062453]/20'
+                  className={`w-full rounded-xl border p-5 text-left transition ${
+                    selected
+                      ? 'border-[#00C8F5]/60 bg-[#03122E] shadow-lg shadow-[#0878F9]/10'
+                      : 'border-[#DCEEFF]/12 bg-[#020817] hover:border-[#DCEEFF]/30'
                   }`}
                 >
-                  <div>
-                    <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-wider text-[#00C8F5] uppercase">
-                      0{idx + 1} // {track.focusLabel}
+                  <div className="flex items-center justify-between">
+                    <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
+                      0{idx + 1} // {track.slug.toUpperCase()}
                     </span>
-                    <h3
-                      className={`mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold transition-colors ${
-                        isSelected ? 'text-[#F7FAFF]' : 'text-[#DCEEFF]/75 group-hover:text-[#F7FAFF]'
-                      }`}
-                    >
-                      {track.name}
-                    </h3>
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                      {track.focusLabel}
+                    </span>
                   </div>
-                  <ArrowUpRight
-                    className={`mt-1 h-5 w-5 shrink-0 transition-transform ${
-                      isSelected
-                        ? 'translate-x-0.5 -translate-y-0.5 text-[#00C8F5]'
-                        : 'text-[#93B4D8]/50'
-                    }`}
-                    aria-hidden="true"
-                  />
+                  <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                    {track.name}
+                  </h3>
+                  <p className="mt-1.5 line-clamp-2 text-xs text-[#93B4D8]">{track.summary}</p>
                 </button>
               );
             })}
           </div>
 
-          <motion.div
-            key={activeTrack.id}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
-            className="flex flex-col justify-between border border-[#DCEEFF]/12 bg-[#020817]/70 p-9 lg:col-span-7"
-          >
-            <div>
-              <div className="flex items-center justify-between font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
-                <span className="text-[#00C8F5]">
-                  DOMAIN 0{activeIndex + 1}
+          {activeTrack && (
+            <motion.div
+              key={activeTrack.id}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="flex flex-col justify-between rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-8 lg:col-span-7"
+            >
+              <div>
+                <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#020817]/80 p-4">
+                  <TrackArchitecturalSchematic
+                    slug={activeTrack.slug}
+                    animated={!prefersReducedMotion}
+                  />
+                </div>
+                <span className="mt-6 inline-block font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                  Domain Schematic // {activeTrack.slug}
                 </span>
-                <span>{activeTrack.focusLabel}</span>
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF]">
+                  {activeTrack.name}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#DCEEFF]/85">
+                  {activeTrack.summary}
+                </p>
+
+                <div className="mt-6 flex flex-wrap gap-2">
+                  <span className="rounded-md border border-[#0878F9]/35 bg-[#0878F9]/12 px-3 py-1 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                    {activeTrack.focusLabel}
+                  </span>
+                </div>
               </div>
 
-              <div className="my-8 border-y border-[#DCEEFF]/10 py-6">
-                <TrackArchitecturalSchematic slug={activeTrack.slug} />
+              <div className="mt-8 flex items-center justify-between border-t border-[#DCEEFF]/12 pt-5">
+                <span className="font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
+                  Official track briefs published in Challenges
+                </span>
+                <Link
+                  to={`${ROUTES.CHALLENGES}?track=${activeTrack.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0878F9] px-4 py-2 text-xs font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817]"
+                >
+                  <span>View {activeTrack.name}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
               </div>
-
-              <h3 className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF]">
-                {activeTrack.name}
-              </h3>
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-[#DCEEFF]/85">
-                {activeTrack.summary}
-              </p>
-            </div>
-
-            <div className="mt-8 flex items-center justify-between border-t border-[#DCEEFF]/10 pt-5">
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
-                Problem statements pending organizer release
-              </span>
-              <Link
-                to={ROUTES.CHALLENGES}
-                className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5] hover:underline"
-              >
-                Open Challenges →
-              </Link>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </div>
 
-        {/* Mobile Deliberate Stacked Composition (No Hover Required) */}
-        <div className="mt-10 divide-y divide-[#DCEEFF]/14 border-y border-[#DCEEFF]/14 lg:hidden">
+        {/* Mobile & Tablet Stacked Cards with Readable Schematics */}
+        <div className="mt-8 space-y-5 lg:hidden">
           {tracks.map((track, idx) => (
-            <article key={track.id} className="py-8">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5]">
-                  0{idx + 1}
-                </span>
-                <span className="text-right font-[family-name:var(--font-mono)] text-[10px] tracking-wider text-[#93B4D8] uppercase">
+            <div
+              key={track.id}
+              className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-5"
+            >
+              <div className="rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/80 p-3">
+                <TrackArchitecturalSchematic slug={track.slug} animated={false} />
+              </div>
+              <span className="mt-4 inline-block font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5]">
+                0{idx + 1} // {track.slug.toUpperCase()}
+              </span>
+              <h3 className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                {track.name}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#93B4D8]">{track.summary}</p>
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                <span className="rounded border border-[#DCEEFF]/15 bg-[#020817] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#DCEEFF]">
                   {track.focusLabel}
                 </span>
               </div>
-
-              <div className="my-5 border border-[#DCEEFF]/10 bg-[#020817]/60 p-4">
-                <TrackArchitecturalSchematic slug={track.slug} />
-              </div>
-
-              <h3 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
-                {track.name}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#93B4D8]">
-                {track.summary}
-              </p>
-            </article>
+            </div>
           ))}
         </div>
       </div>

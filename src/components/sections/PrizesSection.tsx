@@ -1,4 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
+import { Award } from 'lucide-react';
+import ElectricBorder from '@/components/animations/reactbits/ElectricBorder';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { usePortalTheme } from '@/hooks/usePortalTheme';
 import { formatInr } from '@/utils/format';
@@ -10,12 +12,39 @@ export function PrizesSection() {
   const prizes = [...snapshot.prizes].sort((a, b) => a.rank - b.rank);
   const totalPool = prizes.reduce((sum, prize) => sum + prize.amountInr, 0);
 
-  if (prizes.length === 0) {
-    return null;
-  }
+  if (prizes.length === 0) return null;
 
   const firstPrize = prizes.find((p) => p.rank === 1) ?? prizes[0];
-  const secondaryPrizes = prizes.filter((p) => p.id !== firstPrize.id);
+  const secondPrize = prizes.find((p) => p.rank === 2);
+  const thirdPrize = prizes.find((p) => p.rank === 3);
+
+  const firstContent = (
+    <div className="relative flex h-full flex-col justify-between rounded-2xl border border-[#00C8F5]/40 bg-[#03122E] p-8">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#00C8F5] uppercase">
+            <Award className="h-4 w-4" aria-hidden="true" />
+            01 // {firstPrize.tier}
+          </span>
+          <span className="rounded border border-[#00C8F5]/30 bg-[#00C8F5]/10 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+            Champion
+          </span>
+        </div>
+        <h3 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF] sm:text-3xl">
+          {firstPrize.title}
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-[#93B4D8]">{firstPrize.description}</p>
+      </div>
+      <div className="mt-8 border-t border-[#DCEEFF]/12 pt-6">
+        <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#93B4D8] uppercase">
+          Preliminary Award
+        </p>
+        <p className="mt-1 font-[family-name:var(--font-display)] text-5xl font-bold tracking-tight text-[#F7FAFF] tabular-nums sm:text-6xl">
+          {formatInr(firstPrize.amountInr)}
+        </p>
+      </div>
+    </div>
+  );
 
   return (
     <section
@@ -48,60 +77,61 @@ export function PrizesSection() {
           </p>
         </div>
 
-        {/* Architectural Typographic First-Prize Stage (Non-Boxy) */}
+        {/* Sculptural 3-Tier Architectural Podium */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5 }}
-          className="relative mt-14 border-b border-[#DCEEFF]/15 pb-14"
+          transition={{ duration: 0.45 }}
+          className="mt-14 grid items-end gap-6 lg:grid-cols-12"
         >
-          <div className="grid items-end gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <span className="inline-block border-l-2 border-[#00C8F5] pl-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.22em] text-[#00C8F5] uppercase">
-                01 // {firstPrize.tier}
+          {/* Second Place (Left Stepped Pedestal) */}
+          {secondPrize && (
+            <div className="order-2 rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E]/85 p-7 lg:order-1 lg:col-span-3">
+              <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#DCEEFF]/80 uppercase">
+                02 // {secondPrize.tier}
               </span>
-              <h3 className="mt-4 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] sm:text-4xl">
-                {firstPrize.title}
+              <h3 className="mt-4 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                {secondPrize.title}
               </h3>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#93B4D8]">
-                {firstPrize.description}
+              <p className="mt-2 text-xs leading-relaxed text-[#93B4D8]">
+                {secondPrize.description}
               </p>
-            </div>
-
-            <div className="lg:col-span-7 lg:text-right">
-              <div className="font-[family-name:var(--font-display)] text-[clamp(3.75rem,9vw,7rem)] leading-none font-bold tracking-tight text-[#F7FAFF] tabular-nums">
-                {formatInr(firstPrize.amountInr)}
+              <div className="mt-6 border-t border-[#DCEEFF]/12 pt-4 font-[family-name:var(--font-display)] text-4xl font-bold text-[#F7FAFF] tabular-nums">
+                {formatInr(secondPrize.amountInr)}
               </div>
             </div>
+          )}
+
+          {/* First Place (Elevated Center Flagship Monolith) */}
+          <div className="order-1 lg:order-2 lg:col-span-6 lg:-translate-y-4">
+            {prefersReducedMotion ? (
+              firstContent
+            ) : (
+              <ElectricBorder color="#00C8F5" borderRadius={16}>
+                {firstContent}
+              </ElectricBorder>
+            )}
           </div>
+
+          {/* Third Place (Right Stepped Pedestal) */}
+          {thirdPrize && (
+            <div className="order-3 rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E]/85 p-7 lg:col-span-3">
+              <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#DCEEFF]/80 uppercase">
+                03 // {thirdPrize.tier}
+              </span>
+              <h3 className="mt-4 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                {thirdPrize.title}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-[#93B4D8]">
+                {thirdPrize.description}
+              </p>
+              <div className="mt-6 border-t border-[#DCEEFF]/12 pt-4 font-[family-name:var(--font-display)] text-4xl font-bold text-[#F7FAFF] tabular-nums">
+                {formatInr(thirdPrize.amountInr)}
+              </div>
+            </div>
+          )}
         </motion.div>
-
-        {/* Asymmetric Hairline Tiers for Second & Third Place */}
-        {secondaryPrizes.length > 0 && (
-          <div className="grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-b border-[#DCEEFF]/12 md:grid-cols-2 md:divide-x md:divide-y-0">
-            {secondaryPrizes.map((prize, idx) => (
-              <div
-                key={prize.id}
-                className={`py-10 ${idx === 0 ? 'md:pr-10' : 'md:pl-10'}`}
-              >
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#DCEEFF]/75 uppercase">
-                    0{idx + 2} // {prize.tier}
-                  </span>
-                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
-                    {prize.title}
-                  </span>
-                </div>
-
-                <div className="mt-4 font-[family-name:var(--font-display)] text-4xl font-bold text-[#F7FAFF] tabular-nums sm:text-5xl">
-                  {formatInr(prize.amountInr)}
-                </div>
-                <p className="mt-2 text-sm text-[#93B4D8]">{prize.description}</p>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );

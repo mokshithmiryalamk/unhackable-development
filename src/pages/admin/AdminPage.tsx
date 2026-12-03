@@ -1,22 +1,24 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
   BarChart3,
-  Bell,
   Calendar,
   Clock,
+  Download,
+  ExternalLink,
   Eye,
   FileText,
   History,
   Layers,
   LifeBuoy,
   Lock,
-  LogOut,
   Megaphone,
   Monitor,
   Plus,
   QrCode,
+  Server,
   ShieldAlert,
   Trash2,
   Trophy,
@@ -24,7 +26,10 @@ import {
   Users,
 } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { ActionCentreCard, type ActionCentreItem } from '@/components/ui/ActionCentreCard';
+import { PortalShell, type PortalNavGroup } from '@/components/ui/PortalShell';
 import { appEnv } from '@/config/env';
+import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import {
   CheckInTab,
@@ -35,6 +40,7 @@ import {
 import { adminService, type AdminSessionState } from '@/services/adminService';
 import { analyticsService } from '@/services/analyticsService';
 import type {
+  AnnouncementAudience,
   AnnouncementItem,
   AuditLogEntry,
   DisplayMode,
@@ -47,6 +53,7 @@ import type {
   ShortlistResultItem,
   SupportTicket,
   TeamRecord,
+  TrackSlug,
 } from '@/types/portal';
 
 type AdminTab =
@@ -64,7 +71,7 @@ type AdminTab =
   | 'analytics';
 
 export function AdminPage() {
-  const { snapshot, refresh } = usePortalContent();
+  const { snapshot, refresh, isOffline } = usePortalContent();
   const [session, setSession] = useState<AdminSessionState>({
     user: null,
     organizer: null,
@@ -76,8 +83,10 @@ export function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState('');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
-  // Admin collection states
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [challenges, setChallenges] = useState<ProblemStatement[]>([]);
@@ -88,10 +97,12 @@ export function AdminPage() {
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
 
-  // Form inputs
   const [newAnnTitle, setNewAnnTitle] = useState('');
   const [newAnnBody, setNewAnnBody] = useState('');
   const [newAnnPriority, setNewAnnPriority] = useState<'normal' | 'pinned' | 'emergency'>('normal');
+  const [newAnnAudience, setNewAnnAudience] = useState<AnnouncementAudience>('all');
+  const [newAnnTrack, setNewAnnTrack] = useState<TrackSlug>('cybersecurity');
+  const [newAnnTeamId, setNewAnnTeamId] = useState('');
 
   const [newSchTitle, setNewSchTitle] = useState('');
   const [newSchDay, setNewSchDay] = useState('Day 1');
@@ -101,14 +112,29 @@ export function AdminPage() {
   const [newPsCode, setNewPsCode] = useState('');
   const [newPsTitle, setNewPsTitle] = useState('');
   const [newPsSummary, setNewPsSummary] = useState('');
-  const [newPsTrack, setNewPsTrack] = useState<'cybersecurity' | 'networking' | 'artificial-intelligence'>('cybersecurity');
+  const [newPsTrack, setNewPsTrack] = useState<TrackSlug>('cybersecurity');
 
   const [newResTeam, setNewResTeam] = useState('');
   const [newResRound, setNewResRound] = useState('Round 1');
-  const [newResStatus, setNewResStatus] = useState<'shortlisted' | 'finalist' | 'winner'>('shortlisted');
+  const [newResStatus, setNewResStatus] = useState<'shortlisted' | 'finalist' | 'winner'>(
+    'shortlisted',
+  );
 
   useEffect(() => {
     return adminService.subscribeAuth(setSession);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const loadAdminCollections = async () => {
@@ -133,6 +159,7 @@ export function AdminPage() {
     setCorrections(corrs);
     setSupportTickets(tix);
     setAuditLogs(logs);
+    setLastSyncedAt(new Date().toISOString());
   };
 
   useEffect(() => {
@@ -161,6 +188,7 @@ export function AdminPage() {
       setCorrections(corrs);
       setSupportTickets(tix);
       setAuditLogs(logs);
+      setLastSyncedAt(new Date().toISOString());
     }
 
     void syncAdmin();
@@ -193,16 +221,69 @@ export function AdminPage() {
 
   const backendActive = adminService.isBackendConfigured();
 
-  // Gate: Unauthenticated or Unauthorized
+  const navGroups: PortalNavGroup<AdminTab>[] = useMemo(() => {
+    const pendingRegs = registrations.filter((r) => r.status === 'received').length;
+    const pendingCorrs = corrections.filter((c) => c.status === 'pending').length;
+    const openTix = supportTickets.filter(
+      (t) => t.status !== 'resolved' && t.status !== 'closed',
+    ).length;
+
+    return [
+      {
+        group: 'Overview',
+        items: [{ id: 'overview', label: 'Overview', icon: Activity }],
+      },
+      {
+        group: 'Registration & Teams',
+        items: [
+          {
+            id: 'registrations',
+            label: 'Imports & Approvals',
+            icon: Upload,
+            badge: pendingRegs,
+          },
+          {
+            id: 'teams',
+            label: 'Teams & Corrections',
+            icon: Users,
+            badge: pendingCorrs,
+          },
+        ],
+      },
+      {
+        group: 'Live Event',
+        items: [
+          { id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock },
+          { id: 'schedule', label: 'Schedule', icon: Calendar },
+          { id: 'challenges', label: 'Challenges', icon: Layers },
+          { id: 'results', label: 'Results', icon: Trophy },
+        ],
+      },
+      {
+        group: 'Communications',
+        items: [
+          { id: 'announcements', label: 'Announcements', icon: Megaphone },
+          { id: 'support', label: 'Support Queue', icon: LifeBuoy, badge: openTix },
+        ],
+      },
+      {
+        group: 'Logistics & System',
+        items: [
+          { id: 'checkin', label: 'Venue Check-In', icon: QrCode },
+          { id: 'visibility', label: 'Section Visibility', icon: Eye },
+          { id: 'analytics', label: 'Analytics & Audit', icon: BarChart3 },
+        ],
+      },
+    ];
+  }, [registrations, corrections, supportTickets]);
+
   if (!session.user || !session.isAuthorized) {
     return (
       <AdminLayout>
         <div className="mx-auto max-w-lg rounded-xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
           <div className="flex items-center gap-2.5 text-[#00C8F5]">
             <Lock className="h-5 w-5" aria-hidden="true" />
-            <h1 className="text-xl font-bold text-white">
-              Organizer Control Centre
-            </h1>
+            <h1 className="text-xl font-bold text-white">Organizer Control Centre</h1>
           </div>
 
           {!backendActive && (
@@ -245,10 +326,7 @@ export function AdminPage() {
 
           <form onSubmit={(e) => void handleLogin(e)} className="mt-6 space-y-4">
             <div>
-              <label
-                htmlFor="admin-email"
-                className="block text-xs font-medium text-slate-300"
-              >
+              <label htmlFor="admin-email" className="block text-xs font-medium text-slate-300">
                 Organizer Email
               </label>
               <input
@@ -263,10 +341,7 @@ export function AdminPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="admin-password"
-                className="block text-xs font-medium text-slate-300"
-              >
+              <label htmlFor="admin-password" className="block text-xs font-medium text-slate-300">
                 Password
               </label>
               <input
@@ -299,45 +374,131 @@ export function AdminPage() {
   }
 
   const localAnalytics = analyticsService.getLocalSummary();
+  const confirmedRegs = registrations.filter((r) => r.status === 'confirmed').length;
+  const pendingRegs = registrations.filter((r) => r.status === 'received').length;
+  const checkedInTeams = teams.filter((t) => t.checkedIn).length;
+  const missingRoomTeams = teams.filter((t) => !t.venueRoom?.trim()).length;
+  const openTickets = supportTickets.filter(
+    (t) => t.status !== 'resolved' && t.status !== 'closed',
+  ).length;
+  const pendingCorrs = corrections.filter((c) => c.status === 'pending').length;
+  const draftAnns = announcements.filter((a) => !a.published).length;
 
-  const tabs: { id: AdminTab; label: string; icon: typeof Activity }[] = [
-    { id: 'overview', label: 'Overview', icon: Activity },
-    { id: 'registrations', label: 'Imports & Approvals', icon: Upload },
-    { id: 'teams', label: 'Teams & Corrections', icon: Users },
-    { id: 'checkin', label: 'Venue Check-In', icon: QrCode },
-    { id: 'support', label: 'Support Queue', icon: LifeBuoy },
-    { id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock },
-    { id: 'announcements', label: 'Announcements', icon: Megaphone },
-    { id: 'schedule', label: 'Schedule', icon: Calendar },
-    { id: 'challenges', label: 'Challenges', icon: Layers },
-    { id: 'results', label: 'Results', icon: Trophy },
-    { id: 'visibility', label: 'Section Visibility', icon: Eye },
-    { id: 'analytics', label: 'Analytics & Audit', icon: BarChart3 },
+  const actionItems: ActionCentreItem[] = [
+    ...(pendingRegs > 0
+      ? [
+          {
+            id: 'org-act-regs',
+            title: `${pendingRegs} registration(s) awaiting confirmation`,
+            description: 'Review newly imported registrations and confirm eligible teams.',
+            priority: 'required' as const,
+            actionLabel: 'Review Approvals',
+            onAction: () => setActiveTab('registrations'),
+          },
+        ]
+      : []),
+    ...(pendingCorrs > 0
+      ? [
+          {
+            id: 'org-act-corrs',
+            title: `${pendingCorrs} sensitive profile correction request(s)`,
+            description: 'Approve or reject team name, track, or leader change requests.',
+            priority: 'required' as const,
+            actionLabel: 'Review Corrections',
+            onAction: () => setActiveTab('teams'),
+          },
+        ]
+      : []),
+    ...(openTickets > 0
+      ? [
+          {
+            id: 'org-act-tix',
+            title: `${openTickets} open support ticket(s)`,
+            description: 'Respond to participant inquiries and resolve active threads.',
+            priority: 'required' as const,
+            actionLabel: 'Support Inbox',
+            onAction: () => setActiveTab('support'),
+          },
+        ]
+      : []),
+    ...(missingRoomTeams > 0
+      ? [
+          {
+            id: 'org-act-rooms',
+            title: `${missingRoomTeams} team(s) missing venue room assignment`,
+            description: 'Assign room/bay numbers so participants see reporting locations.',
+            priority: 'recommended' as const,
+            actionLabel: 'Assign Rooms',
+            onAction: () => setActiveTab('teams'),
+          },
+        ]
+      : []),
+    ...(draftAnns > 0
+      ? [
+          {
+            id: 'org-act-drafts',
+            title: `${draftAnns} announcement draft(s) unpublished`,
+            description: 'Review and publish or target pending announcement drafts.',
+            priority: 'recommended' as const,
+            actionLabel: 'Announcements',
+            onAction: () => setActiveTab('announcements'),
+          },
+        ]
+      : []),
+  ];
+
+  const allCmdItems = navGroups.flatMap((g) =>
+    g.items.map((i) => ({ ...i, group: g.group })),
+  );
+  const filteredCmdItems = allCmdItems.filter((i) =>
+    i.label.toLowerCase().includes(cmdQuery.trim().toLowerCase()),
+  );
+
+  const exportTeamReadinessCsv = () => {
+    const headers = ['teamId', 'teamName', 'track', 'registrationStatus', 'venueRoom', 'checkedIn'];
+    const rows = teams.map((t) => [
+      t.teamId,
+      t.teamName,
+      t.trackSlug,
+      t.registrationStatus,
+      t.venueRoom ?? '',
+      t.checkedIn ? 'yes' : 'no',
+    ]);
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join(
+      '\n',
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'unhackable-team-readiness.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const completenessChecks = [
+    { label: 'Event Registration URL configured', ok: Boolean(snapshot.registration.externalUrl) },
+    { label: 'Confirmed schedule published', ok: schedule.some((s) => s.published) },
+    { label: 'Problem statements published', ok: challenges.some((c) => c.published) },
+    { label: 'Exact kickoff time set', ok: Boolean(snapshot.event.startDateIso) },
+    { label: 'All registered teams assigned rooms', ok: teams.length > 0 && missingRoomTeams === 0 },
   ];
 
   return (
-    <AdminLayout>
+    <PortalShell
+      brandLabel="Organizer Operations"
+      brandSublabel={`UNHACKABLE 2027 // ${appEnv.dataSourceMode}`}
+      roleBadge={session.organizer?.role ?? 'organizer'}
+      userEmail={session.user.email ?? 'organizer'}
+      groups={navGroups}
+      activeId={activeTab}
+      onSelect={setActiveTab}
+      onSignOut={() => void adminService.logout()}
+      onOpenCommandPalette={() => setCmdOpen(true)}
+      isOffline={isOffline}
+    >
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <div>
-            <span className="font-mono text-xs text-[#00C8F5] uppercase">
-              Role: {session.organizer?.role}
-            </span>
-            <h1 className="text-xl font-bold text-white">
-              UNHACKABLE 2027 — Organizer Control Centre
-            </h1>
-            <p className="text-xs text-slate-400">{session.user.email}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void adminService.logout()}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-700 px-3 py-2 text-xs text-slate-200 hover:border-red-400"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-
         {statusMessage && (
           <div
             role="status"
@@ -347,61 +508,58 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* Tab Bar */}
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium ${
-                  activeTab === tab.id
-                    ? 'bg-[#0878F9] text-white'
-                    : 'border border-slate-800 bg-slate-900/50 text-slate-300 hover:text-white'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Overview Tab */}
+        {/* Overview Dashboard */}
         {activeTab === 'overview' && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-              <span className="text-xs text-slate-400">Announcements</span>
-              <div className="mt-1 text-2xl font-bold text-white">{announcements.length}</div>
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: 'Registrations', value: `${confirmedRegs}/${registrations.length}`, sub: `${pendingRegs} pending` },
+                { label: 'Teams & Check-In', value: `${checkedInTeams}/${teams.length}`, sub: 'Checked in at venue' },
+                { label: 'Support & Corrections', value: `${openTickets} / ${pendingCorrs}`, sub: 'Open tickets / corrections' },
+                { label: 'Published Content', value: `${announcements.filter((a) => a.published).length} notices`, sub: `${schedule.length} schedule • ${challenges.length} challenges` },
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+                >
+                  <span className="font-mono text-[10px] text-[#00C8F5] uppercase">{kpi.label}</span>
+                  <div className="mt-1.5 text-2xl font-bold text-white">{kpi.value}</div>
+                  <p className="mt-1 text-xs text-slate-400">{kpi.sub}</p>
+                </div>
+              ))}
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-              <span className="text-xs text-slate-400">Schedule Items</span>
-              <div className="mt-1 text-2xl font-bold text-white">{schedule.length}</div>
-            </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-              <span className="text-xs text-slate-400">Challenges</span>
-              <div className="mt-1 text-2xl font-bold text-white">{challenges.length}</div>
-            </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-              <span className="text-xs text-slate-400">Result Entries</span>
-              <div className="mt-1 text-2xl font-bold text-white">{results.length}</div>
-            </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 sm:col-span-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
-                <Bell className="h-4 w-4" aria-hidden="true" />
-                <span>Push Notifications &amp; Media Storage</span>
+
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <ActionCentreCard
+                  title="Organizer Action Centre"
+                  subtitle="Operational tasks requiring attention across registrations, venue, and support"
+                  items={actionItems}
+                />
               </div>
-              <p className="mt-2 text-xs text-slate-400">
-                FCM server-side broadcast triggers and external media uploads remain pending
-                server credentials / storage configuration without enabling Blaze billing automatically.
-              </p>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 lg:col-span-5">
+                <h2 className="flex items-center gap-2 font-semibold text-white">
+                  <History className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                  <span>Recent Operational Activity</span>
+                </h2>
+                {auditLogs.length === 0 ? (
+                  <p className="mt-3 text-xs text-slate-400">No recent activity recorded.</p>
+                ) : (
+                  <ul className="mt-3 space-y-2.5 text-xs">
+                    {auditLogs.slice(0, 6).map((log) => (
+                      <li key={log.id} className="border-b border-slate-800 pb-2 text-slate-300">
+                        <span className="font-mono text-[#00C8F5]">{log.action}</span> —{' '}
+                        {log.summary}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Registrations, Teams, Check-In & Support Tabs */}
         {activeTab === 'registrations' && actor && (
           <RegistrationImportTab
             registrations={registrations}
@@ -422,11 +580,7 @@ export function AdminPage() {
         )}
 
         {activeTab === 'checkin' && (
-          <CheckInTab
-            teams={teams}
-            notify={notify}
-            onRefresh={loadAdminCollections}
-          />
+          <CheckInTab teams={teams} notify={notify} onRefresh={loadAdminCollections} />
         )}
 
         {activeTab === 'support' && actor && (
@@ -438,11 +592,30 @@ export function AdminPage() {
           />
         )}
 
-        {/* Lifecycle, Timer & Display Tab */}
+        {/* Event Control Room */}
         {activeTab === 'lifecycle' && actor && (
           <div className="space-y-6 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div>
+                <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                  Event Control Room
+                </span>
+                <h2 className="mt-1 text-lg font-bold text-white">
+                  Live Lifecycle, Authoritative Timers &amp; Venue Display
+                </h2>
+              </div>
+              <Link
+                to={ROUTES.DISPLAY}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-3 py-1.5 text-xs text-[#00C8F5] hover:border-[#00C8F5]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Open Venue Display (/display)</span>
+              </Link>
+            </div>
+
             <div>
-              <h2 className="font-semibold text-white">Event Phase Override</h2>
+              <h3 className="text-sm font-semibold text-white">Event Phase Override</h3>
               <div className="mt-3 flex flex-wrap gap-2">
                 {(['auto', 'before', 'during', 'after'] as EventPhaseOverride[]).map((mode) => (
                   <button
@@ -470,7 +643,7 @@ export function AdminPage() {
             </div>
 
             <div className="border-t border-slate-800 pt-5">
-              <h2 className="font-semibold text-white">Timer Pause / Extension</h2>
+              <h3 className="text-sm font-semibold text-white">Timer Pause / Extension</h3>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
                   type="button"
@@ -521,39 +694,41 @@ export function AdminPage() {
             </div>
 
             <div className="border-t border-slate-800 pt-5">
-              <h2 className="flex items-center gap-2 font-semibold text-white">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
                 <Monitor className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
                 <span>Venue Display Mode (/display)</span>
-              </h2>
+              </h3>
               <div className="mt-3 flex flex-wrap gap-2">
-                {(['countdown', 'schedule', 'announcements', 'emergency'] as DisplayMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={async () => {
-                      await adminService.updatePortalMeta(
-                        { display: { ...snapshot.display, mode } },
-                        actor,
-                        `Set venue display mode to ${mode}`,
-                      );
-                      await refresh();
-                      notify(`Display mode updated to ${mode}.`);
-                    }}
-                    className={`rounded-md px-3 py-1.5 text-xs uppercase ${
-                      snapshot.display.mode === mode
-                        ? 'bg-[#0878F9] text-white'
-                        : 'border border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    {mode}
-                  </button>
-                ))}
+                {(['countdown', 'schedule', 'announcements', 'emergency'] as DisplayMode[]).map(
+                  (mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={async () => {
+                        await adminService.updatePortalMeta(
+                          { display: { ...snapshot.display, mode } },
+                          actor,
+                          `Set venue display mode to ${mode}`,
+                        );
+                        await refresh();
+                        notify(`Display mode updated to ${mode}.`);
+                      }}
+                      className={`rounded-md px-3 py-1.5 text-xs uppercase ${
+                        snapshot.display.mode === mode
+                          ? 'bg-[#0878F9] text-white'
+                          : 'border border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
           </div>
         )}
 
-        {/* Announcements Tab */}
+        {/* Audience-Targeted Announcements */}
         {activeTab === 'announcements' && actor && (
           <div className="space-y-6">
             <form
@@ -566,15 +741,19 @@ export function AdminPage() {
                     title: newAnnTitle,
                     body: newAnnBody,
                     priority: newAnnPriority,
+                    audience: newAnnAudience,
+                    ...(newAnnAudience === 'track' ? { targetTrack: newAnnTrack } : {}),
+                    ...(newAnnAudience === 'team' ? { targetTeamId: newAnnTeamId.trim() } : {}),
                     published: false,
                     createdAt: now,
                     updatedAt: now,
                   },
                   actor,
-                  `Created announcement draft: ${newAnnTitle}`,
+                  `Created announcement draft (${newAnnAudience}): ${newAnnTitle}`,
                 );
                 setNewAnnTitle('');
                 setNewAnnBody('');
+                setNewAnnTeamId('');
                 await loadAdminCollections();
                 notify('Draft announcement saved.');
               }}
@@ -601,6 +780,39 @@ export function AdminPage() {
                   <option value="emergency">Emergency</option>
                 </select>
               </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <select
+                  aria-label="Announcement audience"
+                  value={newAnnAudience}
+                  onChange={(e) => setNewAnnAudience(e.target.value as AnnouncementAudience)}
+                  className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                >
+                  <option value="all">Audience: All Visitors (Public)</option>
+                  <option value="participants">Audience: Active Participants Only</option>
+                  <option value="track">Audience: Specific Track</option>
+                  <option value="team">Audience: Specific Team</option>
+                </select>
+                {newAnnAudience === 'track' && (
+                  <select
+                    value={newAnnTrack}
+                    onChange={(e) => setNewAnnTrack(e.target.value as TrackSlug)}
+                    className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  >
+                    <option value="cybersecurity">Cybersecurity</option>
+                    <option value="networking">Networking</option>
+                    <option value="artificial-intelligence">Artificial Intelligence</option>
+                  </select>
+                )}
+                {newAnnAudience === 'team' && (
+                  <input
+                    required
+                    value={newAnnTeamId}
+                    onChange={(e) => setNewAnnTeamId(e.target.value)}
+                    placeholder="Target Team ID (e.g. TEAM-ALPHA)"
+                    className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                  />
+                )}
+              </div>
               <textarea
                 required
                 value={newAnnBody}
@@ -626,7 +838,10 @@ export function AdminPage() {
                 >
                   <div>
                     <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
-                      {item.priority} • {item.published ? 'Published' : 'Draft'}
+                      {item.priority} • {item.audience ?? 'all'}
+                      {item.targetTrack ? ` (${item.targetTrack})` : ''}
+                      {item.targetTeamId ? ` (${item.targetTeamId})` : ''} •{' '}
+                      {item.published ? 'Published' : 'Draft'}
                     </span>
                     <p className="font-semibold text-white">{item.title}</p>
                     <p className="text-xs text-slate-400">{item.body}</p>
@@ -748,37 +963,23 @@ export function AdminPage() {
                     </span>
                     <p className="font-semibold text-white">{item.title}</p>
                   </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await adminService.updateItem(
-                          'schedule',
-                          item.id,
-                          { published: !item.published, updatedAt: new Date().toISOString() },
-                          actor,
-                          `Toggled schedule publish: ${item.title}`,
-                        );
-                        await loadAdminCollections();
-                        await refresh();
-                      }}
-                      className="rounded border border-slate-700 px-2.5 py-1 text-xs text-white"
-                    >
-                      {item.published ? 'Unpublish' : 'Publish'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!window.confirm(`Delete "${item.title}"?`)) return;
-                        await adminService.deleteItem('schedule', item.id, actor, `Deleted schedule: ${item.title}`);
-                        await loadAdminCollections();
-                        await refresh();
-                      }}
-                      className="rounded border border-red-900/50 p-1.5 text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminService.updateItem(
+                        'schedule',
+                        item.id,
+                        { published: !item.published, updatedAt: new Date().toISOString() },
+                        actor,
+                        `Toggled schedule publish: ${item.title}`,
+                      );
+                      await loadAdminCollections();
+                      await refresh();
+                    }}
+                    className="rounded border border-slate-700 px-2.5 py-1 text-xs text-white"
+                  >
+                    {item.published ? 'Unpublish' : 'Publish'}
+                  </button>
                 </div>
               ))}
             </div>
@@ -828,11 +1029,7 @@ export function AdminPage() {
               />
               <select
                 value={newPsTrack}
-                onChange={(e) =>
-                  setNewPsTrack(
-                    e.target.value as 'cybersecurity' | 'networking' | 'artificial-intelligence',
-                  )
-                }
+                onChange={(e) => setNewPsTrack(e.target.value as TrackSlug)}
                 className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               >
                 <option value="cybersecurity">Cybersecurity</option>
@@ -981,60 +1178,127 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* Section Visibility Tab */}
+        {/* Section Visibility & Content Completeness */}
         {activeTab === 'visibility' && actor && (
-          <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-6 sm:grid-cols-2 lg:grid-cols-3">
-            {(Object.keys(snapshot.sectionVisibility) as PortalSectionKey[]).map((key) => {
-              const enabled = snapshot.sectionVisibility[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={async () => {
-                    const nextVisibility = {
-                      ...snapshot.sectionVisibility,
-                      [key]: !enabled,
-                    };
-                    await adminService.updatePortalMeta(
-                      { sectionVisibility: nextVisibility },
-                      actor,
-                      `Toggled sectionVisibility.${key} = ${!enabled}`,
-                    );
-                    await refresh();
-                    notify(`Updated ${key} visibility.`);
-                  }}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-left text-xs"
-                >
-                  <span className="font-mono text-slate-200">{key}</span>
-                  <span
-                    className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
-                      enabled
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-slate-800 text-slate-400'
-                    }`}
+          <div className="space-y-6">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+              <h2 className="font-semibold text-white">Content Completeness Checker</h2>
+              <ul className="mt-3 divide-y divide-slate-800 text-xs">
+                {completenessChecks.map((c) => (
+                  <li key={c.label} className="flex items-center justify-between py-2.5">
+                    <span className="text-slate-200">{c.label}</span>
+                    <span
+                      className={`font-mono uppercase ${
+                        c.ok ? 'text-emerald-300' : 'text-amber-300'
+                      }`}
+                    >
+                      {c.ok ? 'Complete' : 'Pending'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-6 sm:grid-cols-2 lg:grid-cols-3">
+              {(Object.keys(snapshot.sectionVisibility) as PortalSectionKey[]).map((key) => {
+                const enabled = snapshot.sectionVisibility[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={async () => {
+                      const nextVisibility = {
+                        ...snapshot.sectionVisibility,
+                        [key]: !enabled,
+                      };
+                      await adminService.updatePortalMeta(
+                        { sectionVisibility: nextVisibility },
+                        actor,
+                        `Toggled sectionVisibility.${key} = ${!enabled}`,
+                      );
+                      await refresh();
+                      notify(`Updated ${key} visibility.`);
+                    }}
+                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-left text-xs"
                   >
-                    {enabled ? 'Visible' : 'Hidden'}
-                  </span>
-                </button>
-              );
-            })}
+                    <span className="font-mono text-slate-200">{key}</span>
+                    <span
+                      className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+                        enabled
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {enabled ? 'Visible' : 'Hidden'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* Analytics & Audit Tab */}
+        {/* Analytics, System Health & Authorized Exports */}
         {activeTab === 'analytics' && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-              <h2 className="flex items-center gap-2 font-semibold text-white">
-                <FileText className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
-                <span>Aggregate Traffic (Local Session)</span>
-              </h2>
-              <p className="mt-2 text-2xl font-bold text-white">
-                {localAnalytics.totalViews} Views
-              </p>
-              <div className="mt-3 text-xs text-slate-400">
-                Desktop: {localAnalytics.byDevice.desktop} • Tablet:{' '}
-                {localAnalytics.byDevice.tablet} • Mobile: {localAnalytics.byDevice.mobile}
+          <div className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+                <h2 className="flex items-center gap-2 font-semibold text-white">
+                  <Server className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                  <span>System Health &amp; Connectivity</span>
+                </h2>
+                <dl className="mt-4 space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-slate-400">Runtime Mode</dt>
+                    <dd className="font-mono text-[#00C8F5] uppercase">{appEnv.dataSourceMode}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-400">Firebase Auth</dt>
+                    <dd className="text-emerald-300">Connected ({session.user.email})</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-400">Firestore Sync</dt>
+                    <dd className={isOffline ? 'text-amber-300' : 'text-emerald-300'}>
+                      {isOffline ? 'Offline (Cached)' : 'Connected'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-400">Cloud Functions</dt>
+                    <dd className="font-mono text-slate-200">
+                      {appEnv.dataSourceMode === 'emulator'
+                        ? `${appEnv.emulator.functionsHost}:${appEnv.emulator.functionsPort}`
+                        : 'Production Endpoint'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-slate-400">Last Admin Sync</dt>
+                    <dd className="font-mono text-slate-300">{lastSyncedAt ?? 'Pending'}</dd>
+                  </div>
+                </dl>
+                <div className="mt-4 border-t border-slate-800 pt-4">
+                  <button
+                    type="button"
+                    onClick={exportTeamReadinessCsv}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-white hover:border-[#00C8F5]"
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Export Team Readiness CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+                <h2 className="flex items-center gap-2 font-semibold text-white">
+                  <FileText className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                  <span>Aggregate Traffic (Local Session)</span>
+                </h2>
+                <p className="mt-2 text-2xl font-bold text-white">
+                  {localAnalytics.totalViews} Views
+                </p>
+                <div className="mt-3 text-xs text-slate-400">
+                  Desktop: {localAnalytics.byDevice.desktop} • Tablet:{' '}
+                  {localAnalytics.byDevice.tablet} • Mobile: {localAnalytics.byDevice.mobile}
+                </div>
               </div>
             </div>
 
@@ -1066,7 +1330,43 @@ export function AdminPage() {
           </span>
         </div>
       </div>
-    </AdminLayout>
+
+      {/* Organizer Command Palette (Ctrl+K) */}
+      {cmdOpen && (
+        <div
+          role="dialog"
+          aria-label="Organizer Command Palette"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 pt-24 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-xl border border-slate-700 bg-[#03122E] p-4 shadow-2xl">
+            <input
+              autoFocus
+              value={cmdQuery}
+              onChange={(e) => setCmdQuery(e.target.value)}
+              placeholder="Jump to organizer module..."
+              className="w-full rounded-lg border border-slate-700 bg-[#020817] px-3 py-2 text-xs text-white"
+            />
+            <div className="mt-3 max-h-64 space-y-1 overflow-y-auto">
+              {filteredCmdItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setCmdOpen(false);
+                    setCmdQuery('');
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs text-[#DCEEFF] hover:bg-[#0878F9]/25"
+                >
+                  <span>{item.label}</span>
+                  <span className="font-mono text-[10px] text-[#93B4D8]">{item.group}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </PortalShell>
   );
 }
 

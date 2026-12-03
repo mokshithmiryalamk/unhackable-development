@@ -59,7 +59,14 @@ const firestoreContentProvider: ContentProvider = {
     );
 
     const fetchPublished = async <T>(name: string): Promise<T[]> => {
-      const q = query(collection(runtime.db, name), where('published', '==', true));
+      const q =
+        name === 'announcements'
+          ? query(
+              collection(runtime.db, name),
+              where('published', '==', true),
+              where('audience', '==', 'all'),
+            )
+          : query(collection(runtime.db, name), where('published', '==', true));
       const snap = await getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as T);
     };
@@ -187,14 +194,19 @@ const firestoreContentProvider: ContentProvider = {
       );
 
       const watch = (col: string, apply: (docs: unknown[]) => void) => {
+        const q =
+          col === 'announcements'
+            ? query(
+                collection(runtime.db, col),
+                where('published', '==', true),
+                where('audience', '==', 'all'),
+              )
+            : query(collection(runtime.db, col), where('published', '==', true));
         unsubs.push(
-          onSnapshot(
-            query(collection(runtime.db, col), where('published', '==', true)),
-            (snap) => {
-              apply(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-              emit();
-            },
-          ),
+          onSnapshot(q, (snap) => {
+            apply(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+            emit();
+          }),
         );
       };
 

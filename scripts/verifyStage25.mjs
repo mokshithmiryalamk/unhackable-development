@@ -105,7 +105,7 @@ async function main() {
 
   // Investigate Hero Artwork & Low-Data Mode
   const heroCheck = await publicPage.evaluate(() => {
-    const img = document.querySelector('img[src*="hero-monolith"]');
+    const img = document.querySelector('img[src*="hero-nexus"]');
     if (!img) return { found: false };
     const rect = img.getBoundingClientRect();
     const cs = getComputedStyle(img);
@@ -158,7 +158,7 @@ async function main() {
   if (await lowDataBtn.count()) {
     await lowDataBtn.click();
     await publicPage.waitForTimeout(250);
-    const heroHiddenInLowData = (await publicPage.locator('img[src*="hero-monolith"]').count()) === 0;
+    const heroHiddenInLowData = (await publicPage.locator('img[src*="hero-nexus"]').count()) === 0;
     record('V-02', 'Visuals', 'Low-Data Mode hides hero artwork & suppresses heavy media', heroHiddenInLowData);
     await shot(publicPage, '02-home-low-data-1440.png', false);
     // Toggle back OFF
@@ -491,12 +491,13 @@ async function main() {
   const fileInput = orgPage.locator('input[type="file"]').first();
   await fileInput.setInputFiles(csvPath);
   await orgPage.waitForSelector('text=/Preview:.*1.*valid rows/i', { timeout: 8000 });
+  await orgPage.waitForTimeout(250);
   await orgPage.getByRole('button', { name: /Commit 1 Records/i }).click();
   await orgPage.waitForSelector('text=UNH-E2E-777', { timeout: 8000 });
 
   // Approve newly imported registration via UI
   const regRow = orgPage
-    .locator('div')
+    .locator('tr')
     .filter({ hasText: 'UNH-E2E-777' })
     .filter({ has: orgPage.getByRole('button', { name: /^confirmed$/i }) })
     .last();
@@ -540,12 +541,12 @@ async function main() {
   fs.rmSync(csvPath, { force: true });
 
   // Teams tab & Room assignment
-  await orgPage.getByRole('button', { name: /^Teams & Corrections$/i }).click();
+  await orgPage.getByRole('button', { name: /Teams & Corrections/i }).first().click();
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '15-organizer-teams.png', false);
 
   // Announcements tab: Draft -> verify hidden -> Publish -> verify real-time on publicPage WITHOUT reload -> Delete
-  await orgPage.getByRole('button', { name: /^Announcements$/i }).click();
+  await orgPage.getByRole('button', { name: /Announcements/i }).first().click();
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '16-organizer-announcements.png', false);
 
@@ -588,17 +589,17 @@ async function main() {
   }
 
   // Lifecycle & Timers tab
-  await orgPage.getByRole('button', { name: /^Phase, Timer & Display$/i }).click();
+  await orgPage.getByRole('button', { name: /Phase, Timer & Display/i }).first().click();
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '17-organizer-timers.png', false);
 
   // Venue Check-In tab
-  await orgPage.getByRole('button', { name: /^Venue Check-In$/i }).click();
+  await orgPage.getByRole('button', { name: /Venue Check-In/i }).first().click();
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '18-organizer-checkin.png', false);
 
   // Support Queue tab -> Reply & Resolve Alpha's E2E ticket
-  await orgPage.getByRole('button', { name: /^Support Queue$/i }).click();
+  await orgPage.getByRole('button', { name: /Support Queue/i }).first().click();
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '19-organizer-support.png', false);
   const ticketBox = orgPage
@@ -637,9 +638,10 @@ async function main() {
   await orgPage.waitForTimeout(250);
   await shot(orgPage, '20-organizer-results.png', false);
 
-  // Logout test
+  // Logout test (via PortalShell Account Menu)
+  await orgPage.getByRole('button', { name: /super_admin/i }).click();
   await orgPage.getByRole('button', { name: /Sign Out/i }).click();
-  await orgPage.waitForSelector('text=/Organizer Sign In|Sign In/i', { timeout: 8000 });
+  await orgPage.waitForSelector('text=/Organizer Control Centre|Sign In/i', { timeout: 8000 });
   record('A-07', 'Auth', 'Organizer sign out returns to login gate', true);
 
   await publicCtx.close();

@@ -1,0 +1,104 @@
+{
+  "total": 15,
+  "passed": 15,
+  "failed": 0,
+  "transferKB": 150176,
+  "requestCount": 561,
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "results": [
+    {
+      "id": "V26-01",
+      "category": "Public Visuals",
+      "name": "Stage 2.6 hero-nexus artwork renders in dark mode",
+      "pass": true,
+      "note": "{\"found\":true,\"complete\":true,\"naturalWidth\":1376,\"naturalHeight\":768,\"opacity\":\"0.9\"}"
+    },
+    {
+      "id": "V26-02",
+      "category": "Navigation",
+      "name": "Refined 6-item navbar with Event & Participants dropdowns",
+      "pass": true
+    },
+    {
+      "id": "V26-03",
+      "category": "Public Visuals",
+      "name": "Low-Data Mode uses lightweight SVG wireframe",
+      "pass": true
+    },
+    {
+      "id": "R26-320",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 320x568",
+      "pass": true
+    },
+    {
+      "id": "R26-375",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 375x812",
+      "pass": true
+    },
+    {
+      "id": "R26-390",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 390x844",
+      "pass": true
+    },
+    {
+      "id": "R26-768",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 768x1024",
+      "pass": true
+    },
+    {
+      "id": "R26-1024",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 1024x768",
+      "pass": true
+    },
+    {
+      "id": "R26-1440",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 1440x900",
+      "pass": true
+    },
+    {
+      "id": "R26-1920",
+      "category": "Responsive",
+      "name": "Zero horizontal overflow at 1920x1080",
+      "pass": true
+    },
+    {
+      "id": "P26-01",
+      "category": "Participant",
+      "name": "Collapsible PortalShell + Action Centre render",
+      "pass": true
+    },
+    {
+      "id": "O26-01",
+      "category": "Organizer",
+      "name": "Organizer PortalShell + Action Centre render",
+      "pass": true
+    },
+    {
+      "id": "O26-02",
+      "category": "Organizer",
+      "name": "Organizer Command Palette (Ctrl+K) opens & closes",
+      "pass": true
+    },
+    {
+      "id": "E26-01",
+      "category": "Audience Targeting",
+      "name": "Team-targeted announcement hidden from public & delivered to TEAM-ALPHA",
+      "pass": true,
+      "note": "hiddenFromPublic=true, visibleToAlpha=true"
+    },
+    {
+      "id": "O26-03",
+      "category": "Organizer",
+      "name": "System Health & Authorized Exports panel renders",
+      "pass": true
+    }
+  ]
+}

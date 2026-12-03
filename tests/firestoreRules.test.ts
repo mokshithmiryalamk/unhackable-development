@@ -377,4 +377,39 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
     await assertSucceeds(getDoc(doc(superDb, 'audit_logs/log1')));
     await assertFails(updateDoc(doc(superDb, 'audit_logs/log1'), { summary: 'tampered' }));
   });
+
+  it('10. Enforces audience targeting on published announcements', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'announcements/annPart'), {
+        title: 'Participants Only',
+        body: 'Internal briefing',
+        priority: 'normal',
+        audience: 'participants',
+        published: true,
+        createdAt: '2026-12-03T10:00:00Z',
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'announcements/annTeamA'), {
+        title: 'Team A Private',
+        body: 'Room update for A',
+        priority: 'normal',
+        audience: 'team',
+        targetTeamId: 'TEAM-A',
+        published: true,
+        createdAt: '2026-12-03T10:00:00Z',
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+    });
+
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const memberADb = testEnv.authenticatedContext('uA2', { email: 'a2@example.test' }).firestore();
+    const leaderBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
+
+    await assertFails(getDoc(doc(anonDb, 'announcements/annPart')));
+    await assertFails(getDoc(doc(anonDb, 'announcements/annTeamA')));
+    await assertSucceeds(getDoc(doc(memberADb, 'announcements/annPart')));
+    await assertSucceeds(getDoc(doc(memberADb, 'announcements/annTeamA')));
+    await assertFails(getDoc(doc(leaderBDb, 'announcements/annTeamA')));
+  });
 });

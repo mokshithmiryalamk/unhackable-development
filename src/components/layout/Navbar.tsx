@@ -30,39 +30,30 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   const prefersReducedMotion = useReducedMotion();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'event' | 'participants' | null>(null);
 
   const hasEmergency = announcements.some(
     (item) => item.published && item.priority === 'emergency',
   );
 
-  const primaryLinks = [
-    { label: 'Home', to: ROUTES.HOME },
-    { label: 'About', to: '/#about', isHash: true },
-    { label: 'Live Hub', to: ROUTES.LIVE },
+  const eventLinks = [
     { label: 'Schedule', to: ROUTES.SCHEDULE },
     { label: 'Challenges', to: ROUTES.CHALLENGES },
-    ...(sectionVisibility.results
-      ? [{ label: 'Results', to: ROUTES.RESULTS }]
-      : []),
-  ];
-
-  const participantLinks = [
-    { label: 'Registration Status', to: ROUTES.REGISTER_STATUS },
-    { label: 'Activate Account', to: ROUTES.ACTIVATE },
-    { label: 'Participant Login', to: ROUTES.LOGIN },
-    { label: 'Team Workspace', to: ROUTES.PARTICIPANT },
-  ];
-
-  const moreLinks = [
-    { label: 'About (Full)', to: ROUTES.ABOUT },
     { label: 'Guidelines & Rules', to: ROUTES.GUIDELINES },
-    { label: 'Resources & Handbook', to: ROUTES.RESOURCES },
     { label: 'Venue & Campus Guide', to: ROUTES.VENUE },
-    { label: 'Support Centre', to: ROUTES.SUPPORT },
+    { label: 'Resources & Handbook', to: ROUTES.RESOURCES },
+    { label: 'Updates & Notices', to: ROUTES.UPDATES },
     { label: 'Gallery', to: ROUTES.GALLERY },
     { label: 'FAQs', to: ROUTES.FAQ },
     { label: 'Venue Display Mode', to: ROUTES.DISPLAY },
+  ];
+
+  const participantLinks = [
+    { label: 'Participant Portal', to: ROUTES.PARTICIPANT },
+    { label: 'Check Registration', to: ROUTES.REGISTER_STATUS },
+    { label: 'Activate Account', to: ROUTES.ACTIVATE },
+    { label: 'Participant Sign In', to: ROUTES.LOGIN },
+    { label: 'Support Centre', to: ROUTES.SUPPORT },
   ];
 
   useEffect(() => {
@@ -73,32 +64,39 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   }, []);
 
   useEffect(() => {
-    if (!mobileOpen && !moreOpen) return;
+    if (!mobileOpen && !openMenu) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobileOpen(false);
-        setMoreOpen(false);
+        setOpenMenu(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen, moreOpen]);
+  }, [mobileOpen, openMenu]);
+
+  const isAboutActive =
+    (location.pathname === ROUTES.HOME && location.hash === '#about') ||
+    location.pathname === ROUTES.ABOUT;
 
   return (
     <header
       className={`sticky top-0 z-50 w-full transition-all duration-300 ${
         isScrolled
           ? 'border-b border-[#DCEEFF]/12 bg-[#020817]/92 backdrop-blur-md'
-          : 'border-b border-[#DCEEFF]/8 bg-[#020817]/65 backdrop-blur-sm'
+          : 'border-b border-[#DCEEFF]/8 bg-[#020817]/70 backdrop-blur-sm'
       }`}
     >
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
       >
         <Link
           to={ROUTES.HOME}
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setMobileOpen(false);
+            setOpenMenu(null);
+          }}
           className="flex shrink-0 items-center gap-2.5 focus-visible:rounded"
         >
           <span
@@ -118,121 +116,138 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           </span>
         </Link>
 
-        {/* Desktop Links */}
-        <div className="hidden items-center gap-0.5 lg:flex">
-          {primaryLinks.map((item) => {
-            if (item.isHash) {
-              const isAboutActive =
-                location.pathname === ROUTES.HOME && location.hash === '#about';
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`px-2.5 py-2 text-sm font-medium transition-colors ${
-                    isAboutActive
-                      ? 'text-[#00C8F5]'
-                      : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            }
-
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === ROUTES.HOME}
-                className={({ isActive }) =>
-                  `relative whitespace-nowrap px-2.5 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'text-[#00C8F5] after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2px] after:bg-[#00C8F5]'
-                      : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            );
-          })}
-
+        {/* Refined 6-Item Top-Level Desktop Navigation */}
+        <div className="hidden items-center gap-1 lg:flex">
           <NavLink
-            to={ROUTES.REGISTER_STATUS}
+            to={ROUTES.HOME}
+            end
             className={({ isActive }) =>
-              `relative px-2.5 py-2 text-sm font-medium transition-colors ${
-                isActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+              `px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                isActive && location.hash !== '#about'
+                  ? 'text-[#00C8F5]'
+                  : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
               }`
             }
           >
-            Register
+            Home
           </NavLink>
 
-          {/* Grouped More Dropdown */}
+          <Link
+            to="/#about"
+            className={`px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+              isAboutActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+            }`}
+          >
+            About
+          </Link>
+
+          {/* Event Dropdown */}
           <div className="relative">
             <button
               type="button"
-              onClick={() => setMoreOpen((prev) => !prev)}
-              aria-expanded={moreOpen}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-sm font-medium text-[#DCEEFF]/80 hover:text-[#F7FAFF]"
+              onClick={() => setOpenMenu((m) => (m === 'event' ? null : 'event'))}
+              aria-expanded={openMenu === 'event'}
+              className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                openMenu === 'event' ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+              }`}
             >
-              <span>Portal</span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform ${
-                  moreOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
+              <span>Event</span>
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-
-            {moreOpen && (
+            {openMenu === 'event' && (
               <div
-                onMouseLeave={() => setMoreOpen(false)}
-                className="absolute left-0 z-50 mt-2 w-60 rounded-xl border border-[#DCEEFF]/18 bg-[#020817] p-2 shadow-2xl"
+                role="menu"
+                onMouseLeave={() => setOpenMenu(null)}
+                className="absolute left-0 mt-2 w-56 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-2 shadow-xl"
               >
-                <div className="px-3 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
-                  Participants
-                </div>
-                {participantLinks.map((link) => (
-                  <NavLink
-                    key={link.to}
-                    to={link.to}
-                    onClick={() => setMoreOpen(false)}
-                    className="block rounded-lg px-3 py-1.5 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/60"
+                {eventLinks.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpenMenu(null)}
+                    className="block rounded-lg px-3 py-2 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/70 hover:text-[#00C8F5]"
                   >
-                    {link.label}
-                  </NavLink>
-                ))}
-                <div className="my-1.5 border-t border-[#DCEEFF]/12" />
-                <div className="px-3 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
-                  Information Centres
-                </div>
-                {moreLinks.map((link) => (
-                  <NavLink
-                    key={link.to}
-                    to={link.to}
-                    onClick={() => setMoreOpen(false)}
-                    className="block rounded-lg px-3 py-1.5 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/60"
-                  >
-                    {link.label}
-                  </NavLink>
+                    {item.label}
+                  </Link>
                 ))}
               </div>
             )}
           </div>
+
+          <NavLink
+            to={ROUTES.LIVE}
+            className={({ isActive }) =>
+              `inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                isActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+              }`
+            }
+          >
+            <Radio
+              className={`h-3.5 w-3.5 ${hasEmergency ? 'text-red-400' : 'text-[#00C8F5]'}`}
+              aria-hidden="true"
+            />
+            <span>Live Hub</span>
+          </NavLink>
+
+          {/* Participants Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenMenu((m) => (m === 'participants' ? null : 'participants'))}
+              aria-expanded={openMenu === 'participants'}
+              className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                openMenu === 'participants'
+                  ? 'text-[#00C8F5]'
+                  : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+              }`}
+            >
+              <span>Participants</span>
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            {openMenu === 'participants' && (
+              <div
+                role="menu"
+                onMouseLeave={() => setOpenMenu(null)}
+                className="absolute left-0 mt-2 w-56 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-2 shadow-xl"
+              >
+                {participantLinks.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpenMenu(null)}
+                    className="block rounded-lg px-3 py-2 text-xs font-medium text-[#DCEEFF] hover:bg-[#062453]/70 hover:text-[#00C8F5]"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {sectionVisibility.results && (
+            <NavLink
+              to={ROUTES.RESULTS}
+              className={({ isActive }) =>
+                `px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
+                  isActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]/80 hover:text-[#F7FAFF]'
+                }`
+              }
+            >
+              Results
+            </NavLink>
+          )}
         </div>
 
-        {/* Right Controls */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {/* Utility Cluster */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Search portal (Ctrl+K)"
-            title="Search (Ctrl+K)"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#DCEEFF]/18 bg-[#04173A]/70 px-2.5 text-xs text-[#DCEEFF] transition-colors hover:border-[#00C8F5]/60 hover:text-[#F7FAFF]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/15 bg-[#03122E]/80 px-2.5 py-2 text-xs text-[#93B4D8] hover:border-[#00C8F5]/50 hover:text-[#F7FAFF]"
           >
-            <Search className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-            <span className="hidden font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] xl:inline">
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden font-[family-name:var(--font-mono)] text-[10px] xl:inline">
               Ctrl+K
             </span>
           </button>
@@ -240,29 +255,28 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           <button
             type="button"
             onClick={toggleLowDataMode}
-            aria-pressed={lowDataMode}
             aria-label={lowDataMode ? 'Disable low-data mode' : 'Enable low-data mode'}
-            title={lowDataMode ? 'Low-Data Mode: On' : 'Low-Data Mode: Off'}
-            className={`hidden h-9 w-9 items-center justify-center rounded-md border transition-colors sm:inline-flex ${
+            aria-pressed={lowDataMode}
+            title={lowDataMode ? 'Low-Data Mode ON' : 'Low-Data Mode OFF'}
+            className={`hidden rounded-md border p-2 transition-colors sm:inline-flex ${
               lowDataMode
-                ? 'border-[#00C8F5] bg-[#00C8F5]/15 text-[#00C8F5]'
-                : 'border-[#DCEEFF]/18 bg-[#04173A]/70 text-[#93B4D8] hover:text-[#F7FAFF]'
+                ? 'border-[#00C8F5]/60 bg-[#00C8F5]/15 text-[#00C8F5]'
+                : 'border-[#DCEEFF]/15 bg-[#03122E]/80 text-[#93B4D8] hover:border-[#00C8F5]/50 hover:text-[#F7FAFF]'
             }`}
           >
-            <Wifi className="h-4 w-4" aria-hidden="true" />
+            <Wifi className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#DCEEFF]/18 bg-[#04173A]/70 text-[#DCEEFF] transition-colors hover:border-[#00C8F5]/60 hover:text-[#F7FAFF]"
+            className="inline-flex rounded-md border border-[#DCEEFF]/15 bg-[#03122E]/80 p-2 text-[#93B4D8] hover:border-[#00C8F5]/50 hover:text-[#F7FAFF]"
           >
             {theme === 'dark' ? (
-              <Sun className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+              <Sun className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4 text-[#0878F9]" aria-hidden="true" />
+              <Moon className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
 
@@ -271,43 +285,30 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           <Link
             to={ROUTES.PARTICIPANT}
             aria-label="Participant Portal"
-            title="Participant Portal"
-            className="hidden h-9 items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#04173A]/70 px-2.5 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]/60 xl:inline-flex"
+            className="hidden items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#03122E]/85 px-3 py-2 text-xs font-medium text-[#DCEEFF] hover:border-[#00C8F5]/60 sm:inline-flex"
           >
             <UserCheck className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-            <span>Team</span>
+            <span>Portal</span>
           </Link>
 
           <Link
-            to={ROUTES.UPDATES}
-            onClick={() => setMobileOpen(false)}
-            className={`hidden items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold transition-colors sm:inline-flex ${
-              hasEmergency
-                ? 'border-[#EF4444]/50 bg-[#EF4444]/15 text-red-200'
-                : 'border-[#00C8F5]/35 bg-[#062453]/70 text-[#DCEEFF] hover:border-[#00C8F5]/75'
-            }`}
+            to={ROUTES.REGISTER_STATUS}
+            className="hidden items-center gap-1.5 rounded-md bg-[#0878F9] px-3 py-2 text-xs font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] md:inline-flex"
           >
-            <Radio
-              className={`h-3.5 w-3.5 ${
-                hasEmergency ? 'text-[#EF4444]' : 'text-[#00C8F5]'
-              }`}
-              aria-hidden="true"
-            />
-            <span>Updates</span>
+            <span>Register</span>
           </Link>
 
           <button
             type="button"
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-nav-menu"
+            onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#DCEEFF]/18 bg-[#062453]/55 text-[#DCEEFF] transition-colors hover:border-[#00C8F5]/50 lg:hidden"
+            aria-expanded={mobileOpen}
+            className="inline-flex rounded-md border border-[#DCEEFF]/15 bg-[#03122E]/80 p-2 text-[#DCEEFF] lg:hidden"
           >
             {mobileOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-4 w-4" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -317,57 +318,90 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            id="mobile-nav-menu"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: -10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="max-h-[82vh] overflow-y-auto border-t border-[#DCEEFF]/12 bg-[#020817]/98 px-4 py-5 backdrop-blur-xl lg:hidden"
+            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
+            transition={{ duration: 0.2 }}
+            className="border-t border-[#DCEEFF]/12 bg-[#020817] px-4 py-5 lg:hidden"
           >
-            <div className="flex flex-col divide-y divide-[#DCEEFF]/10">
-              {[...primaryLinks, ...participantLinks, ...moreLinks].map((item, idx) =>
-                'isHash' in item && item.isHash ? (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-baseline gap-4 py-3 font-[family-name:var(--font-display)] text-base font-semibold text-[#DCEEFF]"
-                  >
-                    <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span>{item.label}</span>
-                  </Link>
-                ) : (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === ROUTES.HOME}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-baseline gap-4 py-3 font-[family-name:var(--font-display)] text-base font-semibold ${
-                        isActive ? 'text-[#00C8F5]' : 'text-[#DCEEFF]'
-                      }`
-                    }
-                  >
-                    <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
-                      {String(idx + 1).padStart(2, '0')}
-                    </span>
-                    <span>{item.label}</span>
-                  </NavLink>
-                ),
-              )}
-            </div>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to={ROUTES.HOME}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg border border-[#DCEEFF]/12 bg-[#03122E] px-3 py-2 text-xs font-semibold text-[#F7FAFF]"
+                >
+                  Home
+                </Link>
+                <Link
+                  to="/#about"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg border border-[#DCEEFF]/12 bg-[#03122E] px-3 py-2 text-xs font-semibold text-[#F7FAFF]"
+                >
+                  About
+                </Link>
+                <Link
+                  to={ROUTES.LIVE}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg border border-[#DCEEFF]/12 bg-[#03122E] px-3 py-2 text-xs font-semibold text-[#00C8F5]"
+                >
+                  Live Hub
+                </Link>
+                <Link
+                  to={ROUTES.RESULTS}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg border border-[#DCEEFF]/12 bg-[#03122E] px-3 py-2 text-xs font-semibold text-[#F7FAFF]"
+                >
+                  Results
+                </Link>
+              </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEEFF]/10 pt-4">
-              <button
-                type="button"
-                onClick={toggleLowDataMode}
-                className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]"
-              >
-                Low-Data: {lowDataMode ? 'On' : 'Off'}
-              </button>
-              <ShareEventButton variant="compact" />
+              <div>
+                <p className="mb-2 font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#93B4D8] uppercase">
+                  Event
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {eventLinks.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-md px-2.5 py-1.5 text-xs text-[#DCEEFF]/85 hover:bg-[#03122E]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#93B4D8] uppercase">
+                  Participants
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {participantLinks.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-md px-2.5 py-1.5 text-xs text-[#DCEEFF]/85 hover:bg-[#03122E]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEEFF]/12 pt-3">
+                <button
+                  type="button"
+                  onClick={toggleLowDataMode}
+                  className="rounded-md border border-[#DCEEFF]/15 px-3 py-1.5 text-xs text-[#DCEEFF]"
+                >
+                  Low-Data: {lowDataMode ? 'ON' : 'OFF'}
+                </button>
+                <ShareEventButton variant="compact" />
+              </div>
             </div>
           </motion.div>
         )}

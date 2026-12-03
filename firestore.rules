@@ -19,7 +19,8 @@ rules_version = '2';
 //
 // 3. Content Collections (public read ONLY when published == true;
 //    full read/write by active organizers with strict schema & size bounds):
-//    - announcements/{id}: title, body, priority, published, createdAt, updatedAt, [id]
+//    - announcements/{id}: title, body, priority, published, createdAt, updatedAt,
+//        [id, audience, targetTrack, targetTeamId, targetRound]
 //    - schedule/{id}: title, dayLabel, startTimeIso, endTimeIso, status, published, updatedAt,
 //        [id, description, location, isCurrentRound, isUpdated, isConfirmed, notes]
 //    - problem_statements/{id}: trackSlug, code, title, summary, published, updatedAt,
@@ -229,6 +230,12 @@ service cloud.firestore {
     // Participant & Team RBAC Helpers (Stage 2.4)
     // ===============================================================
 
+    function isActiveParticipant() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/team_members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/team_members/$(request.auth.uid)).data.activationStatus == 'active';
+    }
+
     function isActiveMember(teamId) {
       return request.auth != null &&
         exists(/databases/$(database)/documents/team_members/$(request.auth.uid)) &&
@@ -272,11 +279,18 @@ service cloud.firestore {
 
     function isValidAnnouncement(data) {
       return hasRequiredFields(['title', 'body', 'priority', 'published', 'createdAt', 'updatedAt']) &&
-        hasOnlyAllowedFields(['id', 'title', 'body', 'priority', 'published', 'createdAt', 'updatedAt']) &&
+        hasOnlyAllowedFields([
+          'id', 'title', 'body', 'priority', 'audience', 'targetTrack',
+          'targetTeamId', 'targetRound', 'published', 'createdAt', 'updatedAt'
+        ]) &&
         isValidOptionalId() &&
         validStringLength('title', 1, 200) &&
         validStringLength('body', 1, 5000) &&
         data.priority in ['normal', 'pinned', 'emergency'] &&
+        (!('audience' in data) || (data.audience is string && data.audience in ['all', 'participants', 'track', 'team'])) &&
+        isValidOptionalString('targetTrack', 0, 80) &&
+        isValidOptionalString('targetTeamId', 0, 128) &&
+        isValidOptionalString('targetRound', 0, 100) &&
         data.published is bool &&
         isValidTimestampOrIso(data.createdAt) &&
         isValidTimestampOrIso(data.updatedAt);
@@ -554,9 +568,29 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // Content collections: public read ONLY when published == true; active organizers have full CRUD
+    // Content collections: public read ONLY when published == true (and audience-scoped for announcements);
+    // active organizers have full CRUD
     match /announcements/{docId} {
-      allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
+      allow read: if isActiveOrganizer() ||
+        (
+          resource != null &&
+          resource.data.published == true &&
+          (
+            !('audience' in resource.data) ||
+            resource.data.audience == 'all' ||
+            (
+              isActiveParticipant() &&
+              (
+                resource.data.audience in ['participants', 'track'] ||
+                (
+                  resource.data.audience == 'team' &&
+                  resource.data.targetTeamId is string &&
+                  isActiveMember(resource.data.targetTeamId)
+                )
+              )
+            )
+          )
+        );
       allow create: if isActiveOrganizer() && isValidAnnouncement(request.resource.data);
       allow update: if isActiveOrganizer() &&
         isValidAnnouncement(request.resource.data) &&

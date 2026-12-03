@@ -146,14 +146,18 @@ export interface EventMetadata {
   isConfirmedByOrganizers: boolean;
 }
 
+export type AnnouncementAudience = 'all' | 'participants' | 'track' | 'team';
+
 export interface AnnouncementItem {
   id: string;
   title: string;
   body: string;
   priority: AnnouncementPriority;
   category?: AnnouncementCategory;
+  audience?: AnnouncementAudience;
   targetTrack?: TrackSlug;
   targetTeamId?: string;
+  targetRound?: string;
   published: boolean;
   createdAt: string;
   updatedAt: string;

@@ -18,4 +18,6 @@ export const ROUTES = {
   PARTICIPANT: '/participant',
   DISPLAY: '/display',
   ADMIN: '/admin',
+  DEMO_PARTICIPANT: '/demo/participant',
+  DEMO_ORGANIZER: '/demo/organizer',
 } as const;

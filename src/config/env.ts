@@ -30,6 +30,7 @@ export const appEnv = {
   },
   isDevelopment: import.meta.env.DEV,
   isProduction: import.meta.env.PROD,
+  isReviewMode: import.meta.env.VITE_REVIEW_MODE === 'true',
 } as const;
 
 export function hasFirebaseWebConfig(): boolean {

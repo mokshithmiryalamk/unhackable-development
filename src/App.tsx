@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { HashScrollHandler } from '@/components/shared/HashScrollHandler';
+import { appEnv } from '@/config/env';
 import { ROUTES } from '@/config/routes';
 import { PortalContentProvider } from '@/contexts/PortalContentContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
@@ -28,6 +29,8 @@ const ParticipantPortalPage = lazy(
   () => import('@/pages/participant/ParticipantPortalPage'),
 );
 const AdminPage = lazy(() => import('@/pages/admin/AdminPage'));
+const DemoParticipantPage = lazy(() => import('@/pages/demo/DemoParticipantPage'));
+const DemoOrganizerPage = lazy(() => import('@/pages/demo/DemoOrganizerPage'));
 
 function RouteFallback() {
   return (
@@ -66,6 +69,12 @@ export function App() {
                   <Route path={`${ROUTES.PARTICIPANT}/*`} element={<ParticipantPortalPage />} />
                   <Route path={ROUTES.DISPLAY} element={<DisplayPage />} />
                   <Route path={ROUTES.ADMIN} element={<AdminPage />} />
+                  {appEnv.isReviewMode && (
+                    <>
+                      <Route path={ROUTES.DEMO_PARTICIPANT} element={<DemoParticipantPage />} />
+                      <Route path={ROUTES.DEMO_ORGANIZER} element={<DemoOrganizerPage />} />
+                    </>
+                  )}
                   <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
                 </Routes>
               </Suspense>

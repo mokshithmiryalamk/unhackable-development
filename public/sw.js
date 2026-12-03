@@ -1,4 +1,5 @@
-const CACHE_NAME = 'unhackable-2027-public-v1';
+const IS_REVIEW = new URL(self.location.href).searchParams.get('review') === '1';
+const CACHE_NAME = IS_REVIEW ? 'unhackable-2027-review-v1' : 'unhackable-2027-public-v1';
 const PUBLIC_SHELL = ['/', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lock, ShieldAlert } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { appEnv } from '@/config/env';
 import { ROUTES } from '@/config/routes';
 import { participantService } from '@/services/participantService';
 
@@ -56,19 +57,36 @@ export function LoginPage() {
       />
 
       <div className="mx-auto max-w-md px-4 py-12 sm:px-6 sm:py-16">
-        {!backendConfigured && (
+        {(!backendConfigured || appEnv.isReviewMode) && (
           <div
             role="status"
             className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-xs text-amber-200"
           >
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-              <span>Local Preview Mode</span>
+              <span>
+                {appEnv.isReviewMode
+                  ? 'Development Preview — Live Authentication Disabled'
+                  : 'Local Preview Mode'}
+              </span>
             </div>
             <p className="mt-1">
-              Firebase Authentication is inactive in local mode. Configure{' '}
-              <code>VITE_DATA_SOURCE_MODE=emulator</code> or <code>firebase</code> in{' '}
-              <code>.env.local</code>.
+              {appEnv.isReviewMode ? (
+                <>
+                  Credential sign-in is disabled in this external review preview. Explore the
+                  sanitized{' '}
+                  <Link to={ROUTES.DEMO_PARTICIPANT} className="font-semibold underline">
+                    Participant Portal Demo
+                  </Link>{' '}
+                  instead.
+                </>
+              ) : (
+                <>
+                  Firebase Authentication is inactive in local mode. Configure{' '}
+                  <code>VITE_DATA_SOURCE_MODE=emulator</code> or <code>firebase</code> in{' '}
+                  <code>.env.local</code>.
+                </>
+              )}
             </p>
           </div>
         )}

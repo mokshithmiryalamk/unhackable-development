@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { GlobalSearchModal } from '@/components/shared/GlobalSearchModal';
 import { QuickAccessDock } from '@/components/shared/QuickAccessDock';
+import { ReviewPreviewBanner } from '@/components/shared/ReviewPreviewBanner';
 import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { formatIstDateTime } from '@/utils/format';
@@ -30,6 +31,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#020817] text-[#F7FAFF] antialiased">
       <ScrollProgressBar />
+      <ReviewPreviewBanner />
       <Navbar onOpenSearch={() => setSearchOpen(true)} />
 
       {isOffline && (

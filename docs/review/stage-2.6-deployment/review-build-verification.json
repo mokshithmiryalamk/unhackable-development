@@ -1,0 +1,91 @@
+{
+  "results": [
+    {
+      "id": "REV-01",
+      "name": "Homepage, hero-nexus, noindex meta & preview banner render",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-02",
+      "name": "Low-Data Mode works in standalone review build",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-03",
+      "name": "SPA rewrite supports direct route & reload on /schedule",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-04",
+      "name": "Login page disables live auth and links to demo",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-05",
+      "name": "Participant Demo renders with non-operational QR pass",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-06",
+      "name": "Organizer Demo renders isolated read-only dashboard",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-320",
+      "name": "Zero horizontal overflow at 320x568",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-375",
+      "name": "Zero horizontal overflow at 375x812",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-390",
+      "name": "Zero horizontal overflow at 390x844",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-768",
+      "name": "Zero horizontal overflow at 768x1024",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-1024",
+      "name": "Zero horizontal overflow at 1024x768",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-1440",
+      "name": "Zero horizontal overflow at 1440x900",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-R-1920",
+      "name": "Zero horizontal overflow at 1920x1080",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "REV-NET",
+      "name": "Zero forbidden requests to emulators/5173/Firebase",
+      "pass": true,
+      "note": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "forbiddenRequests": []
+}

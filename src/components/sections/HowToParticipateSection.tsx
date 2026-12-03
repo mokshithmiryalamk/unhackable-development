@@ -33,13 +33,13 @@ export function HowToParticipateSection() {
   return (
     <section
       aria-labelledby="journey-heading"
-      className="border-b border-[#DCEEFF]/12 bg-[#020817] py-20 sm:py-24"
+      className="border-b border-[#DCEEFF]/12 bg-[#04173A] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 border-b border-[#DCEEFF]/12 pb-8 sm:flex-row sm:items-end">
           <div>
             <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
-              Participant Journey
+              03 // Participant Journey
             </span>
             <h2
               id="journey-heading"
@@ -58,36 +58,34 @@ export function HowToParticipateSection() {
           </Link>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 divide-y divide-[#DCEEFF]/12 border-b border-[#DCEEFF]/12 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {JOURNEY_STEPS.map((item, idx) => (
-            <div
+        {/* Horizontal Editorial Step Timeline (Hairline-connected, no boxed cards) */}
+        <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+          {JOURNEY_STEPS.map((item) => (
+            <li
               key={item.step}
-              className={`flex flex-col justify-between py-8 ${
-                idx === 0 ? 'md:pr-8' : idx === 1 ? 'md:px-8' : 'md:pl-8'
-              }`}
+              className="relative flex flex-col justify-between border-t-2 border-[#00C8F5]/45 pt-6"
             >
               <div>
-                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-widest text-[#00C8F5]">
+                <span className="font-[family-name:var(--font-mono)] text-xs font-bold tracking-[0.22em] text-[#00C8F5]">
                   STEP {item.step}
                 </span>
-                <h3 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+                <h3 className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
                   {item.title}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#93B4D8]">
+                <p className="mt-2 text-sm leading-relaxed text-[#DCEEFF]/80">
                   {item.description}
                 </p>
               </div>
-
               <Link
                 to={item.to}
-                className="mt-6 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[#DCEEFF] hover:text-[#00C8F5]"
+                className="mt-5 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5] hover:underline"
               >
                 <span>{item.cta}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

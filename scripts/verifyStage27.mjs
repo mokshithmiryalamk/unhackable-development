@@ -6,7 +6,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
 const BASE_URL = 'http://localhost:5173';
-const OUT_DIR = path.resolve(process.cwd(), 'docs/review/stage-2.7/after');
+const OUT_DIR = path.resolve(process.cwd(), 'docs/review/stage-2.7-completion/after');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
@@ -60,12 +60,15 @@ async function main() {
     const hasOverflow = await pubPage.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
-    await shot(pubPage, 'home-desktop.png');
+    await shot(pubPage, 'home-desktop.png', true);
+    const hasHeroSvg = await pubPage
+      .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
+      .isVisible();
     record(
       'PUB-01',
-      'Home Hero editorial layout & zero desktop overflow',
-      Boolean(heroHeading?.includes('UNHACKABLE')) && !hasOverflow,
-      `overflow=${hasOverflow}`,
+      'Home Hero editorial topology SVG & zero desktop overflow',
+      Boolean(heroHeading?.includes('UNHACKABLE')) && !hasOverflow && hasHeroSvg,
+      `overflow=${hasOverflow}, heroSvg=${hasHeroSvg}`,
     );
 
     // Light theme toggle check
@@ -252,14 +255,15 @@ async function main() {
     await volPage.locator('#admin-email').fill('volunteer.e2e@example.test');
     await volPage.locator('#admin-password').fill('VolunteerPass123!');
     await volPage.getByRole('button', { name: /sign in/i }).click();
-    await volPage.waitForSelector('text=Verify Digital Pass QR', { timeout: 15000 });
+    await volPage.waitForSelector('text=Minimal Check-In Roster', { timeout: 15000 });
     await shot(volPage, 'admin-volunteer.png');
     const volText = await volPage.locator('body').innerText();
     const restrictedOk =
       volText.includes('Venue Check-In') &&
+      volText.includes('Minimal Check-In Roster') &&
       !volText.includes('Task Assignments') &&
       !volText.includes('Website Content');
-    record('ADM-05', 'Volunteer restricted Check-In-only workspace', restrictedOk);
+    record('ADM-05', 'Volunteer restricted Check-In-only workspace (minimal PII roster)', restrictedOk);
 
     await volCtx.close();
     await adminAuth.deleteUser(volUid).catch(() => undefined);

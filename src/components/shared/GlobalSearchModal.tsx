@@ -17,12 +17,38 @@ interface GlobalSearchModalProps {
   onClose: () => void;
 }
 
+const RECENT_SEARCHES_KEY = 'unhackable_recent_searches_v1';
+
+function highlightMatch(text: string, query: string) {
+  const q = query.trim();
+  if (!q) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="rounded bg-[#00C8F5]/25 px-0.5 text-[#F7FAFF]">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   const { snapshot } = usePortalContent();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [recentQueries, setRecentQueries] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const index = useMemo<SearchEntry[]>(() => {
     const entries: SearchEntry[] = [
@@ -172,6 +198,16 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   const safeIndex = results.length > 0 ? selectedIndex % results.length : 0;
 
   const handleSelect = (entry: SearchEntry) => {
+    const trimmed = query.trim();
+    if (trimmed) {
+      const next = [trimmed, ...recentQueries.filter((q) => q !== trimmed)].slice(0, 5);
+      setRecentQueries(next);
+      try {
+        localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+    }
     onClose();
     setQuery('');
     navigate(entry.to);
@@ -229,6 +265,27 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           </button>
         </div>
 
+        {!query.trim() && recentQueries.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-[#DCEEFF]/10 px-4 py-2 text-[11px]">
+            <span className="font-[family-name:var(--font-mono)] text-[#93B4D8] uppercase">
+              Recent:
+            </span>
+            {recentQueries.map((rq) => (
+              <button
+                key={rq}
+                type="button"
+                onClick={() => {
+                  setQuery(rq);
+                  setSelectedIndex(0);
+                }}
+                className="rounded border border-[#DCEEFF]/15 bg-[#03122E] px-2 py-0.5 text-[#DCEEFF] hover:border-[#00C8F5]"
+              >
+                {rq}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 ? (
             <p className="py-8 text-center text-sm text-[#93B4D8]">
@@ -250,8 +307,12 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                   <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#00C8F5] uppercase">
                     {item.category}
                   </span>
-                  <p className="truncate text-sm font-medium">{item.title}</p>
-                  <p className="truncate text-xs text-[#93B4D8]">{item.snippet}</p>
+                  <p className="truncate text-sm font-medium">
+                    {highlightMatch(item.title, query)}
+                  </p>
+                  <p className="truncate text-xs text-[#93B4D8]">
+                    {highlightMatch(item.snippet, query)}
+                  </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
               </button>

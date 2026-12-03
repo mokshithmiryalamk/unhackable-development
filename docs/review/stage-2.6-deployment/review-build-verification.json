@@ -2,7 +2,7 @@
   "results": [
     {
       "id": "REV-01",
-      "name": "Homepage, hero-nexus, noindex meta & preview banner render",
+      "name": "Homepage, topology SVG, noindex meta & preview banner render",
       "pass": true,
       "note": ""
     },

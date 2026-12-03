@@ -7,18 +7,20 @@ import { usePortalContent } from '@/hooks/usePortalContent';
 
 export function ResultsPage() {
   const { snapshot } = usePortalContent();
-  const { results, sectionVisibility } = snapshot;
+  const { results, tracks, sectionVisibility } = snapshot;
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'shortlisted' | 'finalist' | 'winner'>('all');
+  const [trackFilter, setTrackFilter] = useState<string>('all');
 
   const filtered = results.filter((entry) => {
     const matchesStatus = statusFilter === 'all' || entry.status === statusFilter;
+    const matchesTrack = trackFilter === 'all' || entry.trackSlug === trackFilter;
     const q = search.trim().toLowerCase();
     const matchesQuery =
       !q ||
       entry.teamName.toLowerCase().includes(q) ||
       entry.roundLabel.toLowerCase().includes(q);
-    return matchesStatus && matchesQuery;
+    return matchesStatus && matchesTrack && matchesQuery;
   });
 
   return (
@@ -57,18 +59,33 @@ export function ResultsPage() {
                 ))}
               </div>
 
-              <div className="relative">
-                <Search
-                  className="absolute top-2.5 left-3 h-4 w-4 text-[#93B4D8]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search team or round..."
-                  className="w-full rounded-md border border-[#DCEEFF]/15 bg-[#03122E] py-2 pr-3 pl-9 text-sm text-[#F7FAFF] placeholder:text-[#93B4D8] sm:w-64"
-                />
+              <div className="flex flex-wrap gap-2">
+                <select
+                  aria-label="Filter results by track"
+                  value={trackFilter}
+                  onChange={(e) => setTrackFilter(e.target.value)}
+                  className="rounded-md border border-[#DCEEFF]/15 bg-[#03122E] px-3 py-2 text-xs text-[#F7FAFF]"
+                >
+                  <option value="all">All Tracks</option>
+                  {tracks.map((t) => (
+                    <option key={t.id} value={t.slug}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="relative">
+                  <Search
+                    className="absolute top-2.5 left-3 h-4 w-4 text-[#93B4D8]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search team or round..."
+                    className="w-full rounded-md border border-[#DCEEFF]/15 bg-[#03122E] py-2 pr-3 pl-9 text-sm text-[#F7FAFF] placeholder:text-[#93B4D8] sm:w-56"
+                  />
+                </div>
               </div>
             </div>
 

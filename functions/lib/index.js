@@ -271,3 +271,113 @@ export const verifyAndCheckInPass = onCall(async (request) => {
     });
     return { alreadyCheckedIn: false, teamId: pass.teamId, checkedInAt: now };
 });
+/**
+ * Minimal, non-PII check-in projection for Check-In Desk volunteers and organizers.
+ * Excludes emails, phone numbers, member lists, and raw opaque pass tokens.
+ */
+export const lookupCheckInRoster = onCall(async (request) => {
+    if (!request.auth?.uid) {
+        throw new HttpsError('unauthenticated', 'Organizer or volunteer sign in required.');
+    }
+    await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer', 'volunteer']);
+    const q = String(request.data?.query ?? '').trim().toLowerCase();
+    const teamsSnap = await db.collection('teams').get();
+    const roster = teamsSnap.docs
+        .map((d) => {
+        const data = d.data();
+        return {
+            teamId: String(data.teamId ?? d.id),
+            teamName: String(data.teamName ?? ''),
+            trackSlug: String(data.trackSlug ?? ''),
+            venueRoom: data.venueRoom ? String(data.venueRoom) : null,
+            reportingDesk: data.reportingDesk ? String(data.reportingDesk) : null,
+            checkedIn: Boolean(data.checkedIn),
+            checkedInAt: data.checkedInAt ? String(data.checkedInAt) : null,
+        };
+    })
+        .filter((item) => {
+        if (!q)
+            return true;
+        return (item.teamId.toLowerCase().includes(q) ||
+            item.teamName.toLowerCase().includes(q) ||
+            item.trackSlug.toLowerCase().includes(q));
+    });
+    return { roster };
+});
+export const processScheduledPublications = onCall(async (request) => {
+    if (!request.auth?.uid) {
+        throw new HttpsError('unauthenticated', 'Organizer sign in required.');
+    }
+    await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+    const nowIso = new Date().toISOString();
+    const actorEmail = request.auth.token.email ?? 'organizer';
+    const dueSnap = await db
+        .collection('scheduled_publications')
+        .where('status', '==', 'scheduled')
+        .get();
+    let publishedCount = 0;
+    let failedCount = 0;
+    let skippedFutureCount = 0;
+    for (const pubDoc of dueSnap.docs) {
+        const pub = pubDoc.data();
+        const publishAt = String(pub.publishAt ?? '');
+        if (!publishAt || publishAt > nowIso) {
+            skippedFutureCount += 1;
+            continue;
+        }
+        const allowedCollections = ['announcements', 'schedule', 'problem_statements', 'results'];
+        const targetCollection = String(pub.targetCollection ?? '');
+        const targetId = String(pub.targetId ?? '');
+        if (!allowedCollections.includes(targetCollection) || !targetId) {
+            await pubDoc.ref.update({
+                status: 'failed',
+                errorMessage: 'Invalid targetCollection or targetId.',
+                updatedAt: nowIso,
+            });
+            failedCount += 1;
+            continue;
+        }
+        await db.runTransaction(async (tx) => {
+            const freshPub = await tx.get(pubDoc.ref);
+            if (!freshPub.exists || freshPub.data()?.status !== 'scheduled') {
+                return;
+            }
+            const targetRef = db.doc(`${targetCollection}/${targetId}`);
+            const targetSnap = await tx.get(targetRef);
+            if (!targetSnap.exists) {
+                tx.update(pubDoc.ref, {
+                    status: 'failed',
+                    errorMessage: `Target document ${targetCollection}/${targetId} not found.`,
+                    updatedAt: nowIso,
+                });
+                failedCount += 1;
+                return;
+            }
+            tx.update(targetRef, {
+                published: true,
+                updatedAt: nowIso,
+            });
+            tx.update(pubDoc.ref, {
+                status: 'published',
+                executedAt: nowIso,
+                updatedAt: nowIso,
+            });
+            tx.set(db.collection('audit_logs').doc(), {
+                actorUid: request.auth.uid,
+                actorEmail,
+                action: 'execute_scheduled_publication',
+                targetCollection,
+                targetId,
+                summary: `Published scheduled ${targetCollection}/${targetId} (${String(pub.title ?? '')})`,
+                createdAt: nowIso,
+            });
+            publishedCount += 1;
+        });
+    }
+    return {
+        processedAt: nowIso,
+        publishedCount,
+        failedCount,
+        skippedFutureCount,
+    };
+});

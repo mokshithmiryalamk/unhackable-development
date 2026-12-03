@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import { cacheService } from '@/services/cacheService';
 import { getFirebaseFunctions, getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
+  AnnouncementAcknowledgement,
   AnnouncementItem,
   ParticipantPass,
   ProfileCorrectionRequest,
@@ -330,5 +331,40 @@ export const participantService = {
       map.set(d.id, { id: d.id, ...d.data() } as AnnouncementItem);
     }
     return Array.from(map.values()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async listMyAcknowledgements(uid: string): Promise<AnnouncementAcknowledgement[]> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) return [];
+    const { collection, getDocs, query, where } = await import('firebase/firestore');
+    const snap = await getDocs(
+      query(collection(runtime.db, 'announcement_acknowledgements'), where('uid', '==', uid)),
+    );
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as AnnouncementAcknowledgement);
+  },
+
+  async acknowledgeAnnouncement(params: {
+    announcementId: string;
+    revisionUpdatedAt: string;
+    uid: string;
+    email: string;
+    teamId: string;
+  }): Promise<void> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) throw new Error('Firebase is not configured.');
+    const { doc, setDoc } = await import('firebase/firestore');
+    const docId = `${params.announcementId}_${params.uid}`;
+    await setDoc(
+      doc(runtime.db, 'announcement_acknowledgements', docId),
+      {
+        announcementId: params.announcementId,
+        uid: params.uid,
+        email: params.email,
+        teamId: params.teamId,
+        revisionUpdatedAt: params.revisionUpdatedAt,
+        acknowledgedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
   },
 };

@@ -17,6 +17,7 @@ import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
 import { adminService } from '@/services/adminService';
 import { getFirebaseFunctions } from '@/services/firebaseClient';
 import type {
+  CheckInRosterItem,
   OrganizerTask,
   OrganizerTaskStatus,
   ProfileCorrectionRequest,
@@ -598,16 +599,42 @@ export function TeamsAndCorrectionsTab({
 
 export function CheckInTab({
   teams,
+  roster,
   notify,
   onRefresh,
 }: {
   teams: TeamRecord[];
+  roster?: CheckInRosterItem[];
   notify: (msg: string) => void;
   onRefresh: () => Promise<void>;
 }) {
   const [tokenInput, setTokenInput] = useState('');
+  const [rosterSearch, setRosterSearch] = useState('');
   const [resultMsg, setResultMsg] = useState<string | null>(null);
   const cameraSupported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
+
+  const displayRoster: CheckInRosterItem[] =
+    roster && roster.length > 0
+      ? roster
+      : teams.map((t) => ({
+          teamId: t.teamId,
+          teamName: t.teamName,
+          trackSlug: t.trackSlug,
+          venueRoom: t.venueRoom ?? null,
+          reportingDesk: t.reportingDesk ?? null,
+          checkedIn: t.checkedIn,
+          checkedInAt: t.checkedInAt ?? null,
+        }));
+
+  const filteredRoster = displayRoster.filter((item) => {
+    const q = rosterSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.teamId.toLowerCase().includes(q) ||
+      item.teamName.toLowerCase().includes(q) ||
+      item.trackSlug.toLowerCase().includes(q)
+    );
+  });
 
   const handleQrCheckIn = async (e: FormEvent) => {
     e.preventDefault();
@@ -666,12 +693,29 @@ export function CheckInTab({
         )}
       </form>
 
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-xs text-slate-400">
+          Minimal Check-In Roster ({filteredRoster.length}) — PII &amp; raw tokens hidden
+        </span>
+        <input
+          type="search"
+          value={rosterSearch}
+          onChange={(e) => setRosterSearch(e.target.value)}
+          placeholder="Filter by Team ID or Name..."
+          aria-label="Filter check-in roster"
+          className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+        />
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {teams.map((t) => (
+        {filteredRoster.map((t) => (
           <div key={t.teamId} className="rounded-lg border border-slate-800 bg-slate-900/40 p-4 text-xs">
             <span className="font-mono text-[#00C8F5]">{t.teamId}</span>
             <p className="mt-1 font-semibold text-white">{t.teamName}</p>
-            <p className="mt-1 text-slate-400">
+            <p className="mt-0.5 text-slate-400">
+              {t.trackSlug} {t.venueRoom ? `• ${t.venueRoom}` : ''}
+            </p>
+            <p className="mt-1 text-slate-300">
               Status: {t.checkedIn ? `Checked In (${t.checkedInAt ?? ''})` : 'Pending'}
             </p>
           </div>
@@ -694,6 +738,8 @@ export function SupportQueueTab({
 }) {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [notesByTicket, setNotesByTicket] = useState<Record<string, SupportInternalNote[]>>({});
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
@@ -708,27 +754,59 @@ export function SupportQueueTab({
     setNotesByTicket((prev) => ({ ...prev, [ticketId]: notes }));
   };
 
-  const visibleTickets =
-    statusFilter === 'all' ? tickets : tickets.filter((t) => t.status === statusFilter);
+  const visibleTickets = tickets.filter((t) => {
+    const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
+    const matchesPriority = priorityFilter === 'all' || t.priority === priorityFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      t.ticketCode.toLowerCase().includes(q) ||
+      t.subject.toLowerCase().includes(q) ||
+      t.createdByEmail.toLowerCase().includes(q) ||
+      (t.teamId ?? '').toLowerCase().includes(q);
+    return matchesStatus && matchesPriority && matchesQuery;
+  });
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold text-white">
           <LifeBuoy className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
-          <span>Support Ticket Inbox ({tickets.length})</span>
+          <span>Support Ticket Inbox ({visibleTickets.length}/{tickets.length})</span>
         </h2>
-        <select
-          aria-label="Filter support tickets"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
-        >
-          <option value="all">All Tickets</option>
-          <option value="open">Open</option>
-          <option value="in_progress">In Progress</option>
-          <option value="resolved">Resolved</option>
-        </select>
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search ticket, email, team..."
+            aria-label="Search support tickets"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+          />
+          <select
+            aria-label="Filter support priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="all">All Priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+          </select>
+          <select
+            aria-label="Filter support tickets"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="all">All Statuses</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
       </div>
 
       {visibleTickets.length === 0 ? (
@@ -824,6 +902,23 @@ export function SupportQueueTab({
                 className="rounded border border-emerald-600 px-3 py-1.5 text-emerald-300"
               >
                 Resolve
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await adminService.updateItem(
+                    'support_tickets',
+                    t.id,
+                    { priority: 'urgent', updatedAt: new Date().toISOString() },
+                    actor,
+                    `Escalated ticket ${t.ticketCode} to urgent`,
+                  );
+                  await onRefresh();
+                  notify(`Escalated ${t.ticketCode} to urgent`);
+                }}
+                className="rounded border border-red-500/40 px-3 py-1.5 text-red-300 hover:bg-red-950/30"
+              >
+                Escalate
               </button>
               <button
                 type="button"

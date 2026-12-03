@@ -496,6 +496,48 @@ export interface OrganizerTask {
   updatedAt: string;
 }
 
+export interface AnnouncementAcknowledgement {
+  id: string;
+  announcementId: string;
+  uid: string;
+  email: string;
+  teamId: string;
+  revisionUpdatedAt: string;
+  acknowledgedAt: string;
+}
+
+export type ScheduledPublicationStatus =
+  | 'planned'
+  | 'draft'
+  | 'scheduled'
+  | 'published'
+  | 'failed'
+  | 'cancelled';
+
+export interface ScheduledPublication {
+  id: string;
+  targetCollection: 'announcements' | 'schedule' | 'problem_statements' | 'results';
+  targetId: string;
+  title: string;
+  publishAt: string;
+  status: ScheduledPublicationStatus;
+  createdByEmail: string;
+  executedAt?: string;
+  errorMessage?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CheckInRosterItem {
+  teamId: string;
+  teamName: string;
+  trackSlug: string;
+  venueRoom: string | null;
+  reportingDesk: string | null;
+  checkedIn: boolean;
+  checkedInAt: string | null;
+}
+
 export interface OrganizerRecord {
   uid: string;
   email: string;

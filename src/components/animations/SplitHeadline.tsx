@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 
 interface SplitHeadlineProps {
+  id?: string;
   text: string;
   className?: string;
   as?: 'h1' | 'h2' | 'p';
@@ -11,6 +12,7 @@ interface SplitHeadlineProps {
  * Ensures immediate readability and zero delay for reduced-motion users.
  */
 export function SplitHeadline({
+  id,
   text,
   className = '',
   as = 'h1',
@@ -20,11 +22,11 @@ export function SplitHeadline({
   const Tag = as;
 
   if (prefersReducedMotion) {
-    return <Tag className={className}>{text}</Tag>;
+    return <Tag id={id} className={className}>{text}</Tag>;
   }
 
   return (
-    <Tag className={className}>
+    <Tag id={id} className={className}>
       {words.map((word, index) => (
         <span key={`${word}-${index}`} className="inline-block overflow-hidden align-bottom">
           <motion.span

@@ -43,10 +43,12 @@ import {
 } from '@/pages/admin/OrganizerOpsModules';
 import { adminService, type AdminSessionState } from '@/services/adminService';
 import { analyticsService } from '@/services/analyticsService';
+import { getFirebaseFunctions } from '@/services/firebaseClient';
 import type {
   AnnouncementAudience,
   AnnouncementItem,
   AuditLogEntry,
+  CheckInRosterItem,
   DisplayMode,
   EventPhaseOverride,
   OrganizerTask,
@@ -55,6 +57,7 @@ import type {
   ProfileCorrectionRequest,
   RegistrationRecord,
   ScheduleItem,
+  ScheduledPublication,
   ShortlistResultItem,
   SupportTicket,
   TeamRecord,
@@ -104,7 +107,15 @@ export function AdminPage() {
   const [corrections, setCorrections] = useState<ProfileCorrectionRequest[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [tasks, setTasks] = useState<OrganizerTask[]>([]);
+  const [scheduledPublications, setScheduledPublications] = useState<ScheduledPublication[]>([]);
+  const [checkInRoster, setCheckInRoster] = useState<CheckInRosterItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [auditFilter, setAuditFilter] = useState('');
+
+  const [schedTargetCollection, setSchedTargetCollection] =
+    useState<ScheduledPublication['targetCollection']>('announcements');
+  const [schedTargetId, setSchedTargetId] = useState('');
+  const [schedPublishAt, setSchedPublishAt] = useState('');
 
   const [cmsTagline, setCmsTagline] = useState(snapshot.event.primaryTagline);
   const [cmsOverview, setCmsOverview] = useState(snapshot.event.aboutSummary);
@@ -113,6 +124,11 @@ export function AdminPage() {
   const [cmsCompAreas, setCmsCompAreas] = useState(snapshot.venue.competitionAreas);
   const [cmsHelpDesk, setCmsHelpDesk] = useState(snapshot.venue.helpDeskInfo);
   const [cmsVenueConfirmed, setCmsVenueConfirmed] = useState(snapshot.venue.isConfirmed);
+  const [cmsRegStatus, setCmsRegStatus] = useState(snapshot.registration.status);
+  const [cmsRegUrl, setCmsRegUrl] = useState(snapshot.registration.externalUrl ?? '');
+  const [cmsRegBtn, setCmsRegBtn] = useState(snapshot.registration.buttonVisible);
+  const [cmsCertStatus, setCmsCertStatus] = useState(snapshot.certificates.status);
+  const [cmsContactEmail, setCmsContactEmail] = useState(snapshot.contact.officialEmail);
 
   const isVolunteer = session.organizer?.role === 'volunteer';
 
@@ -161,12 +177,20 @@ export function AdminPage() {
   const loadAdminCollections = async () => {
     if (!session.isAuthorized) return;
     if (isVolunteer) {
-      const tms = await adminService.listCollection<TeamRecord>('teams');
-      setTeams(tms);
+      const functions = await getFirebaseFunctions();
+      if (functions) {
+        const { httpsCallable } = await import('firebase/functions');
+        const fn = httpsCallable<{ query?: string }, { roster: CheckInRosterItem[] }>(
+          functions,
+          'lookupCheckInRoster',
+        );
+        const res = await fn({});
+        setCheckInRoster(res.data.roster);
+      }
       setLastSyncedAt(new Date().toISOString());
       return;
     }
-    const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, logs] = await Promise.all([
+    const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, pubs, logs] = await Promise.all([
       adminService.listCollection<AnnouncementItem>('announcements'),
       adminService.listCollection<ScheduleItem>('schedule'),
       adminService.listCollection<ProblemStatement>('problem_statements'),
@@ -176,7 +200,8 @@ export function AdminPage() {
       adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
       adminService.listCollection<SupportTicket>('support_tickets'),
       adminService.listCollection<OrganizerTask>('organizer_tasks'),
-      adminService.listAuditLogs(25),
+      adminService.listCollection<ScheduledPublication>('scheduled_publications'),
+      adminService.listAuditLogs(40),
     ]);
     setAnnouncements(ann);
     setSchedule(sch);
@@ -187,6 +212,7 @@ export function AdminPage() {
     setCorrections(corrs);
     setSupportTickets(tix);
     setTasks(tsks);
+    setScheduledPublications(pubs);
     setAuditLogs(logs);
     setLastSyncedAt(new Date().toISOString());
   };
@@ -197,13 +223,21 @@ export function AdminPage() {
 
     async function syncAdmin() {
       if (isVolunteer) {
-        const tms = await adminService.listCollection<TeamRecord>('teams');
-        if (!active) return;
-        setTeams(tms);
-        setLastSyncedAt(new Date().toISOString());
+        const functions = await getFirebaseFunctions();
+        if (functions) {
+          const { httpsCallable } = await import('firebase/functions');
+          const fn = httpsCallable<{ query?: string }, { roster: CheckInRosterItem[] }>(
+            functions,
+            'lookupCheckInRoster',
+          );
+          const res = await fn({});
+          if (!active) return;
+          setCheckInRoster(res.data.roster);
+        }
+        if (active) setLastSyncedAt(new Date().toISOString());
         return;
       }
-      const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, logs] = await Promise.all([
+      const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, pubs, logs] = await Promise.all([
         adminService.listCollection<AnnouncementItem>('announcements'),
         adminService.listCollection<ScheduleItem>('schedule'),
         adminService.listCollection<ProblemStatement>('problem_statements'),
@@ -213,7 +247,8 @@ export function AdminPage() {
         adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
         adminService.listCollection<SupportTicket>('support_tickets'),
         adminService.listCollection<OrganizerTask>('organizer_tasks'),
-        adminService.listAuditLogs(25),
+        adminService.listCollection<ScheduledPublication>('scheduled_publications'),
+        adminService.listAuditLogs(40),
       ]);
       if (!active) return;
       setAnnouncements(ann);
@@ -225,6 +260,7 @@ export function AdminPage() {
       setCorrections(corrs);
       setSupportTickets(tix);
       setTasks(tsks);
+      setScheduledPublications(pubs);
       setAuditLogs(logs);
       setLastSyncedAt(new Date().toISOString());
     }
@@ -670,7 +706,12 @@ export function AdminPage() {
         )}
 
         {effectiveTab === 'checkin' && (
-          <CheckInTab teams={teams} notify={notify} onRefresh={loadAdminCollections} />
+          <CheckInTab
+            teams={teams}
+            roster={checkInRoster}
+            notify={notify}
+            onRefresh={loadAdminCollections}
+          />
         )}
 
         {effectiveTab === 'support' && actor && (
@@ -985,6 +1026,17 @@ export function AdminPage() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                const startMs = Date.parse(newSchStart);
+                const endMs = Date.parse(newSchEnd);
+                if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs >= endMs) {
+                  notify('Invalid schedule times: End time must be strictly after Start time.');
+                  return;
+                }
+                const overlapping = schedule.filter((s) => {
+                  const sStart = Date.parse(s.startTimeIso);
+                  const sEnd = Date.parse(s.endTimeIso);
+                  return Number.isFinite(sStart) && Number.isFinite(sEnd) && startMs < sEnd && endMs > sStart;
+                });
                 await adminService.createItem(
                   'schedule',
                   {
@@ -1001,7 +1053,11 @@ export function AdminPage() {
                 );
                 setNewSchTitle('');
                 await loadAdminCollections();
-                notify('Schedule draft saved.');
+                notify(
+                  overlapping.length > 0
+                    ? `Schedule draft saved (Note: overlaps ${overlapping.length} existing session(s)).`
+                    : 'Schedule draft saved.',
+                );
               }}
               className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-5 sm:grid-cols-2"
             >
@@ -1337,72 +1393,213 @@ export function AdminPage() {
           />
         )}
 
-        {effectiveTab === 'publishing' && !isVolunteer && (
-          <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
-                  Editorial &amp; Content Pipeline
-                </span>
-                <h2 className="mt-1 font-semibold text-white">
-                  Publishing Calendar &amp; Draft Queue
-                </h2>
-              </div>
-              <Badge tone="cyan">
-                {announcements.filter((a) => a.published).length +
-                  schedule.filter((s) => s.published).length +
-                  challenges.filter((c) => c.published).length +
-                  results.filter((r) => r.published).length}{' '}
-                Published Items
-              </Badge>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                {
-                  title: 'Announcements',
-                  tab: 'announcements' as const,
-                  published: announcements.filter((a) => a.published).length,
-                  drafts: announcements.filter((a) => !a.published).length,
-                },
-                {
-                  title: 'Schedule Sessions',
-                  tab: 'schedule' as const,
-                  published: schedule.filter((s) => s.published).length,
-                  drafts: schedule.filter((s) => !s.published).length,
-                },
-                {
-                  title: 'Problem Statements',
-                  tab: 'challenges' as const,
-                  published: challenges.filter((c) => c.published).length,
-                  drafts: challenges.filter((c) => !c.published).length,
-                },
-                {
-                  title: 'Published Results',
-                  tab: 'results' as const,
-                  published: results.filter((r) => r.published).length,
-                  drafts: results.filter((r) => !r.published).length,
-                },
-              ].map((col) => (
-                <div
-                  key={col.title}
-                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-4"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-white">{col.title}</p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {col.published} published • {col.drafts} draft(s)
-                    </p>
-                  </div>
+        {effectiveTab === 'publishing' && !isVolunteer && actor && (
+          <div className="space-y-6">
+            <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                    Editorial &amp; Content Pipeline
+                  </span>
+                  <h2 className="mt-1 font-semibold text-white">
+                    Publishing Calendar &amp; Draft Queue
+                  </h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone="cyan">
+                    {announcements.filter((a) => a.published).length +
+                      schedule.filter((s) => s.published).length +
+                      challenges.filter((c) => c.published).length +
+                      results.filter((r) => r.published).length}{' '}
+                    Published Items
+                  </Badge>
                   <button
                     type="button"
-                    onClick={() => setActiveTab(col.tab)}
-                    className="rounded border border-[#00C8F5]/40 px-3 py-1.5 font-mono text-xs text-[#00C8F5] hover:bg-[#062453]"
+                    onClick={async () => {
+                      const functions = await getFirebaseFunctions();
+                      if (!functions) return;
+                      const { httpsCallable } = await import('firebase/functions');
+                      const fn = httpsCallable<
+                        undefined,
+                        { publishedCount: number; failedCount: number; skippedFutureCount: number }
+                      >(functions, 'processScheduledPublications');
+                      const res = await fn();
+                      await loadAdminCollections();
+                      await refresh();
+                      notify(
+                        `Processed due publications: ${res.data.publishedCount} published, ${res.data.skippedFutureCount} future, ${res.data.failedCount} failed.`,
+                      );
+                    }}
+                    className="rounded bg-[#0878F9] px-3 py-1.5 text-xs font-semibold text-white"
                   >
-                    Manage
+                    Run Due Publications
                   </button>
                 </div>
-              ))}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  {
+                    title: 'Announcements',
+                    tab: 'announcements' as const,
+                    published: announcements.filter((a) => a.published).length,
+                    drafts: announcements.filter((a) => !a.published).length,
+                  },
+                  {
+                    title: 'Schedule Sessions',
+                    tab: 'schedule' as const,
+                    published: schedule.filter((s) => s.published).length,
+                    drafts: schedule.filter((s) => !s.published).length,
+                  },
+                  {
+                    title: 'Problem Statements',
+                    tab: 'challenges' as const,
+                    published: challenges.filter((c) => c.published).length,
+                    drafts: challenges.filter((c) => !c.published).length,
+                  },
+                  {
+                    title: 'Published Results',
+                    tab: 'results' as const,
+                    published: results.filter((r) => r.published).length,
+                    drafts: results.filter((r) => !r.published).length,
+                  },
+                ].map((col) => (
+                  <div
+                    key={col.title}
+                    className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-white">{col.title}</p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {col.published} published • {col.drafts} draft(s)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab(col.tab)}
+                      className="rounded border border-[#00C8F5]/40 px-3 py-1.5 font-mono text-xs text-[#00C8F5] hover:bg-[#062453]"
+                    >
+                      Manage
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {/* Persistent Scheduled Publications */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const now = new Date().toISOString();
+                const draftsByCollection: Record<
+                  ScheduledPublication['targetCollection'],
+                  Array<{ id: string; title: string }>
+                > = {
+                  announcements: announcements.map((a) => ({ id: a.id, title: a.title })),
+                  schedule: schedule.map((s) => ({ id: s.id, title: s.title })),
+                  problem_statements: challenges.map((c) => ({ id: c.id, title: c.title })),
+                  results: results.map((r) => ({ id: r.id, title: `${r.teamName} (${r.roundLabel})` })),
+                };
+                const picked = draftsByCollection[schedTargetCollection].find(
+                  (d) => d.id === schedTargetId,
+                );
+                await adminService.createItem(
+                  'scheduled_publications',
+                  {
+                    targetCollection: schedTargetCollection,
+                    targetId: schedTargetId,
+                    title: picked?.title ?? schedTargetId,
+                    publishAt: schedPublishAt,
+                    status: 'scheduled',
+                    createdByEmail: actor.email,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                  actor,
+                  `Scheduled ${schedTargetCollection}/${schedTargetId} for ${schedPublishAt}`,
+                );
+                setSchedTargetId('');
+                setSchedPublishAt('');
+                await loadAdminCollections();
+                notify('Publication scheduled.');
+              }}
+              className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-5 text-xs sm:grid-cols-3"
+            >
+              <select
+                aria-label="Target collection"
+                value={schedTargetCollection}
+                onChange={(e) =>
+                  setSchedTargetCollection(
+                    e.target.value as ScheduledPublication['targetCollection'],
+                  )
+                }
+                className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              >
+                <option value="announcements">Announcements</option>
+                <option value="schedule">Schedule</option>
+                <option value="problem_statements">Problem Statements</option>
+                <option value="results">Results</option>
+              </select>
+              <input
+                required
+                value={schedTargetId}
+                onChange={(e) => setSchedTargetId(e.target.value)}
+                placeholder="Draft Document ID"
+                className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              />
+              <input
+                required
+                value={schedPublishAt}
+                onChange={(e) => setSchedPublishAt(e.target.value)}
+                placeholder="Publish ISO (2027-01-23T09:00:00Z)"
+                className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              />
+              <button
+                type="submit"
+                className="rounded bg-[#0878F9] px-4 py-2 font-semibold text-white sm:col-span-3"
+              >
+                Schedule Publication
+              </button>
+            </form>
+
+            {scheduledPublications.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-5 text-xs">
+                <h3 className="font-semibold text-white">
+                  Scheduled Queue ({scheduledPublications.length})
+                </h3>
+                {scheduledPublications.map((pub) => (
+                  <div
+                    key={pub.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3"
+                  >
+                    <div>
+                      <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                        {pub.targetCollection} • {pub.status} • {pub.publishAt}
+                      </span>
+                      <p className="mt-0.5 font-semibold text-white">{pub.title}</p>
+                    </div>
+                    {pub.status === 'scheduled' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminService.updateItem(
+                            'scheduled_publications',
+                            pub.id,
+                            { status: 'cancelled', updatedAt: new Date().toISOString() },
+                            actor,
+                            `Cancelled scheduled publication ${pub.id}`,
+                          );
+                          await loadAdminCollections();
+                        }}
+                        className="rounded border border-red-500/40 px-2.5 py-1 text-red-300"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -1425,9 +1622,23 @@ export function AdminPage() {
                     helpDeskInfo: cmsHelpDesk,
                     isConfirmed: cmsVenueConfirmed,
                   },
+                  registration: {
+                    ...snapshot.registration,
+                    status: cmsRegStatus,
+                    externalUrl: cmsRegUrl.trim() || undefined,
+                    buttonVisible: cmsRegBtn,
+                  },
+                  certificates: {
+                    ...snapshot.certificates,
+                    status: cmsCertStatus,
+                  },
+                  contact: {
+                    ...snapshot.contact,
+                    officialEmail: cmsContactEmail,
+                  },
                 },
                 actor,
-                'Updated public website event overview and venue content',
+                'Updated public website event, venue, registration, certificates, and contact content',
               );
               await refresh();
               notify('Public website content saved.');
@@ -1489,15 +1700,72 @@ export function AdminPage() {
                     className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
                   />
                 </label>
+                <label className="block text-slate-300">
+                  Registration Status
+                  <select
+                    value={cmsRegStatus}
+                    onChange={(e) =>
+                      setCmsRegStatus(e.target.value as typeof cmsRegStatus)
+                    }
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  >
+                    <option value="upcoming">Upcoming</option>
+                    <option value="open">Open</option>
+                    <option value="paused">Paused</option>
+                    <option value="closed">Closed</option>
+                  </select>
+                </label>
+                <label className="block text-slate-300">
+                  External Registration URL
+                  <input
+                    value={cmsRegUrl}
+                    onChange={(e) => setCmsRegUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Certificate Availability
+                  <select
+                    value={cmsCertStatus}
+                    onChange={(e) =>
+                      setCmsCertStatus(e.target.value as typeof cmsCertStatus)
+                    }
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  >
+                    <option value="not_available">Not Available</option>
+                    <option value="processing">Processing</option>
+                    <option value="available">Available</option>
+                  </select>
+                </label>
+                <label className="block text-slate-300">
+                  Official Contact Email
+                  <input
+                    type="email"
+                    value={cmsContactEmail}
+                    onChange={(e) => setCmsContactEmail(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
               </div>
-              <label className="flex items-center gap-2 text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={cmsVenueConfirmed}
-                  onChange={(e) => setCmsVenueConfirmed(e.target.checked)}
-                />
-                <span>Mark Campus Venue as Officially Confirmed</span>
-              </label>
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="flex items-center gap-2 text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={cmsVenueConfirmed}
+                    onChange={(e) => setCmsVenueConfirmed(e.target.checked)}
+                  />
+                  <span>Mark Campus Venue Confirmed</span>
+                </label>
+                <label className="flex items-center gap-2 text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={cmsRegBtn}
+                    onChange={(e) => setCmsRegBtn(e.target.checked)}
+                  />
+                  <span>Show External Registration Button</span>
+                </label>
+              </div>
             </div>
             <button
               type="submit"
@@ -1573,20 +1841,41 @@ export function AdminPage() {
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
-              <h2 className="flex items-center gap-2 font-semibold text-white">
-                <History className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
-                <span>Recent Audit Logs</span>
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 font-semibold text-white">
+                  <History className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                  <span>Recent Audit Logs</span>
+                </h2>
+                <input
+                  type="search"
+                  value={auditFilter}
+                  onChange={(e) => setAuditFilter(e.target.value)}
+                  placeholder="Filter by actor, action, entity..."
+                  aria-label="Filter audit logs"
+                  className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+                />
+              </div>
               {auditLogs.length === 0 ? (
                 <p className="mt-3 text-xs text-slate-400">No audit entries recorded yet.</p>
               ) : (
                 <ul className="mt-3 space-y-2 text-xs">
-                  {auditLogs.map((log) => (
-                    <li key={log.id} className="border-b border-slate-800 pb-2 text-slate-300">
-                      <span className="font-mono text-[#00C8F5]">{log.action}</span> —{' '}
-                      {log.summary} ({log.actorEmail})
-                    </li>
-                  ))}
+                  {auditLogs
+                    .filter((log) => {
+                      const q = auditFilter.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        log.action.toLowerCase().includes(q) ||
+                        log.actorEmail.toLowerCase().includes(q) ||
+                        log.summary.toLowerCase().includes(q) ||
+                        log.targetCollection.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((log) => (
+                      <li key={log.id} className="border-b border-slate-800 pb-2 text-slate-300">
+                        <span className="font-mono text-[#00C8F5]">{log.action}</span> —{' '}
+                        {log.summary} ({log.actorEmail})
+                      </li>
+                    ))}
                 </ul>
               )}
             </div>

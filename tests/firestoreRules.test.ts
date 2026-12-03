@@ -441,10 +441,10 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
       .authenticatedContext('vol1', { email: 'volunteer@klh.edu.in' })
       .firestore();
 
-    // Volunteer can read own organizer profile, teams, and participant passes
+    // Volunteer can read own organizer profile ONLY; direct reads of teams, passes, and admin collections are DENIED
     await assertSucceeds(getDoc(doc(volDb, 'organizers/vol1')));
-    await assertSucceeds(getDoc(doc(volDb, 'teams/TEAM-A')));
-    await assertSucceeds(getDoc(doc(volDb, 'participant_passes/uA1')));
+    await assertFails(getDoc(doc(volDb, 'teams/TEAM-A')));
+    await assertFails(getDoc(doc(volDb, 'participant_passes/uA1')));
 
     // Volunteer cannot read support tickets, registrations, or audit logs, and cannot write
     await assertFails(getDoc(doc(volDb, 'support_tickets/tktPrivate')));
@@ -515,5 +515,57 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
         createdAt: '2026-12-03T10:20:00Z',
       }),
     );
+  });
+
+  it('13. Enforces announcement_acknowledgements ownership and scheduled_publications organizer isolation', async () => {
+    const memberADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
+    const leaderBDb = testEnv.authenticatedContext('uB1', { email: 'b1@example.test' }).firestore();
+    const orgDb = testEnv.authenticatedContext('org1', { email: 'org1@klh.edu.in' }).firestore();
+    const volDb = testEnv
+      .authenticatedContext('vol1', { email: 'volunteer@klh.edu.in' })
+      .firestore();
+
+    // Active participant can acknowledge for own uid/teamId
+    await assertSucceeds(
+      setDoc(doc(memberADb, 'announcement_acknowledgements/annPart_uA1'), {
+        announcementId: 'annPart',
+        uid: 'uA1',
+        email: 'a1@example.test',
+        teamId: 'TEAM-A',
+        revisionUpdatedAt: '2026-12-03T10:00:00Z',
+        acknowledgedAt: '2026-12-03T10:05:00Z',
+      }),
+    );
+
+    // Cannot acknowledge on behalf of another user or team, and cannot delete
+    await assertFails(
+      setDoc(doc(leaderBDb, 'announcement_acknowledgements/annPart_uA1_spoof'), {
+        announcementId: 'annPart',
+        uid: 'uA1',
+        email: 'b1@example.test',
+        teamId: 'TEAM-A',
+        revisionUpdatedAt: '2026-12-03T10:00:00Z',
+        acknowledgedAt: '2026-12-03T10:06:00Z',
+      }),
+    );
+    await assertFails(getDoc(doc(leaderBDb, 'announcement_acknowledgements/annPart_uA1')));
+    await assertSucceeds(getDoc(doc(orgDb, 'announcement_acknowledgements/annPart_uA1')));
+    await assertFails(deleteDoc(doc(memberADb, 'announcement_acknowledgements/annPart_uA1')));
+
+    // Scheduled publications: organizer-only
+    await assertSucceeds(
+      setDoc(doc(orgDb, 'scheduled_publications/sched1'), {
+        targetCollection: 'announcements',
+        targetId: 'draft1',
+        title: 'Scheduled Draft Notice',
+        publishAt: '2027-01-23T09:00:00Z',
+        status: 'scheduled',
+        createdByEmail: 'org1@klh.edu.in',
+        createdAt: '2026-12-03T10:00:00Z',
+        updatedAt: '2026-12-03T10:00:00Z',
+      }),
+    );
+    await assertFails(getDoc(doc(memberADb, 'scheduled_publications/sched1')));
+    await assertFails(getDoc(doc(volDb, 'scheduled_publications/sched1')));
   });
 });

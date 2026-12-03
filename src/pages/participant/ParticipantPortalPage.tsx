@@ -26,7 +26,12 @@ import { ROUTES } from '@/config/routes';
 import { useLiveEventState } from '@/hooks/useLiveEventState';
 import { participantService, type ParticipantSessionState } from '@/services/participantService';
 import { preferencesService } from '@/services/preferencesService';
-import type { AnnouncementItem, SupportTicket, SupportTicketCategory } from '@/types/portal';
+import type {
+  AnnouncementAcknowledgement,
+  AnnouncementItem,
+  SupportTicket,
+  SupportTicketCategory,
+} from '@/types/portal';
 import {
   canExportScheduleItem,
   downloadFullScheduleIcs,
@@ -69,6 +74,7 @@ export function ParticipantPortalPage() {
   const [passQrUrl, setPassQrUrl] = useState('');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [privateAnnouncements, setPrivateAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [acknowledgements, setAcknowledgements] = useState<AnnouncementAcknowledgement[]>([]);
 
   const [projectTitle, setProjectTitle] = useState('');
   const [repoNote, setRepoNote] = useState('');
@@ -115,10 +121,12 @@ export function ParticipantPortalPage() {
     void Promise.all([
       participantService.listMyTickets(session.user.uid),
       participantService.listTargetedAnnouncements(session.team.teamId),
-    ]).then(([list, targeted]) => {
+      participantService.listMyAcknowledgements(session.user.uid),
+    ]).then(([list, targeted, acks]) => {
       if (active) {
         setTickets(list);
         setPrivateAnnouncements(targeted);
+        setAcknowledgements(acks);
       }
     });
     return () => {
@@ -952,17 +960,55 @@ export function ParticipantPortalPage() {
             {targetedAnnouncements.length === 0 ? (
               <p className="text-sm text-[#93B4D8]">No active announcements for your team.</p>
             ) : (
-              targetedAnnouncements.map((a) => (
-                <div key={a.id} className="rounded-lg border border-[#DCEEFF]/12 bg-[#020817] p-4">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
-                    {a.priority} • Audience: {a.audience ?? 'all'}
-                    {a.targetTrack ? ` (${a.targetTrack})` : ''}
-                    {a.targetTeamId ? ` (${a.targetTeamId})` : ''}
-                  </span>
-                  <h3 className="mt-1 font-semibold text-[#F7FAFF]">{a.title}</h3>
-                  <p className="mt-1 text-xs text-[#93B4D8]">{a.body}</p>
-                </div>
-              ))
+              targetedAnnouncements.map((a) => {
+                const ackRecord = acknowledgements.find(
+                  (ack) => ack.announcementId === a.id && ack.revisionUpdatedAt === a.updatedAt,
+                );
+                const needsAck =
+                  a.priority === 'pinned' ||
+                  a.priority === 'emergency' ||
+                  a.audience === 'team' ||
+                  a.audience === 'participants';
+                return (
+                  <div key={a.id} className="rounded-lg border border-[#DCEEFF]/12 bg-[#020817] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                        {a.priority} • Audience: {a.audience ?? 'all'}
+                        {a.targetTrack ? ` (${a.targetTrack})` : ''}
+                        {a.targetTeamId ? ` (${a.targetTeamId})` : ''}
+                      </span>
+                      {needsAck &&
+                        (ackRecord ? (
+                          <Badge tone="emerald">
+                            Acknowledged ({new Date(ackRecord.acknowledgedAt).toLocaleTimeString()})
+                          </Badge>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await participantService.acknowledgeAnnouncement({
+                                announcementId: a.id,
+                                revisionUpdatedAt: a.updatedAt,
+                                uid: member.uid,
+                                email: member.email,
+                                teamId: team.teamId,
+                              });
+                              setAcknowledgements(
+                                await participantService.listMyAcknowledgements(member.uid),
+                              );
+                              setFeedback(`Acknowledged "${a.title}".`);
+                            }}
+                            className="rounded border border-[#00C8F5]/45 bg-[#062453]/60 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#00C8F5] hover:bg-[#0878F9] hover:text-[#F7FAFF]"
+                          >
+                            Acknowledge Instruction
+                          </button>
+                        ))}
+                    </div>
+                    <h3 className="mt-1.5 font-semibold text-[#F7FAFF]">{a.title}</h3>
+                    <p className="mt-1 text-xs text-[#93B4D8]">{a.body}</p>
+                  </div>
+                );
+              })
             )}
           </div>
         )}

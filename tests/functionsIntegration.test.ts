@@ -328,4 +328,119 @@ describe.skipIf(!runIntegration)('Cloud Functions Emulator Integration Suite', (
     );
     expect(revokedScan.error?.status).toBe('FAILED_PRECONDITION');
   }, 20000);
+
+  it('lookupCheckInRoster: returns minimal non-PII check-in projections for volunteer and rejects participant', async () => {
+    const auth = getAuth(adminApp);
+    const db = getFirestore(adminApp);
+    const volUid = `fn-int-vol-${Date.now()}`;
+    const volEmail = `vol.${Date.now()}@example.test`;
+
+    await auth.createUser({
+      uid: volUid,
+      email: volEmail,
+      password: 'Password123!',
+      emailVerified: true,
+    });
+    await db.doc(`organizers/${volUid}`).set({
+      uid: volUid,
+      email: volEmail,
+      displayName: 'Test Volunteer',
+      role: 'volunteer',
+      active: true,
+      updatedAt: new Date().toISOString(),
+    });
+
+    try {
+      const volToken = await signInEmulatorUser(volEmail, 'Password123!');
+      const asPart = await callFunction('lookupCheckInRoster', {}, participantToken);
+      expect(asPart.error?.status).toBe('PERMISSION_DENIED');
+
+      const asVol = await callFunction<{ roster: Array<Record<string, unknown>> }>(
+        'lookupCheckInRoster',
+        { query: tempTeamId },
+        volToken,
+      );
+      expect(asVol.ok).toBe(true);
+      expect(asVol.result?.roster.length).toBeGreaterThanOrEqual(1);
+      const item = asVol.result?.roster[0] ?? {};
+      expect(item.teamId).toBe(tempTeamId);
+      expect('leaderEmail' in item).toBe(false);
+      expect('opaqueToken' in item).toBe(false);
+      expect('memberUids' in item).toBe(false);
+    } finally {
+      await auth.deleteUser(volUid).catch(() => undefined);
+      await db.doc(`organizers/${volUid}`).delete().catch(() => undefined);
+    }
+  }, 20000);
+
+  it('processScheduledPublications: publishes due items idempotently, skips future items, and rejects non-organizers', async () => {
+    const db = getFirestore(adminApp);
+    const suffix = Date.now();
+    const annDueId = `fn-ann-due-${suffix}`;
+    const schedDueId = `fn-sched-due-${suffix}`;
+    const schedFutureId = `fn-sched-future-${suffix}`;
+    const pastIso = '2025-01-01T00:00:00Z';
+    const futureIso = '2099-01-01T00:00:00Z';
+    const now = new Date().toISOString();
+
+    await db.doc(`announcements/${annDueId}`).set({
+      title: 'Scheduled Integration Notice',
+      body: 'Published automatically by processor',
+      priority: 'normal',
+      published: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.doc(`scheduled_publications/${schedDueId}`).set({
+      targetCollection: 'announcements',
+      targetId: annDueId,
+      title: 'Scheduled Integration Notice',
+      publishAt: pastIso,
+      status: 'scheduled',
+      createdByEmail: 'org@example.test',
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.doc(`scheduled_publications/${schedFutureId}`).set({
+      targetCollection: 'announcements',
+      targetId: annDueId,
+      title: 'Future Scheduled Notice',
+      publishAt: futureIso,
+      status: 'scheduled',
+      createdByEmail: 'org@example.test',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    try {
+      const asPart = await callFunction('processScheduledPublications', {}, participantToken);
+      expect(asPart.error?.status).toBe('PERMISSION_DENIED');
+
+      const firstRun = await callFunction<{
+        publishedCount: number;
+        skippedFutureCount: number;
+      }>('processScheduledPublications', {}, orgToken);
+      expect(firstRun.ok).toBe(true);
+      expect(firstRun.result?.publishedCount).toBeGreaterThanOrEqual(1);
+      expect(firstRun.result?.skippedFutureCount).toBeGreaterThanOrEqual(1);
+
+      const annSnap = await db.doc(`announcements/${annDueId}`).get();
+      expect(annSnap.data()?.published).toBe(true);
+      const pubSnap = await db.doc(`scheduled_publications/${schedDueId}`).get();
+      expect(pubSnap.data()?.status).toBe('published');
+
+      // Re-run should be idempotent (due item already published)
+      const secondRun = await callFunction<{ publishedCount: number }>(
+        'processScheduledPublications',
+        {},
+        orgToken,
+      );
+      expect(secondRun.ok).toBe(true);
+      expect(secondRun.result?.publishedCount).toBe(0);
+    } finally {
+      await db.doc(`announcements/${annDueId}`).delete().catch(() => undefined);
+      await db.doc(`scheduled_publications/${schedDueId}`).delete().catch(() => undefined);
+      await db.doc(`scheduled_publications/${schedFutureId}`).delete().catch(() => undefined);
+    }
+  }, 20000);
 });

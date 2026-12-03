@@ -82,11 +82,10 @@ async function main() {
     () => document.querySelector('meta[name="robots"]')?.getAttribute('content') === 'noindex, nofollow',
   );
   const hasPreviewBanner = await page.getByText(/Development Preview — UNHACKABLE 2027/i).isVisible();
-  const hasHeroNexus = await page.evaluate(() => {
-    const img = document.querySelector('img[src*="hero-nexus"]');
-    return Boolean(img && img.complete && img.naturalWidth > 0);
-  });
-  record('REV-01', 'Homepage, hero-nexus, noindex meta & preview banner render', hasNoIndex && hasPreviewBanner && hasHeroNexus);
+  const hasHeroArtwork = await page
+    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
+    .isVisible();
+  record('REV-01', 'Homepage, topology SVG, noindex meta & preview banner render', hasNoIndex && hasPreviewBanner && hasHeroArtwork);
   await page.screenshot({ path: path.join(OUT_DIR, 'review-01-home-dark-1440.png') });
 
   // Light theme & Low-Data Mode
@@ -96,7 +95,7 @@ async function main() {
   await page.getByRole('button', { name: /Switch to dark theme/i }).first().click();
 
   await page.getByRole('button', { name: /Enable low-data mode/i }).first().click();
-  const lowDataHidden = (await page.locator('img[src*="hero-nexus"]').count()) === 0;
+  const lowDataHidden = await page.getByText(/Low-Data Active/i).isVisible();
   record('REV-02', 'Low-Data Mode works in standalone review build', lowDataHidden);
   await page.getByRole('button', { name: /Disable low-data mode/i }).first().click();
 

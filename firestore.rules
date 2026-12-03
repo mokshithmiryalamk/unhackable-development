@@ -55,7 +55,7 @@ rules_version = '2';
 //    - createdAt: timestamp | ISO-8601 string
 //    - read: active organizers only; update/delete: ALWAYS denied
 //
-// 7. Stage 2.4 Participant, Team & Operations Collections:
+// 7. Stage 2.4 & 2.7 Participant, Team & Operations Collections:
 //    - registrations/{id} & import_batches/{id}: organizer/admin only
 //    - teams/{teamId}: read by active team members or active organizers;
 //      create/delete by organizer/admin; update by organizer/admin or
@@ -65,8 +65,9 @@ rules_version = '2';
 //    - profile_corrections/{id}: read by active organizers or active teammates;
 //      create by team leader with status == 'pending' and requestedByUid == auth.uid;
 //      update/delete by organizer/admin
-//    - participant_passes/{passId} & check_ins/{id}: read by active organizers,
-//      active volunteers (read-only), or matching participantUid; write by organizer/admin only
+//    - participant_passes/{passId} & check_ins/{id}: read by active organizers
+//      or matching participantUid; write by organizer/admin only (volunteers use
+//      trusted Cloud Functions for minimal non-PII check-in projections)
 //    - support_tickets/{ticketId}: read by active organizers, ticket creator, or
 //      active teammates when isTeamShared == true; create by authenticated user
 //      with status == 'open'; update by active organizers or creator (only
@@ -75,6 +76,14 @@ rules_version = '2';
 //      active non-volunteer organizers (['super_admin', 'organizer', 'editor'])
 //    - organizer_tasks/{taskId}: read/write ONLY by active non-volunteer
 //      organizers (['super_admin', 'organizer', 'editor'])
+//    - announcement_acknowledgements/{ackId}: read by active organizers or
+//      matching uid; create/update by authenticated active team member for
+//      own uid and teamId; delete denied
+//      Fields: announcementId, uid, email, teamId, revisionUpdatedAt, acknowledgedAt, [id]
+//    - scheduled_publications/{pubId}: read/write ONLY by active non-volunteer
+//      organizers (['super_admin', 'organizer', 'editor'])
+//      Fields: targetCollection, targetId, title, publishAt, status,
+//        createdByEmail, createdAt, updatedAt, [id, executedAt, errorMessage]
 //
 // ===============================================================
 
@@ -593,6 +602,45 @@ service cloud.firestore {
         isValidOptionalTimestampOrIso('updatedAt');
     }
 
+    function isValidAnnouncementAcknowledgement(data) {
+      return hasRequiredFields([
+          'announcementId', 'uid', 'email', 'teamId', 'revisionUpdatedAt', 'acknowledgedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'announcementId', 'uid', 'email', 'teamId', 'revisionUpdatedAt', 'acknowledgedAt'
+        ]) &&
+        isValidOptionalId() &&
+        validStringLength('announcementId', 1, 128) &&
+        validStringLength('uid', 1, 128) &&
+        isValidEmail(data.email) &&
+        validStringLength('teamId', 1, 128) &&
+        isValidTimestampOrIso(data.revisionUpdatedAt) &&
+        isValidTimestampOrIso(data.acknowledgedAt);
+    }
+
+    function isValidScheduledPublication(data) {
+      return hasRequiredFields([
+          'targetCollection', 'targetId', 'title', 'publishAt',
+          'status', 'createdByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'targetCollection', 'targetId', 'title', 'publishAt',
+          'status', 'createdByEmail', 'createdAt', 'updatedAt',
+          'executedAt', 'errorMessage'
+        ]) &&
+        isValidOptionalId() &&
+        data.targetCollection in ['announcements', 'schedule', 'problem_statements', 'results'] &&
+        validStringLength('targetId', 1, 128) &&
+        validStringLength('title', 1, 200) &&
+        isValidTimestampOrIso(data.publishAt) &&
+        data.status in ['planned', 'draft', 'scheduled', 'published', 'failed', 'cancelled'] &&
+        isValidEmail(data.createdByEmail) &&
+        isValidTimestampOrIso(data.createdAt) &&
+        isValidTimestampOrIso(data.updatedAt) &&
+        isValidOptionalTimestampOrIso('executedAt') &&
+        isValidOptionalString('errorMessage', 0, 1000);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -742,10 +790,10 @@ service cloud.firestore {
       allow delete: if isOrganizerOrAdmin();
     }
 
-    // Teams: active team members, active organizers, or active volunteers (read-only) can read;
+    // Teams: active team members or active organizers can read;
     // organizer/admin can create/delete/update; team leader can update bounded profile fields
     match /teams/{teamId} {
-      allow read: if isActiveMember(teamId) || isActiveOrganizer() || isVolunteer();
+      allow read: if isActiveMember(teamId) || isActiveOrganizer();
       allow create: if isOrganizerOrAdmin() && isValidTeam(request.resource.data);
       allow update: if (isOrganizerOrAdmin() && isValidTeam(request.resource.data)) ||
         (
@@ -780,10 +828,10 @@ service cloud.firestore {
       allow delete: if isOrganizerOrAdmin();
     }
 
-    // Participant passes & check-ins: owner participant, active organizer, or active volunteer (read-only) read; organizer/admin write only
+    // Participant passes & check-ins: owner participant or active organizer read; organizer/admin write only
+    // Volunteers use trusted Cloud Functions (lookupCheckInRoster, verifyAndCheckInPass) for minimal non-PII projections
     match /participant_passes/{passId} {
       allow read: if isActiveOrganizer() ||
-        isVolunteer() ||
         (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
       allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
       allow delete: if isOrganizerOrAdmin();
@@ -791,7 +839,6 @@ service cloud.firestore {
 
     match /check_ins/{id} {
       allow read: if isActiveOrganizer() ||
-        isVolunteer() ||
         (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
       allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
       allow delete: if isOrganizerOrAdmin();
@@ -859,6 +906,34 @@ service cloud.firestore {
     match /lost_and_found/{id} {
       allow read: if (resource != null && resource.data.published == true) || isActiveOrganizer();
       allow create, update: if isActiveOrganizer() && isValidLostAndFound(request.resource.data);
+      allow delete: if isActiveOrganizer();
+    }
+
+    // Announcement acknowledgements: active organizers or matching uid can read;
+    // authenticated active team members can create/update their own acknowledgement for their teamId; delete denied
+    match /announcement_acknowledgements/{ackId} {
+      allow read: if isActiveOrganizer() ||
+        (isAuthenticated() && resource != null && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidAnnouncementAcknowledgement(request.resource.data) &&
+        isActiveMember(request.resource.data.teamId);
+      allow update: if isAuthenticated() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidAnnouncementAcknowledgement(request.resource.data) &&
+        isActiveMember(request.resource.data.teamId) &&
+        areImmutableFieldsUnchanged(['uid', 'announcementId', 'teamId']);
+      allow delete: if false;
+    }
+
+    // Scheduled publications: read/write ONLY for active non-volunteer organizers
+    match /scheduled_publications/{pubId} {
+      allow read: if isActiveOrganizer();
+      allow create: if isActiveOrganizer() && isValidScheduledPublication(request.resource.data);
+      allow update: if isActiveOrganizer() &&
+        isValidScheduledPublication(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt', 'createdByEmail']);
       allow delete: if isActiveOrganizer();
     }
   }

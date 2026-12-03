@@ -1,0 +1,142 @@
+import { Link } from 'react-router-dom';
+import { Calendar, MapPin, Mail } from 'lucide-react';
+import { ROUTES } from '@/config/routes';
+import { usePortalContent } from '@/hooks/usePortalContent';
+
+export function Footer() {
+  const { snapshot } = usePortalContent();
+  const { event, venue, contact, sectionVisibility } = snapshot;
+
+  return (
+    <footer className="border-t border-[#DCEEFF]/12 bg-[#020C20] text-[#92B2D6]">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          {/* Brand Column */}
+          <div className="md:col-span-5">
+            <div className="flex items-baseline gap-2">
+              <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-[#F7FAFF]">
+                UNHACKABLE
+              </span>
+              <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-widest text-[#00C8F5]">
+                2027
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-[#DCEEFF]/80">
+              {event.institution} — {event.category}
+            </p>
+            <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#92B2D6]">
+              {event.primaryTagline} {event.secondaryTagline}
+            </p>
+          </div>
+
+          {/* Navigation Links */}
+          <div className="md:col-span-3">
+            <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#DCEEFF] uppercase">
+              Portal
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              <li>
+                <Link to={ROUTES.HOME} className="hover:text-[#00C8F5]">
+                  Overview
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.SCHEDULE} className="hover:text-[#00C8F5]">
+                  Schedule
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.CHALLENGES} className="hover:text-[#00C8F5]">
+                  Tracks &amp; Challenges
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.GUIDELINES} className="hover:text-[#00C8F5]">
+                  Guidelines &amp; FAQs
+                </Link>
+              </li>
+              <li>
+                <Link to={ROUTES.UPDATES} className="hover:text-[#00C8F5]">
+                  Announcements
+                </Link>
+              </li>
+              {sectionVisibility.results && (
+                <li>
+                  <Link to={ROUTES.RESULTS} className="hover:text-[#00C8F5]">
+                    Results
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          {/* Event & Contact Column */}
+          <div className="md:col-span-4">
+            <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#DCEEFF] uppercase">
+              Event Information
+            </h2>
+            <ul className="mt-3 space-y-2.5 text-sm">
+              <li className="flex items-start gap-2">
+                <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                <span>
+                  {event.proposedDatesLabel}
+                  {!event.isConfirmedByOrganizers && ' (Preliminary)'}
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                <span>
+                  {venue.campusName}, {venue.institution}
+                </span>
+              </li>
+              {contact.isConfirmed && contact.officialEmail ? (
+                <li className="flex items-start gap-2">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                  <a
+                    href={`mailto:${contact.officialEmail}`}
+                    className="hover:text-[#00C8F5]"
+                  >
+                    {contact.officialEmail}
+                  </a>
+                </li>
+              ) : (
+                <li className="text-xs text-[#92B2D6]/85">
+                  {contact.coordinatorNote}
+                </li>
+              )}
+            </ul>
+
+            {contact.socialLinks && contact.socialLinks.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-3">
+                {contact.socialLinks.map((social) => (
+                  <a
+                    key={social.url}
+                    href={social.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium text-[#DCEEFF] hover:text-[#00C8F5]"
+                  >
+                    {social.label}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-[#DCEEFF]/10 pt-6 text-xs text-[#92B2D6]/80 sm:flex-row sm:items-center">
+          <p>
+            © 2027 {event.name} — {event.institution}. All rights reserved.
+          </p>
+          <p className="font-[family-name:var(--font-mono)] text-[11px]">
+            {snapshot.source === 'local'
+              ? 'Content Mode: Preliminary Local Data'
+              : snapshot.source === 'cache'
+                ? 'Content Mode: Cached Snapshot'
+                : 'Content Mode: Live Synchronized'}
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

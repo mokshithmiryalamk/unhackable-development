@@ -1,0 +1,150 @@
+import type { PortalSnapshot } from '@/types/portal';
+
+/**
+ * Preliminary working data for Stage 1-2 frontend development.
+ *
+ * IMPORTANT:
+ * - Event details reflect preliminary planning and must be confirmed against
+ *   official organizer-approved materials before public launch.
+ * - Exact start/end times are omitted until confirmed.
+ * - Unconfirmed schedules, contacts, judges, sponsors, problem statements,
+ *   and participant statistics are intentionally omitted rather than fabricated.
+ */
+export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
+  event: {
+    name: 'UNHACKABLE 2027',
+    institution: 'KLH University',
+    category: 'National Level Cybersecurity Hackathon',
+    primaryTagline: 'Think Different. Build Better.',
+    secondaryTagline: 'Innovate. Compete. Conquer.',
+    aboutHeadline: 'Engineering Resilience in a Connected World',
+    aboutSummary:
+      'UNHACKABLE 2027 brings student builders, security researchers, and systems thinkers together at KLH University for an intensive 24-hour engineering sprint focused on defensive security, resilient networking, and trustworthy artificial intelligence.',
+    durationHours: 24,
+    proposedDatesLabel: 'January 23–24, 2027',
+    venueName: 'Aziz Nagar Campus',
+    status: 'upcoming',
+    currentRoundLabel: 'Preliminary Planning',
+    isConfirmedByOrganizers: false,
+  },
+  sectionVisibility: {
+    hero: true,
+    about: true,
+    countdown: true,
+    status: true,
+    highlights: true,
+    announcements: true,
+    schedule: true,
+    tracks: true,
+    problemStatements: true,
+    rules: true,
+    evaluationCriteria: true,
+    prizes: true,
+    judgesAndMentors: false,
+    organizersAndSponsors: false,
+    resources: true,
+    venue: true,
+    results: false,
+    gallery: false,
+    faqs: true,
+    contact: true,
+  },
+  highlights: [
+    '24-hour continuous engineering sprint',
+    'Three specialized technology tracks',
+    'Preliminary ₹30,000 prize pool across top teams',
+    'Hosted at KLH University, Aziz Nagar Campus',
+  ],
+  announcements: [
+    {
+      id: 'prelim-001',
+      title: 'Preliminary Event Portal Live',
+      body: 'UNHACKABLE 2027 information portal is active with preliminary planning details. Official schedules, rules, and problem statements will be published upon organizer confirmation.',
+      priority: 'pinned',
+      published: true,
+      createdAt: '2026-12-03T09:00:00+05:30',
+      updatedAt: '2026-12-03T09:00:00+05:30',
+    },
+  ],
+  schedule: [],
+  tracks: [
+    {
+      id: 'track-cybersecurity',
+      slug: 'cybersecurity',
+      name: 'Cybersecurity',
+      focusLabel: 'Track 01 // Defense & Resilience',
+      summary:
+        'Defensive and offensive security engineering, vulnerability analysis, threat modeling, and hardened application architecture.',
+      published: true,
+    },
+    {
+      id: 'track-networking',
+      slug: 'networking',
+      name: 'Networking',
+      focusLabel: 'Track 02 // Infrastructure & Protocols',
+      summary:
+        'Network defense, traffic inspection, zero-trust routing, protocol security, and resilient distributed infrastructure.',
+      published: true,
+    },
+    {
+      id: 'track-ai',
+      slug: 'artificial-intelligence',
+      name: 'Artificial Intelligence',
+      focusLabel: 'Track 03 // Intelligent Security',
+      summary:
+        'AI-assisted anomaly detection, adversarial robustness, automated triage, and secure-by-design intelligent systems.',
+      published: true,
+    },
+  ],
+  problemStatements: [],
+  rules: [],
+  evaluationCriteria: [],
+  prizes: [
+    {
+      id: 'prize-first',
+      rank: 1,
+      tier: 'First Prize',
+      title: '1st Place',
+      amountInr: 15000,
+      description: 'Preliminary top-ranked team award.',
+      published: true,
+    },
+    {
+      id: 'prize-second',
+      rank: 2,
+      tier: 'Second Prize',
+      title: '2nd Place',
+      amountInr: 10000,
+      description: 'Preliminary runner-up team award.',
+      published: true,
+    },
+    {
+      id: 'prize-third',
+      rank: 3,
+      tier: 'Third Prize',
+      title: '3rd Place',
+      amountInr: 5000,
+      description: 'Preliminary third-place team award.',
+      published: true,
+    },
+  ],
+  people: [],
+  sponsors: [],
+  resources: [],
+  venue: {
+    campusName: 'Aziz Nagar Campus',
+    institution: 'KLH University',
+    notes: 'Proposed venue pending official organizer confirmation and room allocation.',
+    isConfirmed: false,
+  },
+  results: [],
+  gallery: [],
+  faqs: [],
+  contact: {
+    coordinatorNote:
+      'Official organizer contact channels and faculty coordinator details will be published upon confirmation.',
+    isConfirmed: false,
+  },
+  lastUpdatedAt: '2026-12-03T09:00:00+05:30',
+  source: 'local',
+};

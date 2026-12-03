@@ -1,12 +1,28 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Check, Download, Eye, LifeBuoy, QrCode, Upload, Users, X } from 'lucide-react';
+import {
+  Check,
+  CheckSquare,
+  Download,
+  Eye,
+  LifeBuoy,
+  Lock,
+  Plus,
+  QrCode,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
 import { DataTable, type DataTableColumn } from '@/components/ui/DataTable';
 import { adminService } from '@/services/adminService';
 import { getFirebaseFunctions } from '@/services/firebaseClient';
 import type {
+  OrganizerTask,
+  OrganizerTaskStatus,
   ProfileCorrectionRequest,
   RegistrationRecord,
   RegistrationStatusType,
+  SupportInternalNote,
   SupportTicket,
   TeamRecord,
 } from '@/types/portal';
@@ -678,6 +694,19 @@ export function SupportQueueTab({
 }) {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [notesByTicket, setNotesByTicket] = useState<Record<string, SupportInternalNote[]>>({});
+  const [openNotesId, setOpenNotesId] = useState<string | null>(null);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+
+  const toggleInternalNotes = async (ticketId: string) => {
+    if (openNotesId === ticketId) {
+      setOpenNotesId(null);
+      return;
+    }
+    setOpenNotesId(ticketId);
+    const notes = await adminService.listTicketInternalNotes(ticketId);
+    setNotesByTicket((prev) => ({ ...prev, [ticketId]: notes }));
+  };
 
   const visibleTickets =
     statusFilter === 'all' ? tickets : tickets.filter((t) => t.status === statusFilter);
@@ -796,10 +825,261 @@ export function SupportQueueTab({
               >
                 Resolve
               </button>
+              <button
+                type="button"
+                onClick={() => void toggleInternalNotes(t.id)}
+                className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-950/30 px-3 py-1.5 text-amber-200 hover:border-amber-400"
+              >
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                <span>{openNotesId === t.id ? 'Hide Internal Notes' : 'Internal Notes'}</span>
+              </button>
             </div>
+
+            {openNotesId === t.id && (
+              <div className="mt-3 space-y-2.5 rounded-lg border border-amber-500/25 bg-amber-950/15 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-semibold text-amber-300 uppercase">
+                    Internal Organizer Notes (Hidden from Participants)
+                  </span>
+                </div>
+                {(notesByTicket[t.id] ?? []).length === 0 ? (
+                  <p className="text-[11px] text-slate-400">No internal notes recorded yet.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {(notesByTicket[t.id] ?? []).map((n) => (
+                      <div key={n.id} className="rounded border border-slate-800 bg-slate-950 px-2.5 py-1.5">
+                        <span className="font-mono text-[10px] text-amber-300">{n.authorEmail}: </span>
+                        <span className="text-slate-200">{n.body}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    value={noteDrafts[t.id] ?? ''}
+                    onChange={(e) =>
+                      setNoteDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
+                    }
+                    placeholder="Add private organizer note..."
+                    className="flex-1 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const body = (noteDrafts[t.id] ?? '').trim();
+                      if (!body) return;
+                      await adminService.addTicketInternalNote(t.id, body, actor);
+                      setNoteDrafts((prev) => ({ ...prev, [t.id]: '' }));
+                      const refreshed = await adminService.listTicketInternalNotes(t.id);
+                      setNotesByTicket((prev) => ({ ...prev, [t.id]: refreshed }));
+                      notify(`Internal note saved on ${t.ticketCode}`);
+                    }}
+                    className="rounded bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-500"
+                  >
+                    Save Note
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ))
       )}
+    </div>
+  );
+}
+
+export function OrganizerTasksTab({
+  tasks,
+  actor,
+  onRefresh,
+  notify,
+}: {
+  tasks: OrganizerTask[];
+  actor: Actor;
+  onRefresh: () => Promise<void>;
+  notify: (msg: string) => void;
+}) {
+  const [title, setTitle] = useState('');
+  const [area, setArea] = useState<OrganizerTask['area']>('general');
+  const [priority, setPriority] = useState<OrganizerTask['priority']>('normal');
+  const [assignedToEmail, setAssignedToEmail] = useState(actor.email);
+  const [notes, setNotes] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | OrganizerTaskStatus>('all');
+
+  const visibleTasks =
+    statusFilter === 'all' ? tasks : tasks.filter((t) => t.status === statusFilter);
+
+  const handleCreate = async (e: FormEvent) => {
+    e.preventDefault();
+    const now = new Date().toISOString();
+    await adminService.createItem(
+      'organizer_tasks',
+      {
+        title: title.trim(),
+        area,
+        priority,
+        status: 'todo',
+        assignedToEmail: assignedToEmail.trim(),
+        notes: notes.trim(),
+        createdByEmail: actor.email,
+        createdAt: now,
+        updatedAt: now,
+      },
+      actor,
+      `Created organizer task: ${title.trim()}`,
+    );
+    setTitle('');
+    setNotes('');
+    await onRefresh();
+    notify('Organizer task assigned.');
+  };
+
+  return (
+    <div className="space-y-6">
+      <form
+        onSubmit={(e) => void handleCreate(e)}
+        className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/50 p-5"
+      >
+        <h2 className="flex items-center gap-2 font-semibold text-white">
+          <CheckSquare className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+          <span>Assign Organizer Task</span>
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            required
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Task title (e.g., Verify registration desk)"
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white sm:col-span-2"
+          />
+          <select
+            aria-label="Task area"
+            value={area}
+            onChange={(e) => setArea(e.target.value as OrganizerTask['area'])}
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          >
+            <option value="general">General</option>
+            <option value="check_in">Check-In</option>
+            <option value="content">Content</option>
+            <option value="support">Support</option>
+            <option value="venue">Venue</option>
+            <option value="judging">Judging</option>
+          </select>
+          <select
+            aria-label="Task priority"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as OrganizerTask['priority'])}
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          >
+            <option value="low">Low Priority</option>
+            <option value="normal">Normal Priority</option>
+            <option value="high">High Priority</option>
+          </select>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input
+            type="email"
+            value={assignedToEmail}
+            onChange={(e) => setAssignedToEmail(e.target.value)}
+            placeholder="Assignee email (e.g., organizer@klh.edu.in)"
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          />
+          <input
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional operational notes..."
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          />
+        </div>
+        <button
+          type="submit"
+          className="inline-flex items-center gap-1.5 rounded bg-[#0878F9] px-4 py-2 text-xs font-semibold text-white"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Add Task</span>
+        </button>
+      </form>
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-white">
+            Task Board ({visibleTasks.length})
+          </h3>
+          <select
+            aria-label="Filter organizer tasks"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | OrganizerTaskStatus)}
+            className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="all">All Statuses</option>
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+
+        {visibleTasks.length === 0 ? (
+          <p className="text-xs text-slate-400">No organizer tasks in this view.</p>
+        ) : (
+          visibleTasks.map((task) => (
+            <div
+              key={task.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs"
+            >
+              <div>
+                <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                  {task.area} • {task.priority} • {task.status.replace('_', ' ')}
+                </span>
+                <p className="mt-1 text-sm font-semibold text-white">{task.title}</p>
+                <p className="mt-0.5 text-slate-400">
+                  Assigned: {task.assignedToEmail || 'Unassigned'}
+                  {task.notes ? ` — ${task.notes}` : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {task.status !== 'done' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const nextStatus: OrganizerTaskStatus =
+                        task.status === 'todo' ? 'in_progress' : 'done';
+                      await adminService.updateItem(
+                        'organizer_tasks',
+                        task.id,
+                        { status: nextStatus, updatedAt: new Date().toISOString() },
+                        actor,
+                        `Updated task ${task.title} to ${nextStatus}`,
+                      );
+                      await onRefresh();
+                      notify(`Task moved to ${nextStatus.replace('_', ' ')}`);
+                    }}
+                    className="rounded border border-emerald-500/40 px-2.5 py-1 text-emerald-300 hover:bg-emerald-950/30"
+                  >
+                    {task.status === 'todo' ? 'Start' : 'Mark Done'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Delete task ${task.title}`}
+                  onClick={async () => {
+                    await adminService.deleteItem(
+                      'organizer_tasks',
+                      task.id,
+                      actor,
+                      `Deleted task ${task.title}`,
+                    );
+                    await onRefresh();
+                    notify('Task removed.');
+                  }}
+                  className="rounded border border-red-500/40 p-1.5 text-red-300 hover:bg-red-950/30"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

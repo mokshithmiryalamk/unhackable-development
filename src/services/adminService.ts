@@ -4,6 +4,7 @@ import type {
   AuditLogEntry,
   OrganizerRecord,
   PortalSnapshot,
+  SupportInternalNote,
 } from '@/types/portal';
 
 export interface AdminSessionState {
@@ -48,7 +49,7 @@ export const adminService = {
             const organizer: OrganizerRecord = { uid: orgSnap.id, ...data };
             const isAuthorized =
               organizer.active === true &&
-              ['super_admin', 'organizer', 'editor'].includes(organizer.role);
+              ['super_admin', 'organizer', 'editor', 'volunteer'].includes(organizer.role);
             callback({ user, organizer, isAuthorized });
             return;
           }
@@ -108,6 +109,8 @@ export const adminService = {
         | 'contact'
         | 'tracks'
         | 'prizes'
+        | 'highlights'
+        | 'faqs'
       >
     >,
     actor: { uid: string; email: string },
@@ -240,5 +243,41 @@ export const adminService = {
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as AuditLogEntry);
+  },
+
+  async listTicketInternalNotes(ticketId: string): Promise<SupportInternalNote[]> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) return [];
+    const { collection, getDocs, orderBy, query } = await import('firebase/firestore');
+    const q = query(
+      collection(runtime.db, 'support_tickets', ticketId, 'internal_notes'),
+      orderBy('createdAt', 'asc'),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as SupportInternalNote);
+  },
+
+  async addTicketInternalNote(
+    ticketId: string,
+    body: string,
+    actor: { uid: string; email: string },
+  ): Promise<void> {
+    const runtime = await getFirebaseRuntime();
+    if (!runtime) throw new Error('Firebase backend is not configured.');
+    const { addDoc, collection } = await import('firebase/firestore');
+    await addDoc(collection(runtime.db, 'support_tickets', ticketId, 'internal_notes'), {
+      authorUid: actor.uid,
+      authorEmail: actor.email,
+      body,
+      createdAt: new Date().toISOString(),
+    });
+    await this.recordAudit({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      action: 'add_internal_note',
+      targetCollection: 'support_tickets',
+      targetId: ticketId,
+      summary: `Added internal organizer note on ticket ${ticketId}`,
+    });
   },
 };

@@ -1,27 +1,53 @@
 import { useState } from 'react';
-import { Bookmark, Calendar, CalendarPlus, Clock, MapPin } from 'lucide-react';
+import { Bookmark, Calendar, CalendarPlus, Clock, Download, MapPin } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EventCountdown } from '@/components/sections/EventCountdown';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { usePortalContent } from '@/hooks/usePortalContent';
+import { Badge } from '@/components/ui/Badge';
+import { useLiveEventState } from '@/hooks/useLiveEventState';
 import { preferencesService } from '@/services/preferencesService';
+import type { ScheduleCategory } from '@/types/portal';
 import { formatIstTime } from '@/utils/format';
-import { canExportScheduleItem, downloadScheduleIcs } from '@/utils/ics';
+import {
+  canExportScheduleItem,
+  downloadFullScheduleIcs,
+  downloadScheduleIcs,
+} from '@/utils/ics';
+
+const CATEGORIES: { id: 'all' | ScheduleCategory; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'ceremony', label: 'Ceremonies' },
+  { id: 'workshop', label: 'Workshops' },
+  { id: 'deadline', label: 'Deadlines' },
+  { id: 'evaluation', label: 'Evaluations' },
+  { id: 'food', label: 'Meals' },
+];
 
 export function SchedulePage() {
-  const { snapshot } = usePortalContent();
+  const { snapshot, currentActivity, nextActivity } = useLiveEventState();
   const { schedule, event } = snapshot;
+
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     preferencesService.getBookmarkedScheduleIds(),
   );
   const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ScheduleCategory>('all');
+  const [dayFilter, setDayFilter] = useState<string>('all');
 
-  const visibleSchedule = showSavedOnly
-    ? schedule.filter((item) => savedIds.includes(item.id))
-    : schedule;
+  const days = Array.from(new Set(schedule.map((item) => item.dayLabel)));
 
-  const days = Array.from(new Set(visibleSchedule.map((item) => item.dayLabel)));
+  const visibleSchedule = schedule.filter((item) => {
+    if (showSavedOnly && !savedIds.includes(item.id)) return false;
+    if (dayFilter !== 'all' && item.dayLabel !== dayFilter) return false;
+    if (categoryFilter !== 'all' && (item.category ?? 'general') !== categoryFilter) {
+      return false;
+    }
+    return true;
+  });
+
+  const visibleDays = Array.from(new Set(visibleSchedule.map((item) => item.dayLabel)));
+  const hasExportableItems = visibleSchedule.some(canExportScheduleItem);
 
   const handleToggleBookmark = (id: string) => {
     setSavedIds(preferencesService.toggleScheduleBookmark(id));
@@ -30,39 +56,85 @@ export function SchedulePage() {
   return (
     <PublicLayout>
       <PageHeader
-        eyebrow="24-Hour Timeline // Asia/Kolkata (IST)"
-        title="Event Schedule"
-        description={`Official timeline for ${event.name} (${event.proposedDatesLabel}) at ${event.venueName}. Bookmark key sessions locally or export confirmed activities to your calendar.`}
+        eyebrow="Event Timeline • IST (UTC+05:30)"
+        title="Schedule"
+        description={`Official timeline for ${event.name} (${event.proposedDatesLabel}) at ${event.venueName}. Filter by day or category, bookmark sessions locally, or export to your calendar.`}
       />
 
-      <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <EventCountdown compact />
 
         {schedule.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2" role="group" aria-label="Schedule filter">
-              <button
-                type="button"
-                onClick={() => setShowSavedOnly(false)}
-                className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
-                  !showSavedOnly
-                    ? 'bg-[#0878F9] text-[#F7FAFF]'
-                    : 'border border-[#DCEEFF]/15 bg-[#03122E] text-[#93B4D8]'
-                }`}
-              >
-                All Sessions ({schedule.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowSavedOnly(true)}
-                className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
-                  showSavedOnly
-                    ? 'bg-[#0878F9] text-[#F7FAFF]'
-                    : 'border border-[#DCEEFF]/15 bg-[#03122E] text-[#93B4D8]'
-                }`}
-              >
-                Saved ({savedIds.filter((id) => schedule.some((s) => s.id === id)).length})
-              </button>
+          <div className="space-y-3 rounded-xl border border-[#DCEEFF]/12 bg-[#03122E]/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Schedule view filter">
+                <button
+                  type="button"
+                  onClick={() => setShowSavedOnly(false)}
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
+                    !showSavedOnly
+                      ? 'bg-[#0878F9] text-[#F7FAFF]'
+                      : 'border border-[#DCEEFF]/15 bg-[#020817] text-[#93B4D8]'
+                  }`}
+                >
+                  All Sessions ({schedule.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSavedOnly(true)}
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
+                    showSavedOnly
+                      ? 'bg-[#0878F9] text-[#F7FAFF]'
+                      : 'border border-[#DCEEFF]/15 bg-[#020817] text-[#93B4D8]'
+                  }`}
+                >
+                  Saved ({savedIds.filter((id) => schedule.some((s) => s.id === id)).length})
+                </button>
+              </div>
+
+              {hasExportableItems && (
+                <button
+                  type="button"
+                  onClick={() => downloadFullScheduleIcs(visibleSchedule)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#00C8F5]/40 bg-[#0878F9]/15 px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:bg-[#0878F9]/30"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Export Full Schedule (.ICS)</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#DCEEFF]/10 pt-3">
+              {days.length > 1 && (
+                <select
+                  aria-label="Filter by day"
+                  value={dayFilter}
+                  onChange={(e) => setDayFilter(e.target.value)}
+                  className="rounded border border-[#DCEEFF]/15 bg-[#020817] px-2.5 py-1 text-xs text-[#F7FAFF]"
+                >
+                  <option value="all">All Days</option>
+                  {days.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id)}
+                  className={`rounded px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] uppercase ${
+                    categoryFilter === cat.id
+                      ? 'bg-[#00C8F5]/20 text-[#00C8F5]'
+                      : 'text-[#93B4D8] hover:text-[#F7FAFF]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -84,7 +156,7 @@ export function SchedulePage() {
           />
         ) : (
           <div className="space-y-12">
-            {days.map((day) => {
+            {visibleDays.map((day) => {
               const items = visibleSchedule.filter((item) => item.dayLabel === day);
               return (
                 <section key={day} aria-label={day}>
@@ -96,77 +168,49 @@ export function SchedulePage() {
                     {items.map((item) => {
                       const isSaved = savedIds.includes(item.id);
                       const exportable = canExportScheduleItem(item);
+                      const isNow = currentActivity?.id === item.id;
+                      const isNext = nextActivity?.id === item.id;
 
                       return (
                         <li
                           key={item.id}
                           className={`relative rounded-xl border p-5 ${
-                            item.isCurrentRound
-                              ? 'border-[#00C8F5]/55 bg-[#062453]/60'
-                              : 'border-[#DCEEFF]/12 bg-[#03122E]'
+                            isNow
+                              ? 'border-[#00C8F5]/55 bg-[#03122E]'
+                              : 'border-[#DCEEFF]/12 bg-[#03122E]/85'
                           }`}
                         >
                           <span
                             aria-hidden="true"
-                            className={`absolute -left-[31px] top-6 h-3 w-3 rounded-full border-2 border-[#020817] ${
-                              item.status === 'ongoing'
-                                ? 'bg-[#10B981]'
-                                : item.status === 'completed'
-                                  ? 'bg-[#93B4D8]'
-                                  : 'bg-[#00C8F5]'
+                            className={`absolute top-6 -left-[31px] h-2.5 w-2.5 rounded-full border-2 border-[#020817] ${
+                              isNow ? 'bg-[#00C8F5]' : 'bg-[#0878F9]'
                             }`}
                           />
 
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              {formatIstTime(item.startTimeIso)} –{' '}
-                              {formatIstTime(item.endTimeIso)} IST
-                            </span>
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {isNow && <Badge tone="cyan">Now</Badge>}
+                                {isNext && <Badge tone="electric">Next Up</Badge>}
+                                {item.category && <Badge tone="neutral">{item.category}</Badge>}
+                                {item.isUpdated && <Badge tone="amber">Time Updated</Badge>}
+                                <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#F7FAFF]">
+                                  {item.title}
+                                </h3>
+                              </div>
+                              {item.description && (
+                                <p className="mt-1 text-sm text-[#93B4D8]">{item.description}</p>
+                              )}
+                            </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                              {item.isUpdated && (
-                                <span className="rounded bg-[#F59E0B]/15 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-amber-200 uppercase">
-                                  Updated
-                                </span>
-                              )}
-                              <span className="rounded border border-[#DCEEFF]/15 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#DCEEFF] uppercase">
-                                {item.status}
-                              </span>
-                            </div>
-                          </div>
-
-                          <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-semibold text-[#F7FAFF]">
-                            {item.title}
-                          </h3>
-
-                          {item.description && (
-                            <p className="mt-1.5 text-sm text-[#93B4D8]">
-                              {item.description}
-                            </p>
-                          )}
-
-                          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCEEFF]/10 pt-3">
-                            {item.location ? (
-                              <p className="inline-flex items-center gap-1.5 text-xs text-[#DCEEFF]/80">
-                                <MapPin
-                                  className="h-3.5 w-3.5 text-[#00C8F5]"
-                                  aria-hidden="true"
-                                />
-                                {item.location}
-                              </p>
-                            ) : (
-                              <span />
-                            )}
-
-                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => handleToggleBookmark(item.id)}
                                 aria-pressed={isSaved}
-                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] transition-colors ${
+                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${
                                   isSaved
-                                    ? 'border-[#00C8F5] bg-[#00C8F5]/15 text-[#00C8F5]'
+                                    ? 'border-[#00C8F5]/50 bg-[#0878F9]/20 text-[#00C8F5]'
                                     : 'border-[#DCEEFF]/15 text-[#93B4D8] hover:text-[#F7FAFF]'
                                 }`}
                               >
@@ -183,12 +227,25 @@ export function SchedulePage() {
                                     ? 'Download .ics calendar file'
                                     : 'Calendar export activates once schedule timing is confirmed'
                                 }
-                                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/15 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] text-[#DCEEFF] transition-colors hover:border-[#00C8F5] disabled:cursor-not-allowed disabled:opacity-45"
+                                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/15 px-2.5 py-1 text-xs text-[#DCEEFF] hover:border-[#00C8F5]/50 disabled:cursor-not-allowed disabled:opacity-45"
                               >
                                 <CalendarPlus className="h-3 w-3" aria-hidden="true" />
                                 <span>Add .ICS</span>
                               </button>
                             </div>
+                          </div>
+
+                          <div className="mt-3 flex flex-wrap gap-4 font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                              {formatIstTime(item.startTimeIso)} – {formatIstTime(item.endTimeIso)}
+                            </span>
+                            {item.location && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                                {item.location}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );

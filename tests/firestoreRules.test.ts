@@ -412,4 +412,108 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
     await assertSucceeds(getDoc(doc(memberADb, 'announcements/annTeamA')));
     await assertFails(getDoc(doc(leaderBDb, 'announcements/annTeamA')));
   });
+
+  it('11. Enforces least-privilege volunteer role (read-only check-in/passes/teams, denied writes and admin docs)', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'organizers/vol1'), {
+        uid: 'vol1',
+        email: 'volunteer@klh.edu.in',
+        displayName: 'Check-In Volunteer',
+        role: 'volunteer',
+        active: true,
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'participant_passes/uA1'), {
+        id: 'uA1',
+        opaqueToken: 'PASS-TOKEN-A1',
+        teamId: 'TEAM-A',
+        teamName: 'Team A',
+        participantUid: 'uA1',
+        participantName: 'Participant A1',
+        status: 'active',
+        checkedIn: false,
+        issuedAt: '2026-12-03T10:00:00Z',
+      });
+    });
+
+    const volDb = testEnv
+      .authenticatedContext('vol1', { email: 'volunteer@klh.edu.in' })
+      .firestore();
+
+    // Volunteer can read own organizer profile, teams, and participant passes
+    await assertSucceeds(getDoc(doc(volDb, 'organizers/vol1')));
+    await assertSucceeds(getDoc(doc(volDb, 'teams/TEAM-A')));
+    await assertSucceeds(getDoc(doc(volDb, 'participant_passes/uA1')));
+
+    // Volunteer cannot read support tickets, registrations, or audit logs, and cannot write
+    await assertFails(getDoc(doc(volDb, 'support_tickets/tktPrivate')));
+    await assertFails(getDoc(doc(volDb, 'audit_logs/log1')));
+    await assertFails(
+      updateDoc(doc(volDb, 'teams/TEAM-A'), {
+        checkedIn: true,
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(volDb, 'announcements/pub1'), {
+        title: 'Tampered',
+        updatedAt: '2026-12-03T11:00:00Z',
+      }),
+    );
+  });
+
+  it('12. Restricts organizer_tasks and support_tickets internal_notes to active non-volunteer organizers', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'organizer_tasks/task1'), {
+        title: 'Verify Stage A/V',
+        area: 'venue',
+        priority: 'high',
+        status: 'todo',
+        assignedToEmail: 'org1@klh.edu.in',
+        createdByEmail: 'super@klh.edu.in',
+        createdAt: '2026-12-03T10:00:00Z',
+        updatedAt: '2026-12-03T10:00:00Z',
+      });
+      await setDoc(doc(db, 'support_tickets/tktShared/internal_notes/note1'), {
+        authorUid: 'org1',
+        authorEmail: 'org1@klh.edu.in',
+        body: 'Internal organizer coordination note',
+        createdAt: '2026-12-03T10:05:00Z',
+      });
+    });
+
+    const orgDb = testEnv.authenticatedContext('org1', { email: 'org1@klh.edu.in' }).firestore();
+    const volDb = testEnv
+      .authenticatedContext('vol1', { email: 'volunteer@klh.edu.in' })
+      .firestore();
+    const memberADb = testEnv.authenticatedContext('uA1', { email: 'a1@example.test' }).firestore();
+
+    // Organizers can read & create tasks and internal notes
+    await assertSucceeds(getDoc(doc(orgDb, 'organizer_tasks/task1')));
+    await assertSucceeds(getDoc(doc(orgDb, 'support_tickets/tktShared/internal_notes/note1')));
+    await assertSucceeds(
+      setDoc(doc(orgDb, 'support_tickets/tktShared/internal_notes/note2'), {
+        authorUid: 'org1',
+        authorEmail: 'org1@klh.edu.in',
+        body: 'Follow-up internal note',
+        createdAt: '2026-12-03T10:15:00Z',
+      }),
+    );
+
+    // Participants (even on their own shared ticket) and volunteers are strictly denied
+    await assertFails(getDoc(doc(memberADb, 'organizer_tasks/task1')));
+    await assertFails(getDoc(doc(volDb, 'organizer_tasks/task1')));
+    await assertFails(getDoc(doc(memberADb, 'support_tickets/tktShared/internal_notes/note1')));
+    await assertFails(getDoc(doc(volDb, 'support_tickets/tktShared/internal_notes/note1')));
+    await assertFails(
+      setDoc(doc(memberADb, 'support_tickets/tktShared/internal_notes/noteHack'), {
+        authorUid: 'uA1',
+        authorEmail: 'a1@example.test',
+        body: 'Attempted participant note',
+        createdAt: '2026-12-03T10:20:00Z',
+      }),
+    );
+  });
 });

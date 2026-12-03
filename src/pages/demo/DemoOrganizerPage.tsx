@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
+  Calendar,
+  CheckSquare,
   Clock,
   Eye,
   History,
@@ -32,7 +34,9 @@ type DemoAdminTab =
   | 'overview'
   | 'registrations'
   | 'teams'
+  | 'tasks'
   | 'lifecycle'
+  | 'publishing'
   | 'announcements'
   | 'support'
   | 'checkin'
@@ -75,11 +79,15 @@ export function DemoOrganizerPage() {
       items: [
         { id: 'registrations', label: 'Imports & Approvals', icon: Upload, badge: 1 },
         { id: 'teams', label: 'Teams & Corrections', icon: Users, badge: 1 },
+        { id: 'tasks', label: 'Task Assignments', icon: CheckSquare, badge: 2 },
       ],
     },
     {
       group: 'Live Event',
-      items: [{ id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock }],
+      items: [
+        { id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock },
+        { id: 'publishing', label: 'Publishing Calendar', icon: Calendar },
+      ],
     },
     {
       group: 'Communications',
@@ -372,6 +380,39 @@ export function DemoOrganizerPage() {
             <p className="mt-2 text-slate-400">
               QR and manual check-in verification via Cloud Functions is disabled in static review
               mode.
+            </p>
+          </div>
+        )}
+
+        {activeTab === 'tasks' && (
+          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-xs">
+            <h2 className="text-base font-bold text-white">Organizer Task Assignments (Sample)</h2>
+            {[
+              { title: 'Verify Check-In Desk Scanners', area: 'check_in', status: 'in_progress' },
+              { title: 'Confirm Judging Rubric Weights', area: 'judging', status: 'todo' },
+            ].map((t) => (
+              <div
+                key={t.title}
+                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 p-3.5"
+              >
+                <div>
+                  <span className="font-mono text-[10px] text-[#00C8F5] uppercase">{t.area}</span>
+                  <p className="mt-1 font-semibold text-white">{t.title}</p>
+                </div>
+                <span className="rounded border border-slate-700 px-2 py-0.5 font-mono text-[10px] text-slate-300 uppercase">
+                  {t.status.replace('_', ' ')}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'publishing' && (
+          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/50 p-6 text-xs">
+            <h2 className="text-base font-bold text-white">Publishing Calendar (Sample)</h2>
+            <p className="text-slate-400">
+              Review draft vs published status across announcements, schedule sessions, challenges,
+              and results before going live.
             </p>
           </div>
         )}

@@ -8,7 +8,7 @@ rules_version = '2';
 //    - uid: string (required, immutable, must equal {uid}, <= 128 chars)
 //    - email: string (required, valid email, <= 254 chars)
 //    - displayName: string (required, 1..100 chars)
-//    - role: string (required, in ['super_admin', 'organizer', 'editor'])
+//    - role: string (required, in ['super_admin', 'organizer', 'editor', 'volunteer'])
 //    - active: bool (required)
 //    - updatedAt: timestamp | ISO-8601 string (required)
 //
@@ -65,12 +65,16 @@ rules_version = '2';
 //    - profile_corrections/{id}: read by active organizers or active teammates;
 //      create by team leader with status == 'pending' and requestedByUid == auth.uid;
 //      update/delete by organizer/admin
-//    - participant_passes/{passId} & check_ins/{id}: read by active organizers or
-//      matching participantUid; write by organizer/admin only
+//    - participant_passes/{passId} & check_ins/{id}: read by active organizers,
+//      active volunteers (read-only), or matching participantUid; write by organizer/admin only
 //    - support_tickets/{ticketId}: read by active organizers, ticket creator, or
 //      active teammates when isTeamShared == true; create by authenticated user
 //      with status == 'open'; update by active organizers or creator (only
 //      messages, updatedAt); delete by super_admin only
+//    - support_tickets/{ticketId}/internal_notes/{noteId}: read/write ONLY by
+//      active non-volunteer organizers (['super_admin', 'organizer', 'editor'])
+//    - organizer_tasks/{taskId}: read/write ONLY by active non-volunteer
+//      organizers (['super_admin', 'organizer', 'editor'])
 //
 // ===============================================================
 
@@ -226,6 +230,13 @@ service cloud.firestore {
       );
     }
 
+    function isVolunteer() {
+      return isAuthenticated() &&
+        organizerExists(request.auth.uid) &&
+        organizerData(request.auth.uid).active == true &&
+        organizerData(request.auth.uid).role == 'volunteer';
+    }
+
     // ===============================================================
     // Participant & Team RBAC Helpers (Stage 2.4)
     // ===============================================================
@@ -258,7 +269,7 @@ service cloud.firestore {
         data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
         isValidEmail(data.email) &&
         validStringLength('displayName', 1, 100) &&
-        data.role in ['super_admin', 'organizer', 'editor'] &&
+        data.role in ['super_admin', 'organizer', 'editor', 'volunteer'] &&
         data.active is bool &&
         isValidTimestampOrIso(data.updatedAt);
     }
@@ -547,6 +558,41 @@ service cloud.firestore {
         isValidOptionalTimestampOrIso('updatedAt');
     }
 
+    function isValidOrganizerTask(data) {
+      return hasRequiredFields([
+          'title', 'area', 'priority', 'status',
+          'assignedToEmail', 'createdByEmail', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'title', 'description', 'notes', 'area', 'priority', 'status',
+          'assignedToEmail', 'createdByEmail', 'dueAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOptionalId() &&
+        validStringLength('title', 1, 200) &&
+        isValidOptionalString('description', 0, 2000) &&
+        isValidOptionalString('notes', 0, 2000) &&
+        validStringLength('area', 1, 80) &&
+        validStringLength('priority', 1, 40) &&
+        validStringLength('status', 1, 40) &&
+        data.assignedToEmail is string &&
+        (data.assignedToEmail == '' || isValidEmail(data.assignedToEmail)) &&
+        isValidEmail(data.createdByEmail) &&
+        isValidOptionalTimestampOrIso('dueAt') &&
+        isValidTimestampOrIso(data.createdAt) &&
+        isValidTimestampOrIso(data.updatedAt);
+    }
+
+    function isValidSupportInternalNote(data) {
+      return hasRequiredFields(['authorUid', 'authorEmail', 'body', 'createdAt']) &&
+        hasOnlyAllowedFields(['id', 'authorUid', 'authorEmail', 'body', 'createdAt', 'updatedAt']) &&
+        isValidOptionalId() &&
+        validStringLength('authorUid', 1, 128) &&
+        isValidEmail(data.authorEmail) &&
+        validStringLength('body', 1, 4000) &&
+        isValidTimestampOrIso(data.createdAt) &&
+        isValidOptionalTimestampOrIso('updatedAt');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -696,10 +742,10 @@ service cloud.firestore {
       allow delete: if isOrganizerOrAdmin();
     }
 
-    // Teams: active team members or active organizers can read;
+    // Teams: active team members, active organizers, or active volunteers (read-only) can read;
     // organizer/admin can create/delete/update; team leader can update bounded profile fields
     match /teams/{teamId} {
-      allow read: if isActiveMember(teamId) || isActiveOrganizer();
+      allow read: if isActiveMember(teamId) || isActiveOrganizer() || isVolunteer();
       allow create: if isOrganizerOrAdmin() && isValidTeam(request.resource.data);
       allow update: if (isOrganizerOrAdmin() && isValidTeam(request.resource.data)) ||
         (
@@ -734,9 +780,10 @@ service cloud.firestore {
       allow delete: if isOrganizerOrAdmin();
     }
 
-    // Participant passes & check-ins: owner participant or active organizer read; organizer/admin write only
+    // Participant passes & check-ins: owner participant, active organizer, or active volunteer (read-only) read; organizer/admin write only
     match /participant_passes/{passId} {
       allow read: if isActiveOrganizer() ||
+        isVolunteer() ||
         (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
       allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
       allow delete: if isOrganizerOrAdmin();
@@ -744,6 +791,7 @@ service cloud.firestore {
 
     match /check_ins/{id} {
       allow read: if isActiveOrganizer() ||
+        isVolunteer() ||
         (request.auth != null && resource != null && resource.data.participantUid == request.auth.uid);
       allow create, update: if isOrganizerOrAdmin() && isValidParticipantPassOrCheckIn(request.resource.data);
       allow delete: if isOrganizerOrAdmin();
@@ -783,6 +831,28 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
         );
       allow delete: if isSuperAdmin();
+
+      // Internal organizer-only notes: strictly isolated from participants and volunteers
+      match /internal_notes/{noteId} {
+        allow read: if isActiveOrganizer();
+        allow create: if isActiveOrganizer() &&
+          request.resource.data.authorUid == request.auth.uid &&
+          isValidSupportInternalNote(request.resource.data);
+        allow update: if isActiveOrganizer() &&
+          isValidSupportInternalNote(request.resource.data) &&
+          areImmutableFieldsUnchanged(['authorUid', 'authorEmail', 'createdAt']);
+        allow delete: if isActiveOrganizer();
+      }
+    }
+
+    // Organizer tasks: read & write ONLY for active non-volunteer organizers
+    match /organizer_tasks/{taskId} {
+      allow read: if isActiveOrganizer();
+      allow create: if isActiveOrganizer() && isValidOrganizerTask(request.resource.data);
+      allow update: if isActiveOrganizer() &&
+        isValidOrganizerTask(request.resource.data) &&
+        areImmutableFieldsUnchanged(['createdAt', 'createdByEmail']);
+      allow delete: if isActiveOrganizer();
     }
 
     // Lost and found: public read when published == true; full CRUD for active organizers

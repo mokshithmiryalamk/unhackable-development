@@ -1,4 +1,5 @@
 const READ_NOTICES_KEY = 'unhackable_2027_read_notices_v1';
+const ACK_NOTICES_KEY = 'unhackable_2027_ack_notices_v1';
 const BOOKMARKS_KEY = 'unhackable_2027_bookmarked_schedule_v1';
 
 function readStringArray(key: string): string[] {
@@ -36,6 +37,16 @@ export const preferencesService = {
   markAllNoticesRead(ids: string[]): string[] {
     const next = Array.from(new Set([...readStringArray(READ_NOTICES_KEY), ...ids]));
     writeStringArray(READ_NOTICES_KEY, next);
+    return next;
+  },
+
+  getAcknowledgedNoticeIds(): string[] {
+    return readStringArray(ACK_NOTICES_KEY);
+  },
+
+  acknowledgeNotice(id: string): string[] {
+    const next = Array.from(new Set([...readStringArray(ACK_NOTICES_KEY), id]));
+    writeStringArray(ACK_NOTICES_KEY, next);
     return next;
   },
 

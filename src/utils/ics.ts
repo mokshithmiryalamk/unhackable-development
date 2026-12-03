@@ -63,3 +63,48 @@ export function downloadScheduleIcs(item: ScheduleItem): boolean {
   URL.revokeObjectURL(url);
   return true;
 }
+
+export function downloadFullScheduleIcs(
+  items: ScheduleItem[],
+  filename = 'unhackable-2027-schedule.ics',
+): boolean {
+  const validItems = items.filter(canExportScheduleItem);
+  if (validItems.length === 0) return false;
+
+  const nowStamp = toIcsUtcStamp(new Date().toISOString()) ?? '20270123T000000Z';
+  const eventBlocks = validItems.flatMap((item) => {
+    const start = toIcsUtcStamp(item.startTimeIso)!;
+    const end = toIcsUtcStamp(item.endTimeIso)!;
+    return [
+      'BEGIN:VEVENT',
+      `UID:${item.id}@unhackable2027.klh`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      `SUMMARY:${escapeIcsText(item.title)}`,
+      item.location ? `LOCATION:${escapeIcsText(item.location)}` : '',
+      item.description ? `DESCRIPTION:${escapeIcsText(item.description)}` : '',
+      'END:VEVENT',
+    ].filter(Boolean);
+  });
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//UNHACKABLE 2027//KLH University//EN',
+    'CALSCALE:GREGORIAN',
+    ...eventBlocks,
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+  return true;
+}

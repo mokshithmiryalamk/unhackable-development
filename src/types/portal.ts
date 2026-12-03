@@ -29,7 +29,7 @@ export type TrackSlug = 'cybersecurity' | 'networking' | 'artificial-intelligenc
 
 export type ScheduleActivityStatus = 'completed' | 'ongoing' | 'upcoming';
 
-export type OrganizerRole = 'super_admin' | 'organizer' | 'editor';
+export type OrganizerRole = 'super_admin' | 'organizer' | 'editor' | 'volunteer';
 
 export type DisplayMode = 'countdown' | 'schedule' | 'announcements' | 'emergency';
 
@@ -163,11 +163,21 @@ export interface AnnouncementItem {
   updatedAt: string;
 }
 
+export type ScheduleCategory =
+  | 'ceremony'
+  | 'workshop'
+  | 'deadline'
+  | 'evaluation'
+  | 'food'
+  | 'general';
+
 export interface ScheduleItem {
   id: string;
   title: string;
   description?: string;
   dayLabel: string;
+  category?: ScheduleCategory;
+  trackSlug?: TrackSlug;
   startTimeIso: string;
   endTimeIso: string;
   previousStartTimeIso?: string;
@@ -442,6 +452,14 @@ export interface SupportMessage {
   createdAt: string;
 }
 
+export interface SupportInternalNote {
+  id: string;
+  authorUid: string;
+  authorEmail: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface SupportTicket {
   id: string;
   ticketCode: string;
@@ -456,6 +474,24 @@ export interface SupportTicket {
   status: SupportTicketStatus;
   assignedToEmail?: string;
   messages: SupportMessage[];
+  internalNotes?: SupportInternalNote[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OrganizerTaskStatus = 'todo' | 'in_progress' | 'done';
+
+export interface OrganizerTask {
+  id: string;
+  title: string;
+  description?: string;
+  area: 'check_in' | 'content' | 'support' | 'venue' | 'judging' | 'general';
+  priority: 'low' | 'normal' | 'high';
+  status: OrganizerTaskStatus;
+  assignedToEmail: string;
+  dueAt?: string;
+  notes?: string;
+  createdByEmail: string;
   createdAt: string;
   updatedAt: string;
 }

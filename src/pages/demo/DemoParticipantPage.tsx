@@ -68,7 +68,7 @@ export function DemoParticipantPage() {
     {
       group: 'Competition',
       items: [
-        { id: 'schedule', label: 'My Schedule', icon: Calendar },
+        { id: 'schedule', label: 'Personalized Timeline', icon: Calendar },
         { id: 'challenges', label: 'Challenges', icon: Layers },
         { id: 'results', label: 'Results', icon: Trophy },
       ],
@@ -255,11 +255,34 @@ export function DemoParticipantPage() {
         )}
 
         {tab === 'schedule' && (
-          <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
-              My Competition Schedule
-            </h2>
-            <p className="mt-2 text-sm text-[#93B4D8]">
+          <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+            <div>
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                Personalized Timeline // {DEMO_PARTICIPANT_TEAM.trackSlug}
+              </span>
+              <h2 className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                My Competition &amp; Logistics Timeline (Preview)
+              </h2>
+            </div>
+            <div className="grid gap-3 rounded-xl border border-[#DCEEFF]/10 bg-[#020817]/70 p-4 sm:grid-cols-2">
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                  Reporting Desk
+                </span>
+                <p className="mt-1 text-xs font-semibold text-[#F7FAFF]">
+                  {DEMO_PARTICIPANT_TEAM.reportingDesk}
+                </p>
+              </div>
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                  Assigned Hacking Bay
+                </span>
+                <p className="mt-1 text-xs font-semibold text-[#F7FAFF]">
+                  {DEMO_PARTICIPANT_TEAM.venueRoom}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-[#93B4D8]">
               {snapshot.schedule.length === 0
                 ? 'Official 24-hour schedule is pending confirmation by KLH organizers.'
                 : `${snapshot.schedule.length} schedule session(s) loaded.`}
@@ -290,40 +313,47 @@ export function DemoParticipantPage() {
         )}
 
         {tab === 'pass' && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 text-center">
-              <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-amber-300 uppercase">
-                Non-Operational Preview Pass
-              </span>
-              <h2 className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-                {DEMO_PARTICIPANT_MEMBER.fullName}
-              </h2>
-              <p className="text-xs text-[#93B4D8]">
-                {DEMO_PARTICIPANT_TEAM.teamName} ({DEMO_PARTICIPANT_TEAM.teamId})
-              </p>
-              {passQrUrl && (
-                <div className="mt-4 inline-block rounded-lg bg-[#F7FAFF] p-3">
-                  <img
-                    src={passQrUrl}
-                    alt="Non-operational sample QR preview"
-                    className="h-44 w-44"
-                  />
-                </div>
-              )}
-              <p className="mt-3 font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
-                {DEMO_NON_OPERATIONAL_PASS_TOKEN}
-              </p>
+          <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+            <div className="overflow-hidden rounded-2xl border border-[#00C8F5]/35 bg-gradient-to-br from-[#062453] via-[#03122E] to-[#020817] shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#DCEEFF]/15 bg-[#020817]/50 px-6 py-4">
+                <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#00C8F5] uppercase">
+                  UNHACKABLE 2027 // WALLET PASS PREVIEW
+                </span>
+                <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-amber-300 uppercase">
+                  Non-Operational Preview Pass
+                </span>
+              </div>
+              <div className="p-6 text-center">
+                <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+                  {DEMO_PARTICIPANT_MEMBER.fullName}
+                </h2>
+                <p className="mt-1 text-xs text-[#93B4D8]">
+                  {DEMO_PARTICIPANT_TEAM.teamName} ({DEMO_PARTICIPANT_TEAM.teamId})
+                </p>
+                {passQrUrl && (
+                  <div className="mt-5 inline-block rounded-xl border-4 border-[#00C8F5]/30 bg-[#F7FAFF] p-3.5 shadow-lg">
+                    <img
+                      src={passQrUrl}
+                      alt="Non-operational sample QR preview"
+                      className="h-44 w-44"
+                    />
+                  </div>
+                )}
+                <p className="mt-4 font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
+                  {DEMO_NON_OPERATIONAL_PASS_TOKEN}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+            <div className="rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
                 Sample Venue &amp; Reporting
               </h3>
-              <dl className="mt-4 space-y-2 text-sm">
-                <div className="flex justify-between">
+              <dl className="mt-4 space-y-2.5 text-sm">
+                <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
                   <dt className="text-[#93B4D8]">Campus</dt>
                   <dd className="text-[#F7FAFF]">{snapshot.venue.campusName}</dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
                   <dt className="text-[#93B4D8]">Reporting Desk</dt>
                   <dd className="text-[#F7FAFF]">{DEMO_PARTICIPANT_TEAM.reportingDesk}</dd>
                 </div>

@@ -20,14 +20,18 @@ import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EventCountdown } from '@/components/sections/EventCountdown';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ActionCentreCard, type ActionCentreItem } from '@/components/ui/ActionCentreCard';
+import { Badge } from '@/components/ui/Badge';
 import { PortalShell, type PortalNavGroup } from '@/components/ui/PortalShell';
 import { ROUTES } from '@/config/routes';
-import { usePortalContent } from '@/hooks/usePortalContent';
+import { useLiveEventState } from '@/hooks/useLiveEventState';
 import { participantService, type ParticipantSessionState } from '@/services/participantService';
 import { preferencesService } from '@/services/preferencesService';
 import type { AnnouncementItem, SupportTicket, SupportTicketCategory } from '@/types/portal';
-import { resolveEventPhase } from '@/utils/countdown';
-import { canExportScheduleItem, downloadScheduleIcs } from '@/utils/ics';
+import {
+  canExportScheduleItem,
+  downloadFullScheduleIcs,
+  downloadScheduleIcs,
+} from '@/utils/ics';
 
 type ParticipantTab =
   | 'overview'
@@ -42,8 +46,17 @@ type ParticipantTab =
   | 'account';
 
 export function ParticipantPortalPage() {
-  const { snapshot, isOffline } = usePortalContent();
+  const {
+    snapshot,
+    isOffline,
+    phase,
+    phaseTitle,
+    currentActivity,
+    nextActivity,
+    activeDeadline,
+  } = useLiveEventState();
   const backendConfigured = participantService.isBackendConfigured();
+  const [timelineFilter, setTimelineFilter] = useState<'all' | 'personalized'>('personalized');
 
   const [session, setSession] = useState<ParticipantSessionState>({
     user: null,
@@ -113,10 +126,15 @@ export function ParticipantPortalPage() {
     };
   }, [session.user, session.isActivated, session.team]);
 
-  const phase = useMemo(
-    () => resolveEventPhase(snapshot.event, snapshot.timer),
-    [snapshot.event, snapshot.timer],
-  );
+  const personalTimeline = useMemo(() => {
+    const items = snapshot.schedule.filter((item) => {
+      if (timelineFilter === 'all') return true;
+      const matchesTrack = !item.trackSlug || item.trackSlug === session.team?.trackSlug;
+      const isSaved = savedScheduleIds.includes(item.id);
+      return matchesTrack || isSaved;
+    });
+    return items;
+  }, [snapshot.schedule, timelineFilter, session.team?.trackSlug, savedScheduleIds]);
 
   if (!session.user || !session.isActivated || !session.member || !session.team) {
     return (
@@ -313,7 +331,7 @@ export function ParticipantPortalPage() {
     {
       group: 'Competition',
       items: [
-        { id: 'schedule', label: 'My Schedule', icon: Calendar },
+        { id: 'schedule', label: 'Personalized Timeline', icon: Calendar },
         { id: 'challenges', label: 'Challenges', icon: Layers },
         { id: 'results', label: 'Results', icon: Trophy },
       ],
@@ -427,6 +445,60 @@ export function ParticipantPortalPage() {
               subtitle="Prioritized tasks derived from your team, pass, and competition status"
               items={actionItems}
             />
+
+            {/* Lifecycle Event Brief */}
+            <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                    Live Event Brief // {phaseTitle}
+                  </span>
+                  <h2 className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                    Your Status &amp; Next Logistics
+                  </h2>
+                </div>
+                <Badge tone={phase === 'during' ? 'emerald' : phase === 'before' ? 'cyan' : 'amber'}>
+                  {phase.toUpperCase()} PHASE
+                </Badge>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 p-4">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                    Happening Now
+                  </span>
+                  <p className="mt-1 text-sm font-semibold text-[#F7FAFF]">
+                    {currentActivity?.title ?? phaseTitle}
+                  </p>
+                  <p className="mt-1 text-xs text-[#93B4D8]">
+                    {currentActivity
+                      ? `${currentActivity.dayLabel} • ${currentActivity.location}`
+                      : 'Check your Personalized Timeline for upcoming check-in and kickoff windows.'}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 p-4">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                    Up Next / Deadline
+                  </span>
+                  <p className="mt-1 text-sm font-semibold text-[#F7FAFF]">
+                    {nextActivity?.title ?? activeDeadline?.title ?? 'Awaiting Schedule Publication'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#93B4D8]">
+                    {nextActivity?.dayLabel ?? activeDeadline?.dayLabel ?? snapshot.event.proposedDatesLabel}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 p-4">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                    Reporting &amp; Track
+                  </span>
+                  <p className="mt-1 text-sm font-semibold text-[#F7FAFF]">
+                    {team.venueRoom ?? team.reportingDesk ?? snapshot.venue.campusName}
+                  </p>
+                  <p className="mt-1 text-xs text-[#93B4D8]">
+                    Track: {team.trackSlug} • {pass?.checkedIn ? 'Pass Checked In' : 'Pass Ready'}
+                  </p>
+                </div>
+              </div>
+            </div>
 
             <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
               <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
@@ -556,47 +628,124 @@ export function ParticipantPortalPage() {
         )}
 
         {tab === 'schedule' && (
-          <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
-                My Competition Schedule
-              </h2>
-              <Link to={ROUTES.SCHEDULE} className="text-xs text-[#00C8F5] hover:underline">
-                Open Full Public Schedule
-              </Link>
+          <div className="space-y-5 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                  Personalized Timeline // {team.trackSlug}
+                </span>
+                <h2 className="mt-1 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                  My Competition &amp; Logistics Timeline
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTimelineFilter('personalized')}
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs ${
+                    timelineFilter === 'personalized'
+                      ? 'bg-[#0878F9] text-[#F7FAFF]'
+                      : 'border border-[#DCEEFF]/20 text-[#93B4D8]'
+                  }`}
+                >
+                  My Track &amp; Saved
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimelineFilter('all')}
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs ${
+                    timelineFilter === 'all'
+                      ? 'bg-[#0878F9] text-[#F7FAFF]'
+                      : 'border border-[#DCEEFF]/20 text-[#93B4D8]'
+                  }`}
+                >
+                  All Sessions
+                </button>
+                {snapshot.schedule.some(canExportScheduleItem) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadFullScheduleIcs(
+                        personalTimeline,
+                        `unhackable-2027-${team.teamId.toLowerCase()}.ics`,
+                      )
+                    }
+                    className="rounded-md border border-[#00C8F5]/40 bg-[#062453]/60 px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]"
+                  >
+                    Export Timeline (.ICS)
+                  </button>
+                )}
+                <Link to={ROUTES.SCHEDULE} className="text-xs text-[#00C8F5] hover:underline">
+                  Public Schedule
+                </Link>
+              </div>
             </div>
-            {snapshot.schedule.length === 0 ? (
+
+            {/* Team Logistics Summary Strip */}
+            <div className="grid gap-3 rounded-xl border border-[#DCEEFF]/10 bg-[#020817]/70 p-4 sm:grid-cols-3">
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                  Reporting Desk
+                </span>
+                <p className="mt-1 text-xs font-semibold text-[#F7FAFF]">
+                  {team.reportingDesk ?? 'Pending assignment'}
+                </p>
+              </div>
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                  Assigned Hacking Bay
+                </span>
+                <p className="mt-1 text-xs font-semibold text-[#F7FAFF]">
+                  {team.venueRoom ?? 'Pending assignment'}
+                </p>
+              </div>
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                  Next Active Deadline
+                </span>
+                <p className="mt-1 text-xs font-semibold text-[#00C8F5]">
+                  {activeDeadline?.title ?? 'No active deadline published'}
+                </p>
+              </div>
+            </div>
+
+            {personalTimeline.length === 0 ? (
               <p className="text-sm text-[#93B4D8]">
                 Official schedule sessions will appear here once published by organizers.
               </p>
             ) : (
               <div className="divide-y divide-[#DCEEFF]/10">
-                {snapshot.schedule.map((item) => (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-[#F7FAFF]">
-                        {item.title}{' '}
-                        {savedScheduleIds.includes(item.id) && (
-                          <span className="ml-2 rounded bg-[#0878F9]/20 px-1.5 py-0.5 text-[10px] text-[#00C8F5]">
-                            Saved
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-[#93B4D8]">
-                        {item.dayLabel} • {item.location}
-                      </p>
+                {personalTimeline.map((item) => {
+                  const isCurrent = currentActivity?.id === item.id;
+                  const isNext = nextActivity?.id === item.id;
+                  return (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-[#F7FAFF]">{item.title}</p>
+                          {isCurrent && <Badge tone="emerald">Live Now</Badge>}
+                          {isNext && !isCurrent && <Badge tone="cyan">Up Next</Badge>}
+                          {item.trackSlug && <Badge tone="electric">{item.trackSlug}</Badge>}
+                          {savedScheduleIds.includes(item.id) && (
+                            <Badge tone="amber">Bookmarked</Badge>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-[#93B4D8]">
+                          {item.dayLabel} • {item.location}
+                        </p>
+                      </div>
+                      {canExportScheduleItem(item) && (
+                        <button
+                          type="button"
+                          onClick={() => downloadScheduleIcs(item)}
+                          className="rounded border border-[#DCEEFF]/20 px-2.5 py-1 text-xs text-[#DCEEFF] hover:border-[#00C8F5]"
+                        >
+                          Add .ICS
+                        </button>
+                      )}
                     </div>
-                    {canExportScheduleItem(item) && (
-                      <button
-                        type="button"
-                        onClick={() => downloadScheduleIcs(item)}
-                        className="rounded border border-[#DCEEFF]/20 px-2.5 py-1 text-xs text-[#DCEEFF]"
-                      >
-                        Add .ICS
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -656,48 +805,112 @@ export function ParticipantPortalPage() {
         )}
 
         {tab === 'pass' && (
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 text-center">
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
-                Digital Participant Pass
-              </span>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-                {member.fullName}
-              </h2>
-              <p className="text-xs text-[#93B4D8]">
-                {team.teamName} ({team.teamId})
-              </p>
-
-              {passQrUrl && (
-                <div className="mt-4 inline-block rounded-lg bg-[#F7FAFF] p-3">
-                  <img src={passQrUrl} alt="Participant Check-In QR" className="h-44 w-44" />
+          <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+            {/* Wallet-Style Digital Credential */}
+            <div className="overflow-hidden rounded-2xl border border-[#00C8F5]/35 bg-gradient-to-br from-[#062453] via-[#03122E] to-[#020817] shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#DCEEFF]/15 bg-[#020817]/50 px-6 py-4">
+                <div>
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#00C8F5] uppercase">
+                    UNHACKABLE 2027 // OFFICIAL PASS
+                  </span>
+                  <p className="text-xs text-[#93B4D8]">{snapshot.venue.campusName}</p>
                 </div>
-              )}
+                <Badge tone={pass?.checkedIn ? 'emerald' : 'cyan'}>
+                  {pass?.checkedIn ? 'Checked In' : pass?.status ?? 'Active'}
+                </Badge>
+              </div>
 
-              <p className="mt-3 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
-                Token: {pass?.opaqueToken ?? 'Pending'} • Status:{' '}
-                {pass?.checkedIn ? 'Checked In' : pass?.status ?? 'Active'}
-              </p>
+              <div className="p-6 text-center">
+                <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+                  {member.fullName}
+                </h2>
+                <p className="mt-1 text-xs text-[#DCEEFF]/80">
+                  {team.teamName} • {member.isLeader ? 'Team Leader' : 'Team Member'}
+                </p>
+
+                {passQrUrl && (
+                  <div className="mt-5 inline-block rounded-xl border-4 border-[#00C8F5]/30 bg-[#F7FAFF] p-3.5 shadow-lg">
+                    <img src={passQrUrl} alt="Participant Check-In QR" className="h-44 w-44" />
+                  </div>
+                )}
+
+                <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#DCEEFF]/12 bg-[#020817]/70 p-3.5 text-left">
+                  <div>
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                      Team ID
+                    </span>
+                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#F7FAFF]">
+                      {team.teamId}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                      Track
+                    </span>
+                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5]">
+                      {team.trackSlug}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                      Pass Token
+                    </span>
+                    <p className="truncate font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                      {pass?.opaqueToken ?? 'Pending'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                      Assigned Bay
+                    </span>
+                    <p className="font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                      {team.venueRoom ?? 'Pending'}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+            <div className="space-y-4 rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
                 Assigned Venue &amp; Reporting
               </h3>
-              <dl className="mt-4 space-y-2 text-sm">
-                <div className="flex justify-between">
+              <dl className="space-y-3 text-sm">
+                <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
                   <dt className="text-[#93B4D8]">Campus</dt>
-                  <dd className="text-[#F7FAFF]">{snapshot.venue.campusName}</dd>
+                  <dd className="text-right font-medium text-[#F7FAFF]">{snapshot.venue.campusName}</dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
                   <dt className="text-[#93B4D8]">Reporting Desk</dt>
-                  <dd className="text-[#F7FAFF]">{team.reportingDesk ?? 'Pending assignment'}</dd>
+                  <dd className="text-right font-medium text-[#F7FAFF]">
+                    {team.reportingDesk ?? 'Pending assignment'}
+                  </dd>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
                   <dt className="text-[#93B4D8]">Room / Bay</dt>
-                  <dd className="text-[#F7FAFF]">{team.venueRoom ?? 'Pending assignment'}</dd>
+                  <dd className="text-right font-medium text-[#F7FAFF]">
+                    {team.venueRoom ?? 'Pending assignment'}
+                  </dd>
                 </div>
+                {pass?.checkedInAt && (
+                  <div className="flex justify-between border-b border-[#DCEEFF]/10 pb-2">
+                    <dt className="text-[#93B4D8]">Checked In At</dt>
+                    <dd className="text-right font-[family-name:var(--font-mono)] text-xs text-emerald-300">
+                      {new Date(pass.checkedInAt).toLocaleString()}
+                    </dd>
+                  </div>
+                )}
               </dl>
+              <p className="rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 p-3 text-xs leading-relaxed text-[#93B4D8]">
+                Present this QR Digital Pass along with your valid institutional ID card at the
+                reporting gate for on-campus check-in.
+              </p>
+              <Link
+                to={ROUTES.VENUE}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00C8F5] hover:underline"
+              >
+                Open Interactive Venue &amp; Campus Map →
+              </Link>
             </div>
           </div>
         )}

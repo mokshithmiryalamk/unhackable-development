@@ -5,11 +5,13 @@ import {
   AlertTriangle,
   BarChart3,
   Calendar,
+  CheckSquare,
   Clock,
   Download,
   ExternalLink,
   Eye,
   FileText,
+  Globe,
   History,
   Layers,
   LifeBuoy,
@@ -27,12 +29,14 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { ActionCentreCard, type ActionCentreItem } from '@/components/ui/ActionCentreCard';
+import { Badge } from '@/components/ui/Badge';
 import { PortalShell, type PortalNavGroup } from '@/components/ui/PortalShell';
 import { appEnv } from '@/config/env';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import {
   CheckInTab,
+  OrganizerTasksTab,
   RegistrationImportTab,
   SupportQueueTab,
   TeamsAndCorrectionsTab,
@@ -45,6 +49,7 @@ import type {
   AuditLogEntry,
   DisplayMode,
   EventPhaseOverride,
+  OrganizerTask,
   PortalSectionKey,
   ProblemStatement,
   ProfileCorrectionRequest,
@@ -60,9 +65,12 @@ type AdminTab =
   | 'overview'
   | 'registrations'
   | 'teams'
+  | 'tasks'
   | 'checkin'
   | 'support'
   | 'lifecycle'
+  | 'publishing'
+  | 'content'
   | 'announcements'
   | 'schedule'
   | 'challenges'
@@ -95,7 +103,18 @@ export function AdminPage() {
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [corrections, setCorrections] = useState<ProfileCorrectionRequest[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
+  const [tasks, setTasks] = useState<OrganizerTask[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+
+  const [cmsTagline, setCmsTagline] = useState(snapshot.event.primaryTagline);
+  const [cmsOverview, setCmsOverview] = useState(snapshot.event.aboutSummary);
+  const [cmsCampus, setCmsCampus] = useState(snapshot.venue.campusName);
+  const [cmsReporting, setCmsReporting] = useState(snapshot.venue.reportingLocation);
+  const [cmsCompAreas, setCmsCompAreas] = useState(snapshot.venue.competitionAreas);
+  const [cmsHelpDesk, setCmsHelpDesk] = useState(snapshot.venue.helpDeskInfo);
+  const [cmsVenueConfirmed, setCmsVenueConfirmed] = useState(snapshot.venue.isConfirmed);
+
+  const isVolunteer = session.organizer?.role === 'volunteer';
 
   const [newAnnTitle, setNewAnnTitle] = useState('');
   const [newAnnBody, setNewAnnBody] = useState('');
@@ -120,6 +139,8 @@ export function AdminPage() {
     'shortlisted',
   );
 
+  const effectiveTab: AdminTab = isVolunteer ? 'checkin' : activeTab;
+
   useEffect(() => {
     return adminService.subscribeAuth(setSession);
   }, []);
@@ -139,7 +160,13 @@ export function AdminPage() {
 
   const loadAdminCollections = async () => {
     if (!session.isAuthorized) return;
-    const [ann, sch, ps, res, regs, tms, corrs, tix, logs] = await Promise.all([
+    if (isVolunteer) {
+      const tms = await adminService.listCollection<TeamRecord>('teams');
+      setTeams(tms);
+      setLastSyncedAt(new Date().toISOString());
+      return;
+    }
+    const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, logs] = await Promise.all([
       adminService.listCollection<AnnouncementItem>('announcements'),
       adminService.listCollection<ScheduleItem>('schedule'),
       adminService.listCollection<ProblemStatement>('problem_statements'),
@@ -148,6 +175,7 @@ export function AdminPage() {
       adminService.listCollection<TeamRecord>('teams'),
       adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
       adminService.listCollection<SupportTicket>('support_tickets'),
+      adminService.listCollection<OrganizerTask>('organizer_tasks'),
       adminService.listAuditLogs(25),
     ]);
     setAnnouncements(ann);
@@ -158,6 +186,7 @@ export function AdminPage() {
     setTeams(tms);
     setCorrections(corrs);
     setSupportTickets(tix);
+    setTasks(tsks);
     setAuditLogs(logs);
     setLastSyncedAt(new Date().toISOString());
   };
@@ -167,7 +196,14 @@ export function AdminPage() {
     let active = true;
 
     async function syncAdmin() {
-      const [ann, sch, ps, res, regs, tms, corrs, tix, logs] = await Promise.all([
+      if (isVolunteer) {
+        const tms = await adminService.listCollection<TeamRecord>('teams');
+        if (!active) return;
+        setTeams(tms);
+        setLastSyncedAt(new Date().toISOString());
+        return;
+      }
+      const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, logs] = await Promise.all([
         adminService.listCollection<AnnouncementItem>('announcements'),
         adminService.listCollection<ScheduleItem>('schedule'),
         adminService.listCollection<ProblemStatement>('problem_statements'),
@@ -176,6 +212,7 @@ export function AdminPage() {
         adminService.listCollection<TeamRecord>('teams'),
         adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
         adminService.listCollection<SupportTicket>('support_tickets'),
+        adminService.listCollection<OrganizerTask>('organizer_tasks'),
         adminService.listAuditLogs(25),
       ]);
       if (!active) return;
@@ -187,6 +224,7 @@ export function AdminPage() {
       setTeams(tms);
       setCorrections(corrs);
       setSupportTickets(tix);
+      setTasks(tsks);
       setAuditLogs(logs);
       setLastSyncedAt(new Date().toISOString());
     }
@@ -195,7 +233,7 @@ export function AdminPage() {
     return () => {
       active = false;
     };
-  }, [session.isAuthorized]);
+  }, [session.isAuthorized, isVolunteer]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -222,11 +260,21 @@ export function AdminPage() {
   const backendActive = adminService.isBackendConfigured();
 
   const navGroups: PortalNavGroup<AdminTab>[] = useMemo(() => {
+    if (isVolunteer) {
+      return [
+        {
+          group: 'Check-In Desk',
+          items: [{ id: 'checkin', label: 'Venue Check-In', icon: QrCode }],
+        },
+      ];
+    }
+
     const pendingRegs = registrations.filter((r) => r.status === 'received').length;
     const pendingCorrs = corrections.filter((c) => c.status === 'pending').length;
     const openTix = supportTickets.filter(
       (t) => t.status !== 'resolved' && t.status !== 'closed',
     ).length;
+    const openTasks = tasks.filter((t) => t.status !== 'done').length;
 
     return [
       {
@@ -248,12 +296,19 @@ export function AdminPage() {
             icon: Users,
             badge: pendingCorrs,
           },
+          {
+            id: 'tasks',
+            label: 'Task Assignments',
+            icon: CheckSquare,
+            badge: openTasks,
+          },
         ],
       },
       {
         group: 'Live Event',
         items: [
           { id: 'lifecycle', label: 'Phase, Timer & Display', icon: Clock },
+          { id: 'publishing', label: 'Publishing Calendar', icon: Calendar },
           { id: 'schedule', label: 'Schedule', icon: Calendar },
           { id: 'challenges', label: 'Challenges', icon: Layers },
           { id: 'results', label: 'Results', icon: Trophy },
@@ -270,12 +325,13 @@ export function AdminPage() {
         group: 'Logistics & System',
         items: [
           { id: 'checkin', label: 'Venue Check-In', icon: QrCode },
+          { id: 'content', label: 'Website Content', icon: Globe },
           { id: 'visibility', label: 'Section Visibility', icon: Eye },
           { id: 'analytics', label: 'Analytics & Audit', icon: BarChart3 },
         ],
       },
     ];
-  }, [registrations, corrections, supportTickets]);
+  }, [isVolunteer, registrations, corrections, supportTickets, tasks]);
 
   if (!session.user || !session.isAuthorized) {
     return (
@@ -492,7 +548,7 @@ export function AdminPage() {
       roleBadge={session.organizer?.role ?? 'organizer'}
       userEmail={session.user.email ?? 'organizer'}
       groups={navGroups}
-      activeId={activeTab}
+      activeId={effectiveTab}
       onSelect={setActiveTab}
       onSignOut={() => void adminService.logout()}
       onOpenCommandPalette={() => setCmdOpen(true)}
@@ -509,7 +565,7 @@ export function AdminPage() {
         )}
 
         {/* Overview Dashboard */}
-        {activeTab === 'overview' && (
+        {effectiveTab === 'overview' && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -557,10 +613,44 @@ export function AdminPage() {
                 )}
               </div>
             </div>
+
+            {/* Event Readiness Monitor */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                    Event Readiness Monitor
+                  </span>
+                  <h2 className="mt-1 font-semibold text-white">
+                    Launch &amp; Live Operations Checklist
+                  </h2>
+                </div>
+                <Badge tone={completenessChecks.every((c) => c.ok) ? 'emerald' : 'amber'}>
+                  {Math.round(
+                    (completenessChecks.filter((c) => c.ok).length / completenessChecks.length) *
+                      100,
+                  )}
+                  % Ready
+                </Badge>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {completenessChecks.map((chk) => (
+                  <div
+                    key={chk.label}
+                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="text-slate-200">{chk.label}</span>
+                    <Badge tone={chk.ok ? 'emerald' : 'amber'}>
+                      {chk.ok ? 'Ready' : 'Pending'}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
-        {activeTab === 'registrations' && actor && (
+        {effectiveTab === 'registrations' && actor && (
           <RegistrationImportTab
             registrations={registrations}
             actor={actor}
@@ -569,7 +659,7 @@ export function AdminPage() {
           />
         )}
 
-        {activeTab === 'teams' && actor && (
+        {effectiveTab === 'teams' && actor && (
           <TeamsAndCorrectionsTab
             teams={teams}
             corrections={corrections}
@@ -579,11 +669,11 @@ export function AdminPage() {
           />
         )}
 
-        {activeTab === 'checkin' && (
+        {effectiveTab === 'checkin' && (
           <CheckInTab teams={teams} notify={notify} onRefresh={loadAdminCollections} />
         )}
 
-        {activeTab === 'support' && actor && (
+        {effectiveTab === 'support' && actor && (
           <SupportQueueTab
             tickets={supportTickets}
             actor={actor}
@@ -593,7 +683,7 @@ export function AdminPage() {
         )}
 
         {/* Event Control Room */}
-        {activeTab === 'lifecycle' && actor && (
+        {effectiveTab === 'lifecycle' && actor && (
           <div className="space-y-6 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
@@ -729,7 +819,7 @@ export function AdminPage() {
         )}
 
         {/* Audience-Targeted Announcements */}
-        {activeTab === 'announcements' && actor && (
+        {effectiveTab === 'announcements' && actor && (
           <div className="space-y-6">
             <form
               onSubmit={async (e) => {
@@ -890,7 +980,7 @@ export function AdminPage() {
         )}
 
         {/* Schedule Tab */}
-        {activeTab === 'schedule' && actor && (
+        {effectiveTab === 'schedule' && actor && (
           <div className="space-y-6">
             <form
               onSubmit={async (e) => {
@@ -987,7 +1077,7 @@ export function AdminPage() {
         )}
 
         {/* Challenges Tab */}
-        {activeTab === 'challenges' && actor && (
+        {effectiveTab === 'challenges' && actor && (
           <div className="space-y-6">
             <form
               onSubmit={async (e) => {
@@ -1087,7 +1177,7 @@ export function AdminPage() {
         )}
 
         {/* Results Tab */}
-        {activeTab === 'results' && actor && (
+        {effectiveTab === 'results' && actor && (
           <div className="space-y-6">
             <form
               onSubmit={async (e) => {
@@ -1179,7 +1269,7 @@ export function AdminPage() {
         )}
 
         {/* Section Visibility & Content Completeness */}
-        {activeTab === 'visibility' && actor && (
+        {effectiveTab === 'visibility' && actor && (
           <div className="space-y-6">
             <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">
               <h2 className="font-semibold text-white">Content Completeness Checker</h2>
@@ -1238,8 +1328,188 @@ export function AdminPage() {
           </div>
         )}
 
+        {effectiveTab === 'tasks' && !isVolunteer && actor && (
+          <OrganizerTasksTab
+            tasks={tasks}
+            actor={actor}
+            onRefresh={loadAdminCollections}
+            notify={notify}
+          />
+        )}
+
+        {effectiveTab === 'publishing' && !isVolunteer && (
+          <div className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/50 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                  Editorial &amp; Content Pipeline
+                </span>
+                <h2 className="mt-1 font-semibold text-white">
+                  Publishing Calendar &amp; Draft Queue
+                </h2>
+              </div>
+              <Badge tone="cyan">
+                {announcements.filter((a) => a.published).length +
+                  schedule.filter((s) => s.published).length +
+                  challenges.filter((c) => c.published).length +
+                  results.filter((r) => r.published).length}{' '}
+                Published Items
+              </Badge>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {[
+                {
+                  title: 'Announcements',
+                  tab: 'announcements' as const,
+                  published: announcements.filter((a) => a.published).length,
+                  drafts: announcements.filter((a) => !a.published).length,
+                },
+                {
+                  title: 'Schedule Sessions',
+                  tab: 'schedule' as const,
+                  published: schedule.filter((s) => s.published).length,
+                  drafts: schedule.filter((s) => !s.published).length,
+                },
+                {
+                  title: 'Problem Statements',
+                  tab: 'challenges' as const,
+                  published: challenges.filter((c) => c.published).length,
+                  drafts: challenges.filter((c) => !c.published).length,
+                },
+                {
+                  title: 'Published Results',
+                  tab: 'results' as const,
+                  published: results.filter((r) => r.published).length,
+                  drafts: results.filter((r) => !r.published).length,
+                },
+              ].map((col) => (
+                <div
+                  key={col.title}
+                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-white">{col.title}</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {col.published} published • {col.drafts} draft(s)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab(col.tab)}
+                    className="rounded border border-[#00C8F5]/40 px-3 py-1.5 font-mono text-xs text-[#00C8F5] hover:bg-[#062453]"
+                  >
+                    Manage
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {effectiveTab === 'content' && !isVolunteer && actor && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await adminService.updatePortalMeta(
+                {
+                  event: {
+                    ...snapshot.event,
+                    primaryTagline: cmsTagline,
+                    aboutSummary: cmsOverview,
+                  },
+                  venue: {
+                    ...snapshot.venue,
+                    campusName: cmsCampus,
+                    reportingLocation: cmsReporting,
+                    competitionAreas: cmsCompAreas,
+                    helpDeskInfo: cmsHelpDesk,
+                    isConfirmed: cmsVenueConfirmed,
+                  },
+                },
+                actor,
+                'Updated public website event overview and venue content',
+              );
+              await refresh();
+              notify('Public website content saved.');
+            }}
+            className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/50 p-6"
+          >
+            <h2 className="flex items-center gap-2 font-semibold text-white">
+              <Globe className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+              <span>Website Content Management</span>
+            </h2>
+            <div className="space-y-3 text-xs">
+              <label className="block text-slate-300">
+                Event Tagline
+                <input
+                  value={cmsTagline}
+                  onChange={(e) => setCmsTagline(e.target.value)}
+                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </label>
+              <label className="block text-slate-300">
+                Event Overview
+                <textarea
+                  rows={3}
+                  value={cmsOverview}
+                  onChange={(e) => setCmsOverview(e.target.value)}
+                  className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-slate-300">
+                  Campus Name
+                  <input
+                    value={cmsCampus}
+                    onChange={(e) => setCmsCampus(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Reporting Location
+                  <input
+                    value={cmsReporting}
+                    onChange={(e) => setCmsReporting(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Competition Areas
+                  <input
+                    value={cmsCompAreas}
+                    onChange={(e) => setCmsCompAreas(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Help Desk Info
+                  <input
+                    value={cmsHelpDesk}
+                    onChange={(e) => setCmsHelpDesk(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+              </div>
+              <label className="flex items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={cmsVenueConfirmed}
+                  onChange={(e) => setCmsVenueConfirmed(e.target.checked)}
+                />
+                <span>Mark Campus Venue as Officially Confirmed</span>
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="rounded bg-[#0878F9] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Save Website Content
+            </button>
+          </form>
+        )}
+
         {/* Analytics, System Health & Authorized Exports */}
-        {activeTab === 'analytics' && (
+        {effectiveTab === 'analytics' && (
           <div className="space-y-6">
             <div className="grid gap-6 lg:grid-cols-2">
               <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6">

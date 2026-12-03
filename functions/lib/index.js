@@ -213,7 +213,7 @@ export const verifyAndCheckInPass = onCall(async (request) => {
     if (!request.auth?.uid) {
         throw new HttpsError('unauthenticated', 'Organizer sign in required.');
     }
-    await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+    await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer', 'volunteer']);
     const passId = String(request.data?.passId ?? '').trim();
     const opaqueToken = String(request.data?.opaqueToken ?? '').trim();
     const method = request.data?.method === 'manual' ? 'manual' : 'qr';

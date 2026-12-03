@@ -1,11 +1,86 @@
-import { ArrowUpRight, Compass, MapPin, Phone, ShieldAlert } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import {
+  ArrowUpRight,
+  Compass,
+  Info,
+  Layers,
+  MapPin,
+  Phone,
+  ShieldAlert,
+} from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { Badge } from '@/components/ui/Badge';
 import { usePortalContent } from '@/hooks/usePortalContent';
+
+type ZoneId = 'reporting' | 'hacking' | 'helpdesk' | 'dining' | 'auditorium';
 
 export function VenuePage() {
   const { snapshot } = usePortalContent();
   const { venue, event } = snapshot;
+  const [activeZoneId, setActiveZoneId] = useState<ZoneId>('reporting');
+
+  const zones = useMemo(
+    () => [
+      {
+        id: 'reporting' as const,
+        code: 'Z-01',
+        name: 'Reporting & Check-In Gate',
+        x: '14%',
+        y: '28%',
+        status: venue.reportingLocation ? 'Configured' : 'Pending',
+        description:
+          venue.reportingLocation ||
+          'Primary check-in lobby for QR Digital Pass scanning and ID verification. Exact hall number pending confirmation.',
+      },
+      {
+        id: 'hacking' as const,
+        code: 'Z-02',
+        name: 'Competition & Hacking Bays',
+        x: '52%',
+        y: '24%',
+        status: venue.competitionAreas ? 'Configured' : 'Pending',
+        description:
+          venue.competitionAreas ||
+          'Dedicated power, high-speed Wi-Fi, and team tables across Cybersecurity, Networking, and AI tracks.',
+      },
+      {
+        id: 'helpdesk' as const,
+        code: 'Z-03',
+        name: 'Help Desk & Ops Counter',
+        x: '24%',
+        y: '68%',
+        status: venue.helpDeskInfo ? 'Configured' : 'Pending',
+        description:
+          venue.helpDeskInfo ||
+          'On-campus organizer desk for badge issues, network troubleshooting, and emergency assistance.',
+      },
+      {
+        id: 'dining' as const,
+        code: 'Z-04',
+        name: 'Food & Refreshments Zone',
+        x: '76%',
+        y: '64%',
+        status: venue.foodAreas ? 'Configured' : 'Pending',
+        description:
+          venue.foodAreas ||
+          'Scheduled meal and hydration station area; final catering hall assignments will be posted here.',
+      },
+      {
+        id: 'auditorium' as const,
+        code: 'Z-05',
+        name: 'Opening & Judging Stage',
+        x: '60%',
+        y: '74%',
+        status: venue.isConfirmed ? 'Confirmed' : 'Schematic',
+        description:
+          'Main assembly hall for opening ceremony, mentor briefings, final pitch demos, and awards.',
+      },
+    ],
+    [venue]
+  );
+
+  const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
 
   const detailItems = [
     { label: 'Reporting Location', value: venue.reportingLocation },
@@ -55,6 +130,183 @@ export function VenuePage() {
             )}
           </div>
         </div>
+
+        {/* Interactive Schematic Campus Map Demonstration */}
+        <section
+          aria-labelledby="schematic-map-heading"
+          className="rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 sm:p-8"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Layers className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+              <div>
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                  Interactive Campus Orientation
+                </span>
+                <h2
+                  id="schematic-map-heading"
+                  className="font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]"
+                >
+                  Schematic Campus Map Demonstration
+                </h2>
+              </div>
+            </div>
+            <Badge tone={venue.isConfirmed ? 'emerald' : 'amber'}>
+              {venue.isConfirmed
+                ? 'Confirmed Campus Layout'
+                : 'Schematic Demonstration — Exact Halls Pending'}
+            </Badge>
+          </div>
+
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 px-3.5 py-2.5 text-xs text-[#93B4D8]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+            <span>
+              Interactive schematic layout illustrating key event zones. Select any
+              node on the diagram to inspect live organizer-configured zone details.
+              Final room numbers will be published once confirmed.
+            </span>
+          </p>
+
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+            {/* Schematic Blueprint Canvas */}
+            <div className="relative h-72 overflow-hidden rounded-xl border border-[#00C8F5]/25 bg-[#020817] sm:h-80">
+              <svg
+                viewBox="0 0 600 320"
+                className="h-full w-full opacity-55"
+                aria-hidden="true"
+              >
+                <defs>
+                  <pattern
+                    id="campus-grid"
+                    width="30"
+                    height="30"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d="M 30 0 L 0 0 0 30"
+                      fill="none"
+                      stroke="#00C8F5"
+                      strokeOpacity="0.14"
+                      strokeWidth="1"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="600" height="320" fill="url(#campus-grid)" />
+                {/* Schematic Campus Corridors & Blocks */}
+                <rect
+                  x="40"
+                  y="36"
+                  width="170"
+                  height="95"
+                  rx="8"
+                  fill="#03122E"
+                  stroke="#0878F9"
+                  strokeOpacity="0.45"
+                />
+                <rect
+                  x="250"
+                  y="28"
+                  width="290"
+                  height="115"
+                  rx="8"
+                  fill="#03122E"
+                  stroke="#00C8F5"
+                  strokeOpacity="0.4"
+                />
+                <rect
+                  x="55"
+                  y="180"
+                  width="180"
+                  height="100"
+                  rx="8"
+                  fill="#03122E"
+                  stroke="#0878F9"
+                  strokeOpacity="0.45"
+                />
+                <rect
+                  x="280"
+                  y="175"
+                  width="260"
+                  height="110"
+                  rx="8"
+                  fill="#03122E"
+                  stroke="#00C8F5"
+                  strokeOpacity="0.4"
+                />
+                <path
+                  d="M 125 131 L 125 180 M 210 85 L 250 85 M 390 143 L 390 175"
+                  stroke="#00C8F5"
+                  strokeDasharray="4 4"
+                  strokeOpacity="0.5"
+                />
+              </svg>
+
+              {zones.map((zone) => {
+                const isSelected = zone.id === activeZone.id;
+                return (
+                  <button
+                    key={zone.id}
+                    type="button"
+                    onClick={() => setActiveZoneId(zone.id)}
+                    style={{ left: zone.x, top: zone.y }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border px-2.5 py-1.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold transition ${
+                      isSelected
+                        ? 'z-10 border-[#00C8F5] bg-[#0878F9] text-[#F7FAFF] shadow-lg shadow-[#00C8F5]/20'
+                        : 'border-[#DCEEFF]/25 bg-[#03122E]/95 text-[#DCEEFF] hover:border-[#00C8F5]'
+                    }`}
+                  >
+                    <span className="text-[#00C8F5]">{zone.code}</span>{' '}
+                    <span className="hidden sm:inline">{zone.name.split(' ')[0]}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Zone Inspector */}
+            <div className="flex flex-col justify-between rounded-xl border border-[#DCEEFF]/15 bg-[#020817]/70 p-5">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                    Zone {activeZone.code}
+                  </span>
+                  <Badge
+                    tone={
+                      activeZone.status === 'Confirmed' ||
+                      activeZone.status === 'Configured'
+                        ? 'emerald'
+                        : 'amber'
+                    }
+                  >
+                    {activeZone.status}
+                  </Badge>
+                </div>
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                  {activeZone.name}
+                </h3>
+                <p className="mt-3 text-sm leading-relaxed text-[#93B4D8]">
+                  {activeZone.description}
+                </p>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[#DCEEFF]/10 pt-4">
+                {zones.map((z) => (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => setActiveZoneId(z.id)}
+                    className={`rounded-md px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] ${
+                      z.id === activeZone.id
+                        ? 'bg-[#0878F9] text-[#F7FAFF]'
+                        : 'bg-[#03122E] text-[#93B4D8] hover:text-[#F7FAFF]'
+                    }`}
+                  >
+                    {z.code}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
         {detailItems.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2">

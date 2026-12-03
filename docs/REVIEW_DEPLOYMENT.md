@@ -49,9 +49,15 @@
 
 ## 4. Render Static Site Configuration (`render.yaml`)
 
-- **Service Type:** Static Site (Free tier, HTTPS enabled, no paid compute/DB/workers)
+- **Hosted Review URL:** `https://unhackable2027.onrender.com`
+- **Participant Demo URL:** `https://unhackable2027.onrender.com/demo/participant`
+- **Organizer Demo URL:** `https://unhackable2027.onrender.com/demo/organizer`
+- **Render Dashboard Service URL:** `https://dashboard.render.com/static/srv-dc8l8nui0phs73d25hd0`
+- **Blueprint URL:** `https://dashboard.render.com/blueprint/exs-dc8l8f2fngtc739ctkf0`
+- **Service Type:** Static Site (Free tier, HTTPS enabled, `autoDeploy: false`, no paid compute/DB/workers)
 - **SPA Rewrite:** `/*` → `/index.html` (`rewrite`)
 - **Cache Headers:** `no-cache, no-store, must-revalidate` on `/index.html` and `/sw.js`; immutable 1-year cache on `/assets/*`.
+- **Hosted Verification (`scripts/verifyHostedReview.mjs`):** `10/10` passed (`0` console errors, `0` page errors, `0` localhost/emulator/Firebase requests); screenshots & JSON stored in `docs/review/stage-2.6-deployment/`.
 
 ---
 

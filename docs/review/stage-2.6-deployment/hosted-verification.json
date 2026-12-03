@@ -1,0 +1,68 @@
+{
+  "url": "https://unhackable2027.onrender.com",
+  "results": [
+    {
+      "id": "HOST-01",
+      "name": "Hosted homepage, hero-nexus, navbar & preview notice load",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-02",
+      "name": "Low-Data Mode works on hosted site",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-03",
+      "name": "Direct route access & refresh on /schedule (SPA rewrite)",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-04",
+      "name": "Auth disabled notice on hosted /login",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-05",
+      "name": "Hosted /demo/participant & non-operational QR pass",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-06",
+      "name": "Hosted /demo/organizer read-only dashboard",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-R-320",
+      "name": "Zero horizontal overflow at 320x568",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-R-375",
+      "name": "Zero horizontal overflow at 375x812",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-R-1440",
+      "name": "Zero horizontal overflow at 1440x900",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "id": "HOST-NET",
+      "name": "Zero localhost/emulator/Firebase requests on hosted site",
+      "pass": true,
+      "note": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "forbiddenRequests": []
+}

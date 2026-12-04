@@ -24,6 +24,8 @@ import {
   DEMO_PARTICIPANT_ANNOUNCEMENTS,
   DEMO_PARTICIPANT_MEMBER,
   DEMO_PARTICIPANT_TEAM,
+  DEMO_RESULTS_ITEMS,
+  DEMO_SCHEDULE_ITEMS,
   DEMO_SUPPORT_TICKETS,
 } from '@/data/reviewDemoData';
 import { usePortalContent } from '@/hooks/usePortalContent';
@@ -282,11 +284,25 @@ export function DemoParticipantPage() {
                 </p>
               </div>
             </div>
-            <p className="text-sm text-[#93B4D8]">
-              {snapshot.schedule.length === 0
-                ? 'Official 24-hour schedule is pending confirmation by KLH organizers.'
-                : `${snapshot.schedule.length} schedule session(s) loaded.`}
-            </p>
+            <div className="divide-y divide-[#DCEEFF]/10">
+              {(snapshot.schedule.length > 0 ? snapshot.schedule : DEMO_SCHEDULE_ITEMS).map(
+                (item) => (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[#F7FAFF]">{item.title}</p>
+                      <p className="text-xs text-[#93B4D8]">
+                        {item.dayLabel} • {item.location}
+                      </p>
+                    </div>
+                    {item.trackSlug && (
+                      <span className="rounded border border-[#00C8F5]/30 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                        {item.trackSlug}
+                      </span>
+                    )}
+                  </div>
+                ),
+              )}
+            </div>
           </div>
         )}
 
@@ -302,13 +318,22 @@ export function DemoParticipantPage() {
         )}
 
         {tab === 'results' && (
-          <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+          <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
             <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
-              Qualification &amp; Results
+              Qualification &amp; Results (Sample Demonstration)
             </h2>
-            <p className="mt-2 text-sm text-[#93B4D8]">
-              Team Qualification Status: Pending Evaluation
-            </p>
+            <div className="divide-y divide-[#DCEEFF]/10">
+              {DEMO_RESULTS_ITEMS.map((r) => (
+                <div key={r.id} className="flex items-center justify-between py-2.5 text-sm">
+                  <span className="text-[#F7FAFF]">
+                    {r.teamName} ({r.roundLabel})
+                  </span>
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                    {r.status}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

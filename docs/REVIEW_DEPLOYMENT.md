@@ -9,7 +9,7 @@
 - **Private Repository:** `mokshithmiryalamk/unhackable-development` (Private)
 - **`main` (Development Branch):** Ongoing local development, Firebase Emulator integration, and automated tests.
 - **`review` (Review Branch):** Deliberately approved review checkpoints only. Connected to Render Static Site with `autoDeploy: false` so unfinished `main` commits are never published automatically.
-- **Release Tag:** `review-stage-2.6`
+- **Release Tags:** `review-stage-2.6` (prior), `review-stage-2.7` (current Stage 2.7 release)
 
 ### Updating the Review Website (Same URL)
 1. Complete and verify changes on `main` (`npm run typecheck`, `npm run lint`, `npm test`, `npm run build:review`).

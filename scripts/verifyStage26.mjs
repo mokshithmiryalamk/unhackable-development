@@ -102,24 +102,15 @@ async function main() {
   await publicPage.waitForSelector('h1', { timeout: 10000 });
   await publicPage.waitForTimeout(600);
 
-  const heroCheck = await publicPage.evaluate(() => {
-    const img = document.querySelector('img[src*="hero-nexus"]');
-    return img
-      ? {
-          found: true,
-          complete: img.complete,
-          naturalWidth: img.naturalWidth,
-          naturalHeight: img.naturalHeight,
-          opacity: getComputedStyle(img).opacity,
-        }
-      : { found: false };
-  });
+  const heroSvgVisible = await publicPage
+    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
+    .isVisible();
   record(
     'V26-01',
     'Public Visuals',
-    'Stage 2.6 hero-nexus artwork renders in dark mode',
-    Boolean(heroCheck.found && heroCheck.complete && heroCheck.naturalWidth > 0),
-    { note: JSON.stringify(heroCheck) },
+    'Stage 2.7 hero topology artwork renders in dark mode',
+    heroSvgVisible,
+    { note: JSON.stringify({ heroSvgVisible }) },
   );
   await shot(publicPage, 'public-01-hero-dark-1440.png', false);
   await shot(publicPage, 'public-02-homepage-full-1440.png', true);
@@ -232,7 +223,7 @@ async function main() {
   await alphaPage.waitForTimeout(200);
   await shot(alphaPage, 'participant-03-my-team.png', false);
 
-  await alphaPage.getByRole('button', { name: /My Schedule/i }).first().click();
+  await alphaPage.getByRole('button', { name: /Personalized Timeline/i }).first().click();
   await alphaPage.waitForTimeout(200);
   await shot(alphaPage, 'participant-04-schedule.png', false);
 

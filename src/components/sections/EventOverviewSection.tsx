@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { CountUpNumber } from '@/components/animations/CountUpNumber';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { formatInr } from '@/utils/format';
@@ -57,10 +56,7 @@ export function EventOverviewSection() {
               Sprint Duration
             </dt>
             <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-bold text-[#F7FAFF] tabular-nums">
-              <CountUpNumber
-                value={event.durationHours}
-                formatter={(v) => `${Math.round(v)}h`}
-              />
+              {event.durationHours}h
             </dd>
           </div>
 
@@ -69,7 +65,7 @@ export function EventOverviewSection() {
               Engineering Domains
             </dt>
             <dd className="mt-2 font-[family-name:var(--font-display)] text-4xl font-bold text-[#F7FAFF] tabular-nums">
-              <CountUpNumber value={tracks.filter((t) => t.published).length} />
+              {tracks.filter((t) => t.published).length}
             </dd>
           </div>
 

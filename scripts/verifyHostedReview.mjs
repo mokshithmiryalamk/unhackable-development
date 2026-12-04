@@ -3,7 +3,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 
 const HOSTED_URL = 'https://unhackable2027.onrender.com';
-const OUT_DIR = path.resolve(process.cwd(), 'docs/review/stage-2.6-deployment');
+const OUT_DIR = path.resolve(process.cwd(), 'docs/review/stage-2.7-deployment');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const results = [];
@@ -42,15 +42,14 @@ async function main() {
 
   await page.goto(HOSTED_URL, { waitUntil: 'networkidle' });
   const hasPreviewBanner = await page.getByText(/Development Preview — UNHACKABLE 2027/i).isVisible();
-  const hasHeroNexus = await page.evaluate(() => {
-    const img = document.querySelector('img[src*="hero-nexus"]');
-    return Boolean(img && img.complete && img.naturalWidth > 0);
-  });
+  const hasHeroArtwork = await page
+    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
+    .isVisible();
   const hasNavDropdowns =
     (await page.getByRole('button', { name: /^Event$/i }).count()) > 0 &&
     (await page.getByRole('button', { name: /^Participants$/i }).count()) > 0;
 
-  record('HOST-01', 'Hosted homepage, hero-nexus, navbar & preview notice load', hasPreviewBanner && hasHeroNexus && hasNavDropdowns);
+  record('HOST-01', 'Hosted homepage, topology SVG, navbar & preview notice load', hasPreviewBanner && hasHeroArtwork && hasNavDropdowns);
   await page.screenshot({ path: path.join(OUT_DIR, 'hosted-01-home-dark-1440.png') });
 
   // Light theme
@@ -61,7 +60,7 @@ async function main() {
 
   // Low-Data Mode
   await page.getByRole('button', { name: /Enable low-data mode/i }).first().click();
-  const lowDataOk = (await page.locator('img[src*="hero-nexus"]').count()) === 0;
+  const lowDataOk = await page.getByText(/Low-Data Active/i).isVisible();
   record('HOST-02', 'Low-Data Mode works on hosted site', lowDataOk);
   await page.getByRole('button', { name: /Disable low-data mode/i }).first().click();
 

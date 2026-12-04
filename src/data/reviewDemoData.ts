@@ -3,6 +3,8 @@ import type {
   AuditLogEntry,
   ProfileCorrectionRequest,
   RegistrationRecord,
+  ScheduleItem,
+  ShortlistResultItem,
   SupportTicket,
   TeamMemberRecord,
   TeamRecord,
@@ -44,6 +46,58 @@ export const DEMO_PARTICIPANT_TEAM: TeamRecord = {
 };
 
 export const DEMO_NON_OPERATIONAL_PASS_TOKEN = 'PREVIEW-NON-OPERATIONAL-PASS';
+
+export const DEMO_SCHEDULE_ITEMS: ScheduleItem[] = [
+  {
+    id: 'demo-sch-1',
+    title: 'Sample Check-In & Badge Verification',
+    dayLabel: 'Day 1 (Sample)',
+    category: 'ceremony',
+    startTimeIso: '2027-01-23T08:00:00+05:30',
+    endTimeIso: '2027-01-23T09:30:00+05:30',
+    location: 'Desk 1 (Sample)',
+    status: 'upcoming',
+    published: true,
+    updatedAt: '2026-12-03T09:00:00Z',
+  },
+  {
+    id: 'demo-sch-2',
+    title: 'Sample Cybersecurity Briefing & Rules Sync',
+    dayLabel: 'Day 1 (Sample)',
+    category: 'workshop',
+    trackSlug: 'cybersecurity',
+    startTimeIso: '2027-01-23T10:00:00+05:30',
+    endTimeIso: '2027-01-23T11:00:00+05:30',
+    location: 'Bay A-12 (Sample)',
+    status: 'upcoming',
+    published: true,
+    updatedAt: '2026-12-03T09:00:00Z',
+  },
+  {
+    id: 'demo-sch-3',
+    title: 'Sample Mid-Sprint Checkpoint',
+    dayLabel: 'Day 1 (Sample)',
+    category: 'deadline',
+    startTimeIso: '2027-01-23T20:00:00+05:30',
+    endTimeIso: '2027-01-23T20:30:00+05:30',
+    location: 'Main Hacking Hall (Sample)',
+    status: 'upcoming',
+    published: true,
+    updatedAt: '2026-12-03T09:00:00Z',
+  },
+];
+
+export const DEMO_RESULTS_ITEMS: ShortlistResultItem[] = [
+  {
+    id: 'demo-res-1',
+    roundLabel: 'Round 1 Shortlist (Sample)',
+    teamName: 'CipherForge (Preview Team)',
+    trackSlug: 'cybersecurity',
+    status: 'shortlisted',
+    published: true,
+    updatedAt: '2026-12-03T10:00:00Z',
+  },
+];
 
 export const DEMO_PARTICIPANT_ANNOUNCEMENTS: AnnouncementItem[] = [
   {

@@ -2,8 +2,8 @@
   "total": 15,
   "passed": 15,
   "failed": 0,
-  "transferKB": 150176,
-  "requestCount": 561,
+  "transferKB": 149693,
+  "requestCount": 574,
   "consoleErrors": [],
   "pageErrors": [],
   "failedRequests": [],
@@ -11,9 +11,9 @@
     {
       "id": "V26-01",
       "category": "Public Visuals",
-      "name": "Stage 2.6 hero-nexus artwork renders in dark mode",
+      "name": "Stage 2.7 hero topology artwork renders in dark mode",
       "pass": true,
-      "note": "{\"found\":true,\"complete\":true,\"naturalWidth\":1376,\"naturalHeight\":768,\"opacity\":\"0.9\"}"
+      "note": "{\"heroSvgVisible\":true}"
     },
     {
       "id": "V26-02",

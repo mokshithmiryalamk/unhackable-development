@@ -72,6 +72,8 @@ export function ParticipantPortalPage() {
   });
   const [tab, setTab] = useState<ParticipantTab>('overview');
   const [passQrUrl, setPassQrUrl] = useState('');
+  const [showManualToken, setShowManualToken] = useState(false);
+  const [fullscreenQr, setFullscreenQr] = useState(false);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [privateAnnouncements, setPrivateAnnouncements] = useState<AnnouncementItem[]>([]);
   const [acknowledgements, setAcknowledgements] = useState<AnnouncementAcknowledgement[]>([]);
@@ -382,7 +384,10 @@ export function ParticipantPortalPage() {
       userEmail={member.email}
       groups={navGroups}
       activeId={tab}
-      onSelect={setTab}
+      onSelect={(next) => {
+        setTab(next);
+        setFeedback(null);
+      }}
       onSignOut={() => void participantService.logout()}
       isOffline={isOffline}
     >
@@ -823,8 +828,20 @@ export function ParticipantPortalPage() {
                   </span>
                   <p className="text-xs text-[#93B4D8]">{snapshot.venue.campusName}</p>
                 </div>
-                <Badge tone={pass?.checkedIn ? 'emerald' : 'cyan'}>
-                  {pass?.checkedIn ? 'Checked In' : pass?.status ?? 'Active'}
+                <Badge
+                  tone={
+                    pass?.status === 'revoked' || pass?.status === 'expired'
+                      ? 'red'
+                      : pass?.checkedIn
+                        ? 'emerald'
+                        : 'cyan'
+                  }
+                >
+                  {pass?.status === 'revoked' || pass?.status === 'expired'
+                    ? pass.status
+                    : pass?.checkedIn
+                      ? 'Checked In'
+                      : pass?.status ?? 'Active'}
                 </Badge>
               </div>
 
@@ -836,10 +853,35 @@ export function ParticipantPortalPage() {
                   {team.teamName} • {member.isLeader ? 'Team Leader' : 'Team Member'}
                 </p>
 
-                {passQrUrl && (
-                  <div className="mt-5 inline-block rounded-xl border-4 border-[#00C8F5]/30 bg-[#F7FAFF] p-3.5 shadow-lg">
-                    <img src={passQrUrl} alt="Participant Check-In QR" className="h-44 w-44" />
+                {pass?.status === 'revoked' || pass?.status === 'expired' ? (
+                  <div className="mt-5 rounded-xl border border-red-500/40 bg-red-950/30 p-5 text-xs text-red-200">
+                    This Digital Pass is currently <strong>{pass.status}</strong> and cannot be used
+                    for venue check-in. Contact organizers via Support Tickets.
                   </div>
+                ) : (
+                  passQrUrl && (
+                    <div className="mt-5 flex flex-col items-center gap-3">
+                      <div className="inline-block rounded-xl border-4 border-[#00C8F5]/30 bg-[#F7FAFF] p-3.5 shadow-lg">
+                        <img src={passQrUrl} alt="Participant Check-In QR" className="h-44 w-44" />
+                      </div>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFullscreenQr(true)}
+                          className="rounded-md border border-[#00C8F5]/40 bg-[#062453]/60 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] hover:bg-[#0878F9] hover:text-[#F7FAFF]"
+                        >
+                          Fullscreen QR
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowManualToken((v) => !v)}
+                          className="rounded-md border border-[#DCEEFF]/20 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#DCEEFF]"
+                        >
+                          {showManualToken ? 'Hide Manual Token' : 'Reveal Manual Token'}
+                        </button>
+                      </div>
+                    </div>
+                  )
                 )}
 
                 <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#DCEEFF]/12 bg-[#020817]/70 p-3.5 text-left">
@@ -861,10 +903,10 @@ export function ParticipantPortalPage() {
                   </div>
                   <div>
                     <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
-                      Pass Token
+                      Manual Token
                     </span>
                     <p className="truncate font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
-                      {pass?.opaqueToken ?? 'Pending'}
+                      {showManualToken ? pass?.opaqueToken ?? 'Pending' : '••••-••••-HIDDEN'}
                     </p>
                   </div>
                   <div>
@@ -878,6 +920,33 @@ export function ParticipantPortalPage() {
                 </div>
               </div>
             </div>
+
+            {fullscreenQr && passQrUrl && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Fullscreen Participant QR Pass"
+                onClick={() => setFullscreenQr(false)}
+                className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/90 p-6"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded-2xl bg-[#F7FAFF] p-6 text-center shadow-2xl"
+                >
+                  <img src={passQrUrl} alt="Fullscreen Participant Check-In QR" className="h-72 w-72" />
+                  <p className="mt-3 font-[family-name:var(--font-display)] text-base font-bold text-[#03122E]">
+                    {member.fullName} ({team.teamId})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenQr(false)}
+                    className="mt-4 rounded-lg bg-[#0878F9] px-5 py-2 text-xs font-semibold text-[#F7FAFF]"
+                  >
+                    Close Fullscreen
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4 rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
               <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">

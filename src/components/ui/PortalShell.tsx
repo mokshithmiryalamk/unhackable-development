@@ -133,12 +133,13 @@ export function PortalShell<T extends string>({
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     title={collapsed && !isMobile ? item.label : undefined}
                     onClick={() => {
                       onSelect(item.id);
                       setMobileOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium ${
                       isActive
                         ? 'bg-[#0878F9] text-[#F7FAFF] shadow-sm shadow-[#0878F9]/30'
                         : 'text-[#DCEEFF]/80 hover:bg-[#062453]/60 hover:text-[#F7FAFF]'

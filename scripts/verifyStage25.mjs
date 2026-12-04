@@ -104,38 +104,15 @@ async function main() {
   await publicPage.waitForTimeout(500);
 
   // Investigate Hero Artwork & Low-Data Mode
-  const heroCheck = await publicPage.evaluate(() => {
-    const img = document.querySelector('img[src*="hero-nexus"]');
-    if (!img) return { found: false };
-    const rect = img.getBoundingClientRect();
-    const cs = getComputedStyle(img);
-    const parent = img.parentElement;
-    const overlays = Array.from(parent?.children ?? []).map((el) => ({
-      tag: el.tagName,
-      cls: el.className,
-      z: getComputedStyle(el).zIndex,
-      bg: getComputedStyle(el).backgroundImage,
-    }));
-    return {
-      found: true,
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-      clientWidth: rect.width,
-      clientHeight: rect.height,
-      opacity: cs.opacity,
-      display: cs.display,
-      visibility: cs.visibility,
-      src: img.getAttribute('src'),
-      overlays,
-    };
-  });
+  const heroSvgVisible = await publicPage
+    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
+    .isVisible();
   record(
     'V-01',
     'Visuals',
     'Hero architectural artwork renders in default dark mode',
-    Boolean(heroCheck.found && heroCheck.complete && heroCheck.naturalWidth > 0 && Number(heroCheck.opacity) > 0),
-    { note: JSON.stringify(heroCheck) },
+    heroSvgVisible,
+    { note: JSON.stringify({ heroSvgVisible }) },
   );
   await shot(publicPage, '01-home-dark-1440.png', false);
 
@@ -429,7 +406,11 @@ async function main() {
   // Digital Pass screenshot
   await alphaPage.getByRole('button', { name: /Digital Pass & Venue/i }).first().click();
   await alphaPage.waitForTimeout(300);
-  const passVisible = await alphaPage.getByText(/UNH27-DEMOALPHA01|Digital Participant Pass/i).first().isVisible();
+  const revealBtn = alphaPage.getByRole('button', { name: /Reveal Manual Token/i });
+  if (await revealBtn.isVisible()) await revealBtn.click();
+  const passVisible =
+    (await alphaPage.getByText(/UNH27-DEMOALPHA01/i).first().isVisible()) &&
+    (await alphaPage.locator('img[alt="Participant Check-In QR"]').isVisible());
   await shot(alphaPage, '11-digital-pass.png', false);
   record('G-01', 'Venue/Pass', 'Digital participant pass & QR render in Participant Portal', passVisible);
 

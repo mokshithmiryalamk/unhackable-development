@@ -166,11 +166,13 @@ async function main() {
 
     await partPage.getByRole('button', { name: /Personalized Timeline/i }).click();
     await partPage.waitForSelector('text=My Competition & Logistics Timeline', { timeout: 5000 });
+    await partPage.waitForTimeout(200);
     await shot(partPage, 'participant-timeline.png');
     record('PART-02', 'Participant Personalized Timeline tab', true);
 
     await partPage.getByRole('button', { name: /Digital Pass & Venue/i }).click();
     await partPage.waitForSelector('text=UNHACKABLE 2027 // OFFICIAL PASS', { timeout: 5000 });
+    await partPage.waitForTimeout(200);
     await shot(partPage, 'participant-pass.png');
     record('PART-03', 'Participant Wallet-Style Digital Pass', true);
 
@@ -203,7 +205,8 @@ async function main() {
 
     // Publishing Calendar
     await adminPage.getByRole('button', { name: /Publishing Calendar/i }).click();
-    await adminPage.waitForSelector('text=Publishing Calendar & Draft Queue', { timeout: 5000 });
+    await adminPage.waitForSelector('text=Schedule Draft Publication', { timeout: 5000 });
+    await adminPage.waitForTimeout(200);
     await shot(adminPage, 'admin-publishing.png');
     record('ADM-03', 'Organizer Publishing Calendar view', true);
 

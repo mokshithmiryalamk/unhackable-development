@@ -1,28 +1,174 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildRegistrationCsvExport,
+  computeRegistrationStats,
   DEFAULT_COLUMN_MAPPING,
+  inferColumnMapping,
   parseCsvText,
+  sanitizeCsvCell,
   validateImportRows,
-} from '../src/utils/registrationImport';
+} from '@/utils/registrationImport';
+import type { RegistrationRecord } from '@/types/portal';
 
-describe('Registration CSV import & validation', () => {
-  it('parses valid CSV rows, normalizes emails, and flags missing/invalid rows', () => {
+describe('registrationImport', () => {
+  it('parses valid CSV rows and flags invalid email/track rows', () => {
     const csv = [
       'registrationRef,teamId,teamName,institution,track,leaderEmail,leaderName,memberEmails',
-      'UNH-001,TEAM-01,Cyber Alpha,KLH University,Cybersecurity,Leader@Example.EDU,Leader One,m2@example.edu; m3@example.edu',
-      'UNH-002,TEAM-01,Duplicate Team,KLH University,Networking,dup@example.edu,Leader Two,',
-      ',TEAM-03,Missing Ref,KLH University,AI,bad-email,Leader Three,',
+      'REG-2027-001,TEAM-A1,Cyber Owls,KLH University,Cybersecurity,leader@example.test,Aarav,m2@example.test;m3@example.test',
+      'REG-2027-002,TEAM-A2,Bad Track Team,KLH,Quantum,bad-email,User,',
     ].join('\n');
 
-    const { rows } = parseCsvText(csv);
-    expect(rows).toHaveLength(3);
+    const parsed = parseCsvText(csv);
+    expect(parsed.rows).toHaveLength(2);
 
-    const preview = validateImportRows(rows, DEFAULT_COLUMN_MAPPING, 'batch-1');
+    const preview = validateImportRows(parsed.rows, DEFAULT_COLUMN_MAPPING);
     expect(preview.validRecords).toHaveLength(1);
-    expect(preview.validRecords[0].leaderEmail).toBe('leader@example.edu');
+    expect(preview.invalidRows).toHaveLength(1);
+    expect(preview.validRecords[0].trackSlug).toBe('cybersecurity');
     expect(preview.validRecords[0].members).toHaveLength(3);
-    expect(preview.invalidRows).toHaveLength(2);
-    expect(preview.invalidRows[0].errors.some((e) => e.includes('Duplicate Team ID'))).toBe(true);
-    expect(preview.invalidRows[1].errors.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('infers Google Form headers, supports solo & multi-member teams, flags repeated UTR/email/fee mismatch, and skips idempotent duplicates', () => {
+    const csv = [
+      'Timestamp,Team Name,Team Size,Domain,Leader Name,Leader Email,Leader Phone,College / University,Branch,Year,Member 2 Name,Member 2 Email,Total Registration Fee,UPI Transaction ID / UTR,Payment Screenshot,Declaration',
+      '2027-01-10T10:00:00Z,Solo Cipher,1,Cybersecurity,Riya,riya@example.test,9876543210,KLH University,CSE,3rd,,,450,UTR1001,https://drive.google.com/file/d/1,Yes',
+      '2027-01-10T10:05:00Z,Net Runners,2,Networking,Karan,karan@example.test,9876543211,KLH University,IT,2nd,Mira,mira@example.test,500,UTR1001,https://drive.google.com/file/d/2,Yes',
+      '2027-01-10T10:10:00Z,AI Sparks,2,Artificial Intelligence,Neha,neha@example.test,,KLH University,CSE,4th,Mira Duplicate,mira@example.test,,,,Yes',
+    ].join('\n');
+
+    const parsed = parseCsvText(csv);
+    const mapping = inferColumnMapping(parsed.headers);
+    const preview = validateImportRows(parsed.rows, mapping);
+
+    expect(preview.validRecords).toHaveLength(3);
+    expect(preview.summary.acceptedClean).toBe(1);
+    expect(preview.summary.flaggedForReview).toBe(2);
+
+    // Row 2 has repeated UTR1001 and fee 500 != 900
+    const netRunners = preview.validRecords[1];
+    expect(netRunners.reviewFlags).toContain('repeated_utr');
+    expect(netRunners.reviewFlags).toContain('fee_mismatch');
+    expect(netRunners.paymentVerificationStatus).toBe('flagged');
+    expect(netRunners.expectedFeeInr).toBe(900);
+
+    // Row 3 has duplicate email mira@example.test + missing UTR, screenshot, phone
+    const aiSparks = preview.validRecords[2];
+    expect(aiSparks.reviewFlags).toContain('duplicate_email');
+    expect(aiSparks.reviewFlags).toContain('missing_utr');
+    expect(aiSparks.reviewFlags).toContain('missing_screenshot');
+    expect(aiSparks.reviewFlags).toContain('missing_phone');
+    expect(aiSparks.isIncomplete).toBe(true);
+
+    // Idempotent re-import against already-imported records skips all 3
+    const existing: RegistrationRecord[] = preview.validRecords.map((r, i) => ({
+      ...r,
+      id: `doc-${i}`,
+      createdAt: '2027-01-10T10:20:00Z',
+      updatedAt: '2027-01-10T10:20:00Z',
+    }));
+    const reimport = validateImportRows(parsed.rows, mapping, existing);
+    expect(reimport.validRecords).toHaveLength(0);
+    expect(reimport.summary.duplicateSkipped).toBe(3);
+  });
+
+  it('computes independent registration statistics accurately', () => {
+    const records: RegistrationRecord[] = [
+      {
+        id: '1',
+        registrationRef: 'REG-1',
+        teamId: 'TEAM-1',
+        teamName: 'Solo Alpha',
+        institution: 'KLH',
+        trackSlug: 'cybersecurity',
+        leaderEmail: 'a@example.test',
+        members: [{ email: 'a@example.test', fullName: 'A', isLeader: true, requiresVerification: true }],
+        status: 'confirmed',
+        paymentVerificationStatus: 'verified',
+        reviewFlags: [],
+        isIncomplete: false,
+        createdAt: '2027-01-10T00:00:00Z',
+        updatedAt: '2027-01-10T00:00:00Z',
+      },
+      {
+        id: '2',
+        registrationRef: 'REG-2',
+        teamId: 'TEAM-2',
+        teamName: 'Duo Beta',
+        institution: 'KLH',
+        trackSlug: 'networking',
+        leaderEmail: 'b@example.test',
+        members: [
+          { email: 'b@example.test', fullName: 'B', isLeader: true, requiresVerification: true },
+          { email: 'c@example.test', fullName: 'C', isLeader: false, requiresVerification: true },
+        ],
+        status: 'received',
+        paymentVerificationStatus: 'flagged',
+        reviewFlags: ['repeated_utr'],
+        isIncomplete: true,
+        createdAt: '2027-01-10T00:00:00Z',
+        updatedAt: '2027-01-10T00:00:00Z',
+      },
+    ];
+
+    const stats = computeRegistrationStats(records);
+    expect(stats.totalTeams).toBe(2);
+    expect(stats.totalParticipants).toBe(3);
+    expect(stats.approvedTeams).toBe(1);
+    expect(stats.approvedParticipants).toBe(1);
+    expect(stats.pendingTeams).toBe(1);
+    expect(stats.paymentVerifiedTeams).toBe(1);
+    expect(stats.paymentFlaggedTeams).toBe(1);
+    expect(stats.incompleteTeams).toBe(1);
+    expect(stats.flaggedTeams).toBe(1);
+    expect(stats.soloTeams).toBe(1);
+    expect(stats.multiMemberTeams).toBe(1);
+    expect(stats.domainCounts.cybersecurity.approvedTeams).toBe(1);
+    expect(stats.domainCounts.networking.participants).toBe(2);
+  });
+
+  it('escapes formula injection in CSV exports and supports all export modes', () => {
+    expect(sanitizeCsvCell('=CMD("calc")')).toBe('"\'=CMD(""calc"")"');
+    expect(sanitizeCsvCell('+SUM(A1)')).toBe('"\'+SUM(A1)"');
+    expect(sanitizeCsvCell('-1+1')).toBe('"\'-1+1"');
+    expect(sanitizeCsvCell('@malicious')).toBe('"\'@malicious"');
+    expect(sanitizeCsvCell('  =1+1')).toBe('"\'  =1+1"');
+    expect(sanitizeCsvCell('\t+CMD()')).toBe('"\'\t+CMD()"');
+    expect(sanitizeCsvCell('\n@SUM(A1)')).toBe('"\'\n@SUM(A1)"');
+    expect(sanitizeCsvCell('\u0000=evil')).toBe('"\'\u0000=evil"');
+
+    const records: RegistrationRecord[] = [
+      {
+        id: '1',
+        registrationRef: 'REG-1',
+        teamId: 'TEAM-1',
+        teamName: '=EvilTeam',
+        institution: 'KLH',
+        trackSlug: 'artificial-intelligence',
+        leaderEmail: 'lead@example.test',
+        leaderPhone: '9999999999',
+        paymentUtr: 'UTR999',
+        members: [{ email: 'lead@example.test', fullName: 'Lead', isLeader: true, requiresVerification: true }],
+        status: 'confirmed',
+        paymentVerificationStatus: 'verified',
+        reviewFlags: [],
+        isIncomplete: false,
+        createdAt: '2027-01-10T00:00:00Z',
+        updatedAt: '2027-01-10T00:00:00Z',
+      },
+    ];
+
+    const master = buildRegistrationCsvExport('master', records);
+    expect(master.csv).toContain('"\'=EvilTeam"');
+    expect(master.csv).toContain('"UTR999"');
+
+    const domainCsv = buildRegistrationCsvExport('domain_wise', records);
+    expect(domainCsv.csv).toContain('"artificial-intelligence","1","1","1","1"');
+    expect(domainCsv.csv).not.toContain('UTR999');
+    expect(domainCsv.csv).not.toContain('lead@example.test');
+
+    const summaryCsv = buildRegistrationCsvExport('summary_stats', records);
+    expect(summaryCsv.csv).toContain('"Total Imported Teams","1"');
+    expect(summaryCsv.csv).not.toContain('UTR999');
+    expect(summaryCsv.csv).not.toContain('9999999999');
   });
 });

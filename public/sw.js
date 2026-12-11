@@ -27,8 +27,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never cache private admin routes or cross-origin API/Firestore requests.
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/admin')) {
+  // Never cache private admin/participant routes or cross-origin API/Firestore requests.
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/admin') ||
+    url.pathname.startsWith('/participant')
+  ) {
     return;
   }
 

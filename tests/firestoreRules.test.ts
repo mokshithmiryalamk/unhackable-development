@@ -568,4 +568,47 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
     await assertFails(getDoc(doc(memberADb, 'scheduled_publications/sched1')));
     await assertFails(getDoc(doc(volDb, 'scheduled_publications/sched1')));
   });
+
+  it('14. Restricts registrations and import_batches strictly to organizer and super_admin roles', async () => {
+    const orgDb = testEnv
+      .authenticatedContext('org1', { email: 'org1@klh.edu.in' })
+      .firestore();
+    const editorDb = testEnv
+      .authenticatedContext('ed1', { email: 'editor1@klh.edu.in' })
+      .firestore();
+    const memberADb = testEnv
+      .authenticatedContext('uA1', { email: 'a1@example.test' })
+      .firestore();
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+
+    await assertSucceeds(
+      setDoc(doc(orgDb, 'registrations/reg-29a-check'), {
+        registrationRef: 'REG-29A-1',
+        teamId: 'TEAM-A',
+        teamName: 'Alpha',
+        institution: 'KLH',
+        trackSlug: 'cybersecurity',
+        leaderEmail: 'a1@example.test',
+        status: 'received',
+        paymentVerificationStatus: 'pending',
+        createdAt: '2026-12-11T10:00:00Z',
+        updatedAt: '2026-12-11T10:00:00Z',
+      }),
+    );
+
+    await assertFails(getDoc(doc(anonDb, 'registrations/reg-29a-check')));
+    await assertFails(getDoc(doc(memberADb, 'registrations/reg-29a-check')));
+    await assertFails(getDoc(doc(editorDb, 'registrations/reg-29a-check')));
+    await assertFails(
+      updateDoc(doc(editorDb, 'registrations/reg-29a-check'), {
+        paymentVerificationStatus: 'verified',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(editorDb, 'import_batches/batch-29a'), {
+        fileName: 'test.csv',
+        createdAt: '2026-12-11T10:00:00Z',
+      }),
+    );
+  });
 });

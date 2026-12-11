@@ -747,6 +747,7 @@ export function AdminPage() {
           <RegistrationImportTab
             registrations={registrations}
             actor={actor}
+            organizerRole={session.organizer?.role}
             onRefresh={loadAdminCollections}
             notify={notify}
           />

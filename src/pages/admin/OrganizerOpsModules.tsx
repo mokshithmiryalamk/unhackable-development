@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  AlertTriangle,
   Check,
   CheckSquare,
   Download,
@@ -8,6 +9,7 @@ import {
   Lock,
   Plus,
   QrCode,
+  ShieldAlert,
   Trash2,
   Upload,
   Users,
@@ -19,20 +21,30 @@ import { getFirebaseFunctions } from '@/services/firebaseClient';
 import type {
   CheckInRosterItem,
   OrganizerRecord,
+  OrganizerRole,
   OrganizerTask,
   OrganizerTaskStatus,
+  PaymentVerificationStatus,
   ProfileCorrectionRequest,
   RegistrationRecord,
   RegistrationStatusType,
   SupportInternalNote,
   SupportTicket,
   TeamRecord,
+  TrackSlug,
 } from '@/types/portal';
 import {
+  buildRegistrationCsvExport,
+  computeRegistrationStats,
   DEFAULT_COLUMN_MAPPING,
+  inferColumnMapping,
   parseSpreadsheetFile,
+  REGISTRATION_FEE_PER_PARTICIPANT_INR,
+  serializeCsv,
   validateImportRows,
+  type ColumnMapping,
   type ParsedImportPreview,
+  type RegistrationExportKind,
 } from '@/utils/registrationImport';
 
 interface Actor {
@@ -40,9 +52,7 @@ interface Actor {
   email: string;
 }
 
-function downloadCsv(filename: string, headers: string[], rows: string[][]) {
-  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
+function downloadRawCsv(filename: string, csv: string) {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -52,29 +62,86 @@ function downloadCsv(filename: string, headers: string[], rows: string[][]) {
   URL.revokeObjectURL(url);
 }
 
+function downloadCsv(filename: string, headers: string[], rows: string[][]) {
+  downloadRawCsv(filename, serializeCsv(headers, rows));
+}
+
+const DOMAIN_LABELS: Record<TrackSlug, string> = {
+  cybersecurity: 'Cybersecurity',
+  networking: 'Networking',
+  'artificial-intelligence': 'Artificial Intelligence',
+};
+
+const FLAG_LABELS: Record<string, string> = {
+  repeated_utr: 'Repeated UTR (review)',
+  duplicate_email: 'Repeated participant email',
+  fee_mismatch: 'Fee / team-size mismatch',
+  size_mismatch: 'Declared vs member count mismatch',
+  missing_utr: 'Missing UTR',
+  missing_screenshot: 'Missing payment screenshot',
+  missing_phone: 'Missing leader phone',
+  declaration_missing: 'Declaration not confirmed',
+};
+
+function isSafeHttpUrl(raw: string | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function RegistrationImportTab({
   registrations,
   actor,
+  organizerRole = 'organizer',
   onRefresh,
   notify,
 }: {
   registrations: RegistrationRecord[];
   actor: Actor;
+  organizerRole?: OrganizerRole;
   onRefresh: () => Promise<void>;
   notify: (msg: string) => void;
 }) {
   const [preview, setPreview] = useState<ParsedImportPreview | null>(null);
+  const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
+  const [detectedHeaders, setDetectedHeaders] = useState<string[]>([]);
+  const [columnMapping, setColumnMapping] = useState<ColumnMapping>(DEFAULT_COLUMN_MAPPING);
+  const [showMapping, setShowMapping] = useState(false);
   const [fileName, setFileName] = useState('');
   const [committing, setCommitting] = useState(false);
+
+  const [domainFilter, setDomainFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [paymentFilter, setPaymentFilter] = useState<string>('all');
+  const [reviewFilter, setReviewFilter] = useState<string>('all');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [resolutionNote, setResolutionNote] = useState('');
+
+  const canExportSensitive = organizerRole === 'super_admin' || organizerRole === 'organizer';
+  const stats = computeRegistrationStats(registrations);
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setFileName(file.name);
-    const { rows } = await parseSpreadsheetFile(file);
-    setPreview(validateImportRows(rows, DEFAULT_COLUMN_MAPPING));
+    const { headers, rows } = await parseSpreadsheetFile(file);
+    const inferred = inferColumnMapping(headers);
+    setDetectedHeaders(headers);
+    setRawRows(rows);
+    setColumnMapping(inferred);
+    setPreview(validateImportRows(rows, inferred, registrations));
+  };
+
+  const revalidateMapping = (nextMapping: ColumnMapping) => {
+    setColumnMapping(nextMapping);
+    if (rawRows.length > 0) {
+      setPreview(validateImportRows(rawRows, nextMapping, registrations));
+    }
   };
 
   const handleCommit = async () => {
@@ -90,12 +157,14 @@ export function RegistrationImportTab({
           importedByEmail: actor.email,
           totalRows: preview.totalRows,
           validCount: preview.validRecords.length,
+          flaggedCount: preview.summary.flaggedForReview,
+          duplicateCount: preview.summary.duplicateSkipped,
           invalidCount: preview.invalidRows.length,
           status: 'committed',
           createdAt: now,
         },
         actor,
-        `Imported batch ${fileName} (${preview.validRecords.length} valid)`,
+        `Imported batch ${fileName} (${preview.validRecords.length} valid, ${preview.summary.duplicateSkipped} duplicate skipped)`,
       );
 
       for (const rec of preview.validRecords) {
@@ -104,6 +173,7 @@ export function RegistrationImportTab({
           {
             ...rec,
             importBatchId: batchId,
+            importedAt: rec.importedAt ?? now,
             createdAt: now,
             updatedAt: now,
           },
@@ -112,29 +182,104 @@ export function RegistrationImportTab({
         );
       }
       setPreview(null);
+      setRawRows([]);
+      setDetectedHeaders([]);
       await onRefresh();
-      notify(`Imported ${preview.validRecords.length} registration(s).`);
+      notify(
+        `Imported ${preview.validRecords.length} registration(s) (${preview.summary.duplicateSkipped} duplicate skipped).`,
+      );
     } finally {
       setCommitting(false);
     }
   };
 
-  const updateRegStatus = async (reg: RegistrationRecord, status: RegistrationStatusType) => {
+  const updateRegStatus = async (
+    reg: RegistrationRecord,
+    status: RegistrationStatusType,
+    note?: string,
+  ) => {
+    const payload: Record<string, unknown> = {
+      status,
+      updatedAt: new Date().toISOString(),
+    };
+    if (note?.trim()) {
+      payload.statusNote = note.trim();
+    }
     await adminService.updateItem(
       'registrations',
       reg.id,
-      { status, updatedAt: new Date().toISOString() },
+      payload,
       actor,
-      `Set registration ${reg.registrationRef} status to ${status}`,
+      `Set registration ${reg.registrationRef} status to ${status}${note?.trim() ? ` (${note.trim()})` : ''}`,
     );
     await onRefresh();
     notify(`Updated ${reg.registrationRef} to ${status}.`);
   };
 
-  const filteredRegistrations =
-    statusFilter === 'all'
-      ? registrations
-      : registrations.filter((r) => r.status === statusFilter);
+  const updatePaymentStatus = async (
+    reg: RegistrationRecord,
+    paymentVerificationStatus: PaymentVerificationStatus,
+  ) => {
+    await adminService.updateItem(
+      'registrations',
+      reg.id,
+      {
+        paymentVerificationStatus,
+        updatedAt: new Date().toISOString(),
+      },
+      actor,
+      `Set registration ${reg.registrationRef} payment verification to ${paymentVerificationStatus}`,
+    );
+    await onRefresh();
+    notify(`Payment status for ${reg.registrationRef} set to ${paymentVerificationStatus}.`);
+  };
+
+  const resolveReviewFlags = async (reg: RegistrationRecord) => {
+    const note = resolutionNote.trim() || 'Reviewed and cleared by organizer';
+    await adminService.updateItem(
+      'registrations',
+      reg.id,
+      {
+        reviewFlags: [],
+        isIncomplete: false,
+        reviewResolutionNote: note,
+        updatedAt: new Date().toISOString(),
+      },
+      actor,
+      `Resolved review flags for ${reg.registrationRef}: ${note}`,
+    );
+    setResolutionNote('');
+    await onRefresh();
+    notify(`Cleared review flags for ${reg.registrationRef}.`);
+  };
+
+  const handleExport = (kind: RegistrationExportKind) => {
+    const sensitiveKinds: RegistrationExportKind[] = ['master', 'participants', 'flagged_incomplete'];
+    if (sensitiveKinds.includes(kind) && !canExportSensitive) {
+      notify('Restricted: Only organizers or super_admins can export sensitive contact/payment records.');
+      return;
+    }
+    const { filename, csv } = buildRegistrationCsvExport(kind, filteredRegistrations);
+    downloadRawCsv(filename, csv);
+    notify(`Exported ${filename} (${filteredRegistrations.length} team record(s) in scope).`);
+  };
+
+  const filteredRegistrations = registrations.filter((r) => {
+    if (domainFilter !== 'all' && r.trackSlug !== domainFilter) return false;
+    if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+    if (paymentFilter !== 'all') {
+      const pStatus = r.paymentVerificationStatus ?? 'unverified';
+      if (pStatus !== paymentFilter) return false;
+    }
+    if (reviewFilter === 'flagged' && (r.reviewFlags?.length ?? 0) === 0) return false;
+    if (reviewFilter === 'incomplete' && !r.isIncomplete) return false;
+    if (reviewFilter === 'clean' && (r.isIncomplete || (r.reviewFlags?.length ?? 0) > 0)) {
+      return false;
+    }
+    return true;
+  });
+
+  const inspectedReg = registrations.find((r) => r.id === inspectedId) ?? null;
 
   const regColumns: DataTableColumn<RegistrationRecord>[] = [
     {
@@ -146,28 +291,58 @@ export function RegistrationImportTab({
           <span className="font-mono text-[11px] text-[#00C8F5]">{reg.registrationRef}</span>
           <p className="font-semibold text-white">{reg.teamName}</p>
           <p className="text-[11px] text-slate-400">
-            {reg.teamId} • {reg.trackSlug}
+            {reg.teamId} • {DOMAIN_LABELS[reg.trackSlug] ?? reg.trackSlug}
           </p>
         </div>
       ),
     },
     {
       key: 'members',
-      header: 'Members',
+      header: 'Team / Leader',
       sortValue: (r) => r.members.length,
       render: (reg) => (
-        <span className="text-slate-300">
-          {reg.members.length} ({reg.leaderEmail})
-        </span>
+        <div className="text-xs">
+          <p className="text-slate-200">
+            {reg.members.length} {reg.members.length === 1 ? 'Solo' : 'Members'} •{' '}
+            {reg.leaderName ?? 'Leader'}
+          </p>
+          <p className="text-[11px] text-slate-400">{reg.leaderEmail}</p>
+          {reg.college && <p className="text-[11px] text-slate-500">{reg.college}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'payment',
+      header: 'Payment / Flags',
+      sortValue: (r) => r.paymentVerificationStatus ?? 'unverified',
+      render: (reg) => (
+        <div className="space-y-1 text-[11px]">
+          <span
+            className={`inline-block rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+              reg.paymentVerificationStatus === 'verified'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : reg.paymentVerificationStatus === 'flagged'
+                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                  : 'border-slate-700 bg-slate-950 text-slate-300'
+            }`}
+          >
+            Pay: {reg.paymentVerificationStatus ?? 'unverified'}
+          </span>
+          {(reg.reviewFlags?.length ?? 0) > 0 && (
+            <p className="font-mono text-[10px] text-amber-300">
+              {reg.reviewFlags!.length} flag(s){reg.isIncomplete ? ' • incomplete' : ''}
+            </p>
+          )}
+        </div>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: 'Registration',
       sortValue: (r) => r.status,
       render: (reg) => (
         <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-[#00C8F5] uppercase">
-          {reg.status}
+          {reg.status.replace(/_/g, ' ')}
         </span>
       ),
     },
@@ -176,6 +351,14 @@ export function RegistrationImportTab({
       header: 'Actions',
       render: (reg) => (
         <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setInspectedId((prev) => (prev === reg.id ? null : reg.id))}
+            className="inline-flex items-center gap-1 rounded border border-[#0878F9]/50 bg-[#0878F9]/15 px-2 py-1 text-[10px] text-[#DCEEFF] hover:border-[#00C8F5]"
+          >
+            <Eye className="h-3 w-3" aria-hidden="true" />
+            <span>{inspectedId === reg.id ? 'Hide' : 'Inspect'}</span>
+          </button>
           {(
             ['confirmed', 'under_verification', 'waitlisted', 'rejected'] as RegistrationStatusType[]
           ).map((st) => (
@@ -199,38 +382,275 @@ export function RegistrationImportTab({
 
   return (
     <div className="space-y-6">
+      {/* Registration Statistics */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-        <h2 className="flex items-center gap-2 font-semibold text-white">
-          <Upload className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
-          <span>Import Approved Registrations (CSV / XLSX)</span>
-        </h2>
-        <p className="mt-1 text-xs text-slate-400">
-          Expected columns:{' '}
-          <code>registrationRef, teamId, teamName, institution, track, leaderEmail, leaderName, memberEmails</code>
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">
+              Master Registration Overview
+            </h2>
+            <p className="text-xs text-slate-400">
+              Independent counts separating imported, approved, and payment-verified records (₹
+              {REGISTRATION_FEE_PER_PARTICIPANT_INR}/participant, solo or 2–4 members).
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+            <span className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
+              Solo: {stats.soloTeams}
+            </span>
+            <span className="rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
+              Multi (2–4): {stats.multiMemberTeams}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+            <p className="text-[11px] uppercase text-slate-400">Imported Total</p>
+            <p className="mt-1 text-xl font-bold text-white">{stats.totalTeams} teams</p>
+            <p className="text-xs text-slate-400">{stats.totalParticipants} participants</p>
+          </div>
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+            <p className="text-[11px] uppercase text-emerald-300">Approved (Confirmed)</p>
+            <p className="mt-1 text-xl font-bold text-white">{stats.approvedTeams} teams</p>
+            <p className="text-xs text-emerald-300/80">{stats.approvedParticipants} participants</p>
+          </div>
+          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+            <p className="text-[11px] uppercase text-slate-400">Pending Review</p>
+            <p className="mt-1 text-xl font-bold text-white">
+              {stats.pendingTeams + stats.underVerificationTeams} teams
+            </p>
+            <p className="text-xs text-slate-400">
+              {stats.pendingTeams} received • {stats.underVerificationTeams} verifying
+            </p>
+          </div>
+          <div className="rounded-lg border border-[#0878F9]/30 bg-[#0878F9]/5 p-3">
+            <p className="text-[11px] uppercase text-[#00C8F5]">Payment Verified</p>
+            <p className="mt-1 text-xl font-bold text-white">{stats.paymentVerifiedTeams} teams</p>
+            <p className="text-xs text-slate-400">{stats.paymentFlaggedTeams} payment flagged</p>
+          </div>
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+            <p className="text-[11px] uppercase text-amber-300">Flagged / Incomplete</p>
+            <p className="mt-1 text-xl font-bold text-white">{stats.flaggedTeams} flagged</p>
+            <p className="text-xs text-amber-300/80">{stats.incompleteTeams} incomplete</p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {(['cybersecurity', 'networking', 'artificial-intelligence'] as TrackSlug[]).map((slug) => {
+            const d = stats.domainCounts[slug];
+            return (
+              <div
+                key={slug}
+                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs"
+              >
+                <span className="font-medium text-slate-200">{DOMAIN_LABELS[slug]}</span>
+                <span className="font-mono text-slate-300">
+                  {d.teams} teams ({d.participants} pax) •{' '}
+                  <span className="text-emerald-300">{d.approvedTeams} approved</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Import Section */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold text-white">
+              <Upload className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+              <span>Import Registrations (Google Form CSV / XLSX)</span>
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Auto-maps Google Form headers (teamName, teamSize, track/domain, leaderName/email/phone,
+              college, branch, year, member2–4 or memberEmails, totalFeeInr, paymentUtr,
+              paymentScreenshotUrl, declaration) with idempotent duplicate skipping.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              downloadCsv(
+                'unhackable-google-form-template.csv',
+                [
+                  'Timestamp',
+                  'Team Name',
+                  'Team Size',
+                  'Domain',
+                  'Leader Name',
+                  'Leader Email',
+                  'Leader Phone',
+                  'College / University',
+                  'Branch',
+                  'Year',
+                  'Member 2 Name',
+                  'Member 2 Email',
+                  'Member 3 Name',
+                  'Member 3 Email',
+                  'Member 4 Name',
+                  'Member 4 Email',
+                  'Total Registration Fee',
+                  'UPI Transaction ID / UTR',
+                  'Payment Screenshot',
+                  'Declaration',
+                ],
+                [
+                  [
+                    '2027-01-10T10:00:00Z',
+                    'Sample Packet Sentinels',
+                    '2',
+                    'Cybersecurity',
+                    'Aarav Sample',
+                    'aarav.sample@example.test',
+                    '9876543210',
+                    'KLH University',
+                    'CSE',
+                    '3rd Year',
+                    'Diya Sample',
+                    'diya.sample@example.test',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '900',
+                    'UTR2027SAMPLE01',
+                    'https://drive.google.com/file/d/sample',
+                    'Yes',
+                  ],
+                ],
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Download Synthetic Template</span>
+          </button>
+        </div>
 
         <input
           type="file"
+          aria-label="Upload registration CSV or XLSX file"
           accept=".csv,.xlsx,.xls"
           onChange={(e) => void handleFile(e)}
           className="mt-4 block text-xs text-slate-300"
         />
 
+        {detectedHeaders.length > 0 && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => setShowMapping((v) => !v)}
+              className="text-xs font-medium text-[#00C8F5] hover:underline"
+            >
+              {showMapping ? 'Hide Column Mapping' : `Adjust Column Mapping (${detectedHeaders.length} columns detected)`}
+            </button>
+
+            {showMapping && (
+              <div className="mt-3 grid gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs sm:grid-cols-3">
+                {(
+                  [
+                    ['teamName', 'Team Name'],
+                    ['track', 'Domain / Track'],
+                    ['leaderEmail', 'Leader Email'],
+                    ['leaderName', 'Leader Name'],
+                    ['leaderPhone', 'Leader Phone'],
+                    ['institution', 'College / Institution'],
+                    ['teamSize', 'Team Size'],
+                    ['totalFeeInr', 'Total Fee'],
+                    ['paymentUtr', 'UPI UTR'],
+                    ['paymentScreenshotUrl', 'Screenshot Link'],
+                    ['memberEmails', 'Member Emails (list)'],
+                    ['declarationAccepted', 'Declaration'],
+                  ] as Array<[keyof ColumnMapping, string]>
+                ).map(([fieldKey, label]) => (
+                  <label key={fieldKey} className="block">
+                    <span className="text-[11px] text-slate-400">{label}</span>
+                    <select
+                      value={columnMapping[fieldKey] ?? ''}
+                      onChange={(e) =>
+                        revalidateMapping({ ...columnMapping, [fieldKey]: e.target.value })
+                      }
+                      className="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                    >
+                      <option value="">-- Not mapped --</option>
+                      {detectedHeaders.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {preview && (
           <div className="mt-4 space-y-3 rounded-lg border border-slate-800 bg-slate-950 p-4 text-xs">
-            <p className="text-slate-200">
-              Preview: <strong>{preview.validRecords.length}</strong> valid rows,{' '}
-              <strong className="text-amber-300">{preview.invalidRows.length}</strong> invalid rows.
-            </p>
-            {preview.invalidRows.length > 0 && (
-              <ul className="max-h-32 overflow-y-auto text-red-300">
-                {preview.invalidRows.map((inv) => (
-                  <li key={inv.rowNumber}>
-                    Row {inv.rowNumber}: {inv.errors.join(', ')}
-                  </li>
-                ))}
-              </ul>
+            <div className="flex flex-wrap gap-3 text-slate-200">
+              <span>
+                Total Rows: <strong>{preview.totalRows}</strong>
+              </span>
+              <span className="text-emerald-300">
+                Clean Accepted: <strong>{preview.summary.acceptedClean}</strong>
+              </span>
+              <span className="text-amber-300">
+                Flagged for Review: <strong>{preview.summary.flaggedForReview}</strong>
+              </span>
+              <span className="text-amber-200">
+                Incomplete: <strong>{preview.summary.incompleteCount}</strong>
+              </span>
+              <span className="text-sky-300">
+                Duplicates Skipped: <strong>{preview.summary.duplicateSkipped}</strong>
+              </span>
+              <span className="text-red-300">
+                Rejected (Invalid): <strong>{preview.summary.rejectedInvalid}</strong>
+              </span>
+            </div>
+
+            {preview.flaggedRecords.length > 0 && (
+              <div className="rounded border border-amber-500/30 bg-amber-500/5 p-2.5 text-amber-200">
+                <p className="font-semibold">Flagged rows (imported for organizer review):</p>
+                <ul className="mt-1 max-h-28 overflow-y-auto space-y-0.5">
+                  {preview.flaggedRecords.map((rec) => (
+                    <li key={rec.registrationRef}>
+                      {rec.teamName} ({rec.registrationRef}):{' '}
+                      {(rec.reviewFlags ?? []).map((f) => FLAG_LABELS[f] ?? f).join(', ')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
+
+            {preview.duplicateRows.length > 0 && (
+              <div className="rounded border border-sky-500/30 bg-sky-500/5 p-2.5 text-sky-200">
+                <p className="font-semibold">Idempotent duplicate rows (skipped):</p>
+                <ul className="mt-1 max-h-24 overflow-y-auto space-y-0.5">
+                  {preview.duplicateRows.map((dup) => (
+                    <li key={dup.rowNumber}>
+                      Row {dup.rowNumber}: {dup.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {preview.invalidRows.length > 0 && (
+              <div className="rounded border border-red-500/30 bg-red-500/5 p-2.5 text-red-300">
+                <p className="font-semibold">Rejected invalid rows:</p>
+                <ul className="mt-1 max-h-24 overflow-y-auto space-y-0.5">
+                  {preview.invalidRows.map((inv) => (
+                    <li key={inv.rowNumber}>
+                      Row {inv.rowNumber}: {inv.errors.join(', ')}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <button
               type="button"
               disabled={committing || preview.validRecords.length === 0}
@@ -243,6 +663,142 @@ export function RegistrationImportTab({
         )}
       </div>
 
+      {/* Inspected Registration Drawer */}
+      {inspectedReg && (
+        <div className="rounded-xl border border-[#0878F9]/50 bg-slate-900/80 p-5 text-xs">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <span className="font-mono text-[11px] text-[#00C8F5]">
+                {inspectedReg.registrationRef} • {inspectedReg.teamId}
+              </span>
+              <h3 className="mt-0.5 text-base font-bold text-white">{inspectedReg.teamName}</h3>
+              <p className="text-slate-400">
+                {DOMAIN_LABELS[inspectedReg.trackSlug]} • {inspectedReg.college ?? inspectedReg.institution}
+                {inspectedReg.branch ? ` • ${inspectedReg.branch}` : ''}
+                {inspectedReg.yearOfStudy ? ` (${inspectedReg.yearOfStudy})` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInspectedId(null)}
+              className="rounded border border-slate-700 p-1 text-slate-300 hover:text-white"
+              aria-label="Close registration details"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950 p-3">
+              <p className="font-semibold text-slate-200">Team Members ({inspectedReg.members.length})</p>
+              <ul className="space-y-1.5">
+                {inspectedReg.members.map((m) => (
+                  <li key={m.email} className="flex items-center justify-between text-slate-300">
+                    <span>
+                      {m.fullName} ({m.email})
+                    </span>
+                    <span className="rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[10px]">
+                      {m.isLeader ? 'Leader' : 'Member'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="pt-1 text-slate-400">
+                Leader Phone: <strong className="text-slate-200">{inspectedReg.leaderPhone || 'Not provided'}</strong>
+              </p>
+              <p className="text-slate-400">
+                Source: <span className="font-mono">{inspectedReg.registrationSource ?? 'csv_import'}</span>
+                {inspectedReg.importedAt ? ` • Imported ${inspectedReg.importedAt.slice(0, 10)}` : ''}
+              </p>
+            </div>
+
+            <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950 p-3">
+              <p className="font-semibold text-slate-200">Payment & Verification</p>
+              <p className="text-slate-300">
+                Fee Reported:{' '}
+                <strong>
+                  {inspectedReg.totalFeeInr !== undefined ? `₹${inspectedReg.totalFeeInr}` : 'Not provided'}
+                </strong>{' '}
+                (Expected: ₹
+                {inspectedReg.expectedFeeInr ??
+                  inspectedReg.members.length * REGISTRATION_FEE_PER_PARTICIPANT_INR}
+                )
+              </p>
+              <p className="text-slate-300">
+                UTR: <span className="font-mono">{inspectedReg.paymentUtr || 'Missing'}</span>
+              </p>
+              <p className="text-slate-300">
+                Screenshot:{' '}
+                {isSafeHttpUrl(inspectedReg.paymentScreenshotUrl) ? (
+                  <a
+                    href={inspectedReg.paymentScreenshotUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#00C8F5] underline"
+                  >
+                    Open Drive Proof
+                  </a>
+                ) : (
+                  <span className="text-slate-500">Not provided</span>
+                )}
+              </p>
+
+              <div className="flex flex-wrap gap-1 pt-1">
+                {(['verified', 'pending', 'flagged', 'unverified'] as PaymentVerificationStatus[]).map(
+                  (pst) => (
+                    <button
+                      key={pst}
+                      type="button"
+                      onClick={() => void updatePaymentStatus(inspectedReg, pst)}
+                      className={`rounded border px-2 py-1 text-[10px] uppercase ${
+                        (inspectedReg.paymentVerificationStatus ?? 'unverified') === pst
+                          ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                          : 'border-slate-700 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      Pay: {pst}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          </div>
+
+          {((inspectedReg.reviewFlags?.length ?? 0) > 0 || inspectedReg.isIncomplete) && (
+            <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3">
+              <p className="flex items-center gap-1.5 font-semibold text-amber-200">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                <span>Review Flags & Incomplete Checks</span>
+              </p>
+              <p className="mt-1 text-amber-100">
+                {(inspectedReg.reviewFlags ?? []).map((f) => FLAG_LABELS[f] ?? f).join(' • ') ||
+                  'Marked incomplete'}
+                {inspectedReg.duplicateOfTeamId
+                  ? ` (Matches Team ${inspectedReg.duplicateOfTeamId})`
+                  : ''}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={resolutionNote}
+                  onChange={(e) => setResolutionNote(e.target.value)}
+                  placeholder="Optional organizer resolution note..."
+                  className="flex-1 min-w-[200px] rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => void resolveReviewFlags(inspectedReg)}
+                  className="rounded bg-amber-500 px-3 py-1.5 font-semibold text-slate-950"
+                >
+                  Mark Flags Resolved
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Table + Search / Filters / Exports */}
       <DataTable
         rows={filteredRegistrations}
         getRowId={(r) => r.id}
@@ -250,15 +806,31 @@ export function RegistrationImportTab({
         selectable
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
-        searchPlaceholder="Search by ref, team ID, name, or leader..."
+        searchPlaceholder="Search by ref, team ID, name, email, phone, UTR, or college..."
         searchPredicate={(r, q) =>
           r.registrationRef.toLowerCase().includes(q) ||
           r.teamId.toLowerCase().includes(q) ||
           r.teamName.toLowerCase().includes(q) ||
-          r.leaderEmail.toLowerCase().includes(q)
+          r.leaderEmail.toLowerCase().includes(q) ||
+          (r.leaderPhone ?? '').toLowerCase().includes(q) ||
+          (r.paymentUtr ?? '').toLowerCase().includes(q) ||
+          (r.college ?? r.institution).toLowerCase().includes(q)
         }
+        emptyMessage="No registration records match the active filters."
         toolbarExtra={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter registrations by domain"
+              value={domainFilter}
+              onChange={(e) => setDomainFilter(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
+            >
+              <option value="all">All Domains</option>
+              <option value="cybersecurity">Cybersecurity</option>
+              <option value="networking">Networking</option>
+              <option value="artificial-intelligence">Artificial Intelligence</option>
+            </select>
+
             <select
               aria-label="Filter registrations by status"
               value={statusFilter}
@@ -271,6 +843,31 @@ export function RegistrationImportTab({
               <option value="under_verification">Under Verification</option>
               <option value="waitlisted">Waitlisted</option>
               <option value="rejected">Rejected</option>
+            </select>
+
+            <select
+              aria-label="Filter registrations by payment status"
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
+            >
+              <option value="all">All Payments</option>
+              <option value="verified">Payment Verified</option>
+              <option value="pending">Payment Pending</option>
+              <option value="flagged">Payment Flagged</option>
+              <option value="unverified">Payment Unverified</option>
+            </select>
+
+            <select
+              aria-label="Filter registrations by review completeness"
+              value={reviewFilter}
+              onChange={(e) => setReviewFilter(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
+            >
+              <option value="all">All Records</option>
+              <option value="flagged">Flagged ({stats.flaggedTeams})</option>
+              <option value="incomplete">Incomplete ({stats.incompleteTeams})</option>
+              <option value="clean">Clean Only</option>
             </select>
 
             {selectedIds.length > 0 && (
@@ -322,26 +919,56 @@ export function RegistrationImportTab({
 
             <button
               type="button"
-              onClick={() =>
-                downloadCsv(
-                  'unhackable-registrations-summary.csv',
-                  ['registrationRef', 'teamId', 'teamName', 'track', 'status', 'memberCount'],
-                  filteredRegistrations.map((r) => [
-                    r.registrationRef,
-                    r.teamId,
-                    r.teamName,
-                    r.trackSlug,
-                    r.status,
-                    String(r.members.length),
-                  ]),
-                )
-              }
+              onClick={() => handleExport('summary_stats')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Export Summary CSV</span>
+              <span>Summary Stats CSV</span>
             </button>
-          </>
+
+            <button
+              type="button"
+              onClick={() => handleExport('domain_wise')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Domain Counts CSV</span>
+            </button>
+
+            {canExportSensitive ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleExport('master')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#0878F9]/50 bg-[#0878F9]/15 px-3 py-1.5 text-xs text-white hover:border-[#00C8F5]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Master CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('participants')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Participants CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExport('flagged_incomplete')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 px-3 py-1.5 text-xs text-amber-200 hover:border-amber-400"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Flagged CSV</span>
+                </button>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded border border-slate-700 px-2.5 py-1.5 text-[11px] text-slate-400">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                <span>Sensitive exports restricted to organizer/super_admin</span>
+              </span>
+            )}
+          </div>
         }
       />
     </div>

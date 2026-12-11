@@ -104,18 +104,18 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 15 | Create digital jury evaluation form if required | Pending | Conditional on committee confirmation; automated online judging remains outside current scope unless explicitly requested by the committee. |
 | 16 | Test all forms | Partial | Internal login, activation, registration status checker, team profile, support ticket, and organizer forms are tested via Playwright; external registration forms are external. |
 | 17 | Check form submission confirmation | Partial | Internal forms display confirmation states and audit logs; external registration form confirmations depend on the external platform. |
-| 18 | Create master registration database | Partial | Firestore `registrations`, `teams`, and `team_members` schemas, Security Rules, and emulator fixtures exist; awaiting live external export & production Firebase approval. |
-| 19 | Maintain registration records | Partial | Organizer CSV/XLSX import, approval, and revocation Cloud Functions are verified on emulators; live operational records await registration opening. |
-| 20 | Remove duplicate registrations | Partial | `registrationImport.ts` performs duplicate detection/idempotent upsert by registration reference and email; awaiting live export format confirmation. |
-| 21 | Identify incomplete registrations | Partial | Admin registrations table filters by status (`under_verification`, `action_required`, `pending_activation`); live data pending. |
-| 22 | Maintain team contact details | Partial | `teams` schema and leader/organizer edit flows exist; awaiting confirmed required contact fields from registration export. |
-| 23 | Maintain participant contact details | Partial | `team_members` and `registrations` store registered participant emails/metadata; awaiting live import data. |
+| 18 | Create master registration database | Partial | Firestore `registrations`, `teams`, and `team_members` schemas updated for solo/2–4 member Google Form fields, separate approval/payment/activation states, and emulator verification; awaiting live Google Form response export. |
+| 19 | Maintain registration records | Partial | Organizer CSV/XLSX import with Google Form header auto-mapping, column mapping adjustment, inspection drawer, payment status updates, and audit logs verified on emulators; live operational records await registration opening. |
+| 20 | Remove duplicate registrations | Partial | `registrationImport.ts` performs idempotent re-import skipping, repeated email detection, and repeated UTR review flagging without silent deletion/merging; awaiting live export format confirmation. |
+| 21 | Identify incomplete registrations | Partial | Automated detection of missing UTR/screenshot/phone/declaration and fee/size mismatches (`₹450`/participant), with flagged/incomplete filters and organizer resolution workflow. |
+| 22 | Maintain team contact details | Partial | Master registration & team records store leader phone, email, college, branch, and year; awaiting live registration export. |
+| 23 | Maintain participant contact details | Partial | `registrations.members`, `team_members`, and participant CSV export maintain individual member names, emails, and roles; awaiting live import data. |
 | 24 | Maintain emergency contact details | Pending | Dedicated emergency contact field is not yet in the registration import schema pending external registration field confirmation. |
-| 25 | Export registration data | Partial | Authorized organizer CSV/JSON exports exist in `AdminPage.tsx`; pending live registration dataset. |
-| 26 | Share updated team count | Partial | Live team counters render in Organizer Overview (`AdminPage.tsx`); pending live registrations. |
-| 27 | Share updated student count | Partial | Participant/activated-member metrics are tracked in Organizer Overview; pending live registrations. |
-| 28 | Share stream-wise team counts | Partial | Track/domain breakdown is supported in team data and organizer views; pending live registrations. |
-| 29 | Share stream-wise student counts | Pending | Aggregate stream-wise student count reporting view is not yet dedicated; depends on confirmed team-size/import fields. |
+| 25 | Export registration data | Partial | Role-gated CSV exports (`Master`, `Participants`, `Flagged/Incomplete`, `Domain Counts`, `Summary Stats`) with spreadsheet formula-injection neutralization implemented; pending live registration dataset. |
+| 26 | Share updated team count | Partial | Independent team counts (imported, approved, pending, solo vs 2–4 member) render in Organizer Registrations Overview; pending live registrations. |
+| 27 | Share updated student count | Partial | Independent participant counts (imported vs approved) render in Organizer Registrations Overview; pending live registrations. |
+| 28 | Share stream-wise team counts | Partial | Domain-wise team counts (Cybersecurity, Networking, Artificial Intelligence) with approved breakdown render in Organizer Registrations Overview and CSV export; pending live registrations. |
+| 29 | Share stream-wise student counts | Partial | Domain-wise participant counts render in Organizer Registrations Overview and Domain Counts CSV export; awaiting live registration dataset. |
 | 30 | Share room allocation data | Deferred | Team `venueRoom` / `reportingDesk` assignment and participant display are implemented in code; physical room allocations are deferred until venue planning. |
 | 31 | Prepare final registration report | Pending | Depends on closed registration cycle and live master registration dataset. |
 | 32 | Generate QR codes if required | Completed | Participant digital pass QR generation (`qrcode`), fullscreen modal, and `verifyAndCheckInPass` validation are implemented and verified. |
@@ -129,9 +129,9 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 40 | Support technical requirements during the event | Deferred | Live Hub, real-time timer controls, emergency notices, and support desk are ready in code; live event-day operations occur on 23 January 2027. |
 | 41 | Restrict participant data access to authorised organisers | Completed | Deny-by-default `firestore.rules`, role-based organizer/volunteer least privilege, cross-team isolation, and Cloud Function auth checks verified by 13 Rules + 7 Integration tests. |
 
-**Stage 2.8 Roadmap Totals:** Completed: 8 (`1, 4, 8, 9, 10, 32, 38, 41`), Partial: 19 (`2, 3, 5, 6, 16–23, 25–28, 33, 37, 39`), Pending: 7 (`7, 14, 15 [conditional], 24, 29, 31, 36`), External Dependency: 3 (`11, 12, 13`), Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
+**Stage 2.9A Roadmap Totals:** Completed: 8 (`1, 4, 8, 9, 10, 32, 38, 41`), Partial: 20 (`2, 3, 5, 6, 16–23, 25–29, 33, 37, 39`), Pending: 6 (`7, 14, 15 [conditional], 24, 31, 36`), External Dependency: 3 (`11, 12, 13`), Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
 
-**Verification Distinction:** Local emulator verification, `dist-review` standalone verification, and `117/117` regression checks are complete; production launch remains gated on external registration link/schema confirmation, committee approvals, and explicit deployment authorization.
+**Verification Distinction:** Local emulator verification, `dist-review` standalone verification (including `/results` and `/support` missing-route checks with 0 overflow and 0 console/page errors), and `117/117` regression checks are complete; production launch remains gated on external registration link/schema confirmation, committee approvals, and explicit deployment authorization.
 
 #### Confirmed External Registration Details (Pending Final Spreadsheet & Link Approval)
 - **Registration Platform:** Existing Google Form created by overall EC (Tech Head has editing access).

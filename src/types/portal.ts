@@ -335,11 +335,21 @@ export interface ContactInfo {
   isConfirmed: boolean;
 }
 
+export type PaymentVerificationStatus =
+  | 'unverified'
+  | 'pending'
+  | 'verified'
+  | 'flagged';
+
 export interface RegistrationMemberEntry {
   email: string;
   fullName: string;
   isLeader: boolean;
   requiresVerification: boolean;
+  phone?: string;
+  college?: string;
+  branch?: string;
+  yearOfStudy?: string;
 }
 
 export interface RegistrationRecord {
@@ -350,9 +360,27 @@ export interface RegistrationRecord {
   institution: string;
   trackSlug: TrackSlug;
   leaderEmail: string;
+  leaderName?: string;
+  leaderPhone?: string;
+  college?: string;
+  branch?: string;
+  yearOfStudy?: string;
+  declaredTeamSize?: number;
   members: RegistrationMemberEntry[];
   status: RegistrationStatusType;
   statusNote?: string;
+  paymentVerificationStatus?: PaymentVerificationStatus;
+  totalFeeInr?: number;
+  expectedFeeInr?: number;
+  paymentUtr?: string;
+  paymentScreenshotUrl?: string;
+  declarationAccepted?: boolean;
+  registrationSource?: string;
+  importedAt?: string;
+  reviewFlags?: string[];
+  isIncomplete?: boolean;
+  duplicateOfTeamId?: string;
+  reviewResolutionNote?: string;
   importBatchId?: string;
   createdAt: string;
   updatedAt: string;

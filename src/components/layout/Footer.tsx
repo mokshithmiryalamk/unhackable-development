@@ -89,10 +89,7 @@ export function Footer() {
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]"
                   aria-hidden="true"
                 />
-                <span>
-                  {event.proposedDatesLabel}
-                  {!event.isConfirmedByOrganizers && ' (Preliminary)'}
-                </span>
+                <span>{event.proposedDatesLabel}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin
@@ -151,6 +148,31 @@ export function Footer() {
               : snapshot.source === 'cache'
                 ? 'Content Mode: Cached Snapshot'
                 : 'Content Mode: Live Synchronized'}
+          </p>
+        </div>
+
+        {/* Restrained Final Signal-Flow Motif & Oversized Wordmark (D21) */}
+        <div
+          aria-hidden="true"
+          className="mt-8 overflow-hidden border-t border-[#DCEEFF]/10 pt-5 pb-6 text-center select-none"
+        >
+          <svg viewBox="0 0 1200 24" className="mx-auto mb-4 h-6 w-full max-w-4xl opacity-60" fill="none">
+            <path
+              d="M0 14 C 240 2, 420 22, 600 12 C 780 2, 960 22, 1200 10"
+              stroke="#00C8F5"
+              strokeWidth="1.2"
+              strokeOpacity="0.45"
+            />
+            <path
+              d="M0 18 C 280 24, 480 4, 680 14 C 860 22, 1020 8, 1200 16"
+              stroke="#0878F9"
+              strokeWidth="1"
+              strokeOpacity="0.4"
+            />
+            <circle cx="600" cy="12" r="3" fill="#00C8F5" />
+          </svg>
+          <p className="font-[family-name:var(--font-display)] text-[clamp(2.4rem,11vw,8.5rem)] leading-none font-bold tracking-[-0.05em] text-[#DCEEFF]/12">
+            UNHACKABLE
           </p>
         </div>
       </div>

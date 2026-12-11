@@ -63,7 +63,7 @@ export function HomePortalPreviewSection() {
           {sectionVisibility.venue && (
             <div className="lg:col-span-5">
               <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
-                05 // Location &amp; Access
+                06 // Location &amp; Access
               </span>
               <h2
                 id="portal-directory-heading"

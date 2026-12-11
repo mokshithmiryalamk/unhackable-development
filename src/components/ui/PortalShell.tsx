@@ -80,13 +80,19 @@ export function PortalShell<T extends string>({
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-[#DCEEFF]/12 px-4 py-4">
         {(!collapsed || isMobile) && (
-          <div className="min-w-0">
-            <p className="truncate font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[#F7FAFF]">
-              {brandLabel}
-            </p>
-            <p className="truncate font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#00C8F5] uppercase">
-              {brandSublabel}
-            </p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-[#00C8F5] to-[#0878F9]"
+            />
+            <div className="min-w-0">
+              <p className="truncate font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-[#F7FAFF]">
+                {brandLabel}
+              </p>
+              <p className="truncate font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#00C8F5] uppercase">
+                {brandSublabel}
+              </p>
+            </div>
           </div>
         )}
         {!isMobile ? (

@@ -1,6 +1,6 @@
 # UNHACKABLE 2027 — External Review Deployment Guide
 
-**Purpose:** Host the Stage 2.6 external review checkpoint on a **Render Static Site** connected to a **private GitHub repository** (`unhackable-development`) so faculty, organizers, and reviewers can evaluate the UI/UX without exposing local Firebase Emulators, real participant records, or production Firebase credentials.
+The Stage 2.7 external review release (`63e037d`) is hosted on a **Render Static Site** connected to the **private GitHub repository** `unhackable-development`. Faculty, organizers, and reviewers can evaluate the platform using isolated fictional data.
 
 ---
 
@@ -57,7 +57,7 @@
 - **Service Type:** Static Site (Free tier, HTTPS enabled, `autoDeploy: false`, no paid compute/DB/workers)
 - **SPA Rewrite:** `/*` → `/index.html` (`rewrite`)
 - **Cache Headers:** `no-cache, no-store, must-revalidate` on `/index.html` and `/sw.js`; immutable 1-year cache on `/assets/*`.
-- **Hosted Verification (`scripts/verifyHostedReview.mjs`):** `10/10` passed (`0` console errors, `0` page errors, `0` localhost/emulator/Firebase requests); screenshots & JSON stored in `docs/review/stage-2.6-deployment/`.
+- **Hosted verification** — The saved Stage 2.7 run of `scripts/verifyHostedReview.mjs` recorded 10/10 passes, zero console or page errors, and zero localhost, emulator, or Firebase requests. Local screenshots and JSON are in `docs/review/stage-2.7-deployment/`. Prior Stage 2.6 evidence is in `docs/review/stage-2.6-deployment/`.
 
 ---
 

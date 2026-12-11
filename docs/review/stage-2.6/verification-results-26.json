@@ -2,8 +2,8 @@
   "total": 15,
   "passed": 15,
   "failed": 0,
-  "transferKB": 149693,
-  "requestCount": 574,
+  "transferKB": 155346,
+  "requestCount": 704,
   "consoleErrors": [],
   "pageErrors": [],
   "failedRequests": [],
@@ -11,7 +11,7 @@
     {
       "id": "V26-01",
       "category": "Public Visuals",
-      "name": "Stage 2.7 hero topology artwork renders in dark mode",
+      "name": "Stage 2.7 Digital Core 3D / fallback artwork renders in dark mode",
       "pass": true,
       "note": "{\"heroSvgVisible\":true}"
     },

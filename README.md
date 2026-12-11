@@ -2,8 +2,7 @@
 
 Official cybersecurity hackathon information and live event management portal for **KLH University**.
 
-> **Current Status:** Stage 2.3 — Advanced UI/UX, Feature Expansion & Integrated Firebase Foundation.  
-> All 17 approved public features, About anchor navigation fix, Light/Dark theme toggle, Live Hub, Venue Display, PWA manifest/SW, Firebase Firestore/Auth/Security Rules foundation, and Organizer Control Centre are implemented. Local mode is active until Firebase project credentials (`.env.local`) are supplied.
+> **Current status** — Stage 2.7 Polish & Review Release (`63e037d`, `review-stage-2.7`). The platform includes the public website, a participant portal with private team workspaces, and a role-based organizer operations centre. The [external review build](docs/REVIEW_DEPLOYMENT.md) uses fictional data and runs independently of Firebase.
 
 ---
 
@@ -17,16 +16,16 @@ Official cybersecurity hackathon information and live event management portal fo
 **Backend & Security Foundation**
 - Firebase SDK (`firebase` — Auth, Firestore, Messaging)
 - `firestore.rules` (deny-by-default RBAC, draft/published separation, immutable audit logs)
-- `firebase.json` (Firestore Rules + Auth/Firestore Emulator Suite config)
+- `firebase.json` (Firestore Rules and Auth, Firestore, and Functions emulators)
 
 **Testing & Linting**
-- Vitest `4.1.12` • ESLint `10.16.0` + `typescript-eslint` `8.74.0`
+- Vitest `4.1.12` • Playwright verification scripts • ESLint `10.16.0` + `typescript-eslint` `8.74.0`
 
 ---
 
-## Public & Organizer Routes
+## Public, Participant & Organizer Routes
 
-- `/` — Flagship portal (Hero + Countdown, Announcement Ticker, Event Scale, Mission `#about`, Tracks Dossier, Prize Monolith, Venue & Directory)
+- `/` — Event overview, topology artwork, countdown, mission, competition domains, participation steps, prizes, and venue
 - `/about` — Expanded About page (`/#about` anchor also works across all routes)
 - `/live` — Live Hackathon Hub (event phase, current round, countdowns, alerts, updates)
 - `/schedule` — 24-hour timeline (`Asia/Kolkata`) with local bookmarks & `.ics` calendar export
@@ -39,14 +38,15 @@ Official cybersecurity hackathon information and live event management portal fo
 - `/gallery` — Category-filtered event gallery with lightbox
 - `/faq` — Dedicated FAQs page
 - `/display` — Full-screen auditorium/projector display mode
-- `/admin` — Firebase Auth-gated Organizer Control Centre
+- `/register-status`, `/activate`, `/login`, `/participant/*` — External registration status, individual account activation and sign-in, and the private team workspace
+- `/admin` — Role-based organizer operations centre
 
 ---
 
 ## Firebase & Organizer Provisioning
 
 1. Copy `.env.example` to `.env.local`.
-2. For local emulator testing, set `VITE_DATA_SOURCE_MODE=emulator` and run Firebase Emulators (`firebase.json` configures Auth `9099` and Firestore `8080`).
+2. For local full-stack development, set `VITE_DATA_SOURCE_MODE=emulator`, run `npm run emulators:start`, and seed fictional data with `npm run emulators:seed`.
 3. For live Firebase, set `VITE_DATA_SOURCE_MODE=firebase` and populate `VITE_FIREBASE_*` keys.
 4. Provision the initial `super_admin` in Firebase Auth and create `organizers/{uid}` in Firestore with `{ uid, email, displayName, role: "super_admin", active: true, updatedAt }`.
 5. Deploy `firestore.rules` via `firebase deploy --only firestore:rules` before opening public writes/reads.
@@ -59,7 +59,9 @@ Official cybersecurity hackathon information and live event management portal fo
 | :--- | :--- |
 | `npm run dev` | Start Vite development server |
 | `npm run build` | Run `tsc -b` and `vite build` |
+| `npm run build:review` | Build the standalone review site in `dist-review` |
 | `npm run typecheck` | Run TypeScript strict check |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run Vitest unit tests |
+| `npm test` | Run Vitest, with emulators required for integration coverage |
+| `npm run test:rules` | Run Firestore rules checks with the Firestore emulator |
 | `npm run preview` | Preview production `dist/` build |

@@ -18,7 +18,7 @@
       "category": "Performance",
       "name": "Homepage initial load & transfer",
       "pass": true,
-      "note": "requests=96, transferKB=19393, {\"domContentLoadedMs\":1800,\"loadEventMs\":1802}"
+      "note": "requests=86, transferKB=25341, {\"domContentLoadedMs\":368,\"loadEventMs\":392}"
     },
     {
       "id": "V-02",

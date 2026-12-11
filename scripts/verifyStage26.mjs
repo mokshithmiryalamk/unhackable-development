@@ -102,13 +102,14 @@ async function main() {
   await publicPage.waitForSelector('h1', { timeout: 10000 });
   await publicPage.waitForTimeout(600);
 
-  const heroSvgVisible = await publicPage
-    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
-    .isVisible();
+  const heroSvgVisible =
+    (await publicPage
+      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+      .count()) > 0;
   record(
     'V26-01',
     'Public Visuals',
-    'Stage 2.7 hero topology artwork renders in dark mode',
+    'Stage 2.7 Digital Core 3D / fallback artwork renders in dark mode',
     heroSvgVisible,
     { note: JSON.stringify({ heroSvgVisible }) },
   );

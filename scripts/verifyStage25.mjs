@@ -104,9 +104,10 @@ async function main() {
   await publicPage.waitForTimeout(500);
 
   // Investigate Hero Artwork & Low-Data Mode
-  const heroSvgVisible = await publicPage
-    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
-    .isVisible();
+  const heroSvgVisible =
+    (await publicPage
+      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+      .count()) > 0;
   record(
     'V-01',
     'Visuals',

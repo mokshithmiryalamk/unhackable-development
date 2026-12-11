@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AboutSection } from '@/components/sections/AboutSection';
 import { AnnouncementTicker } from '@/components/sections/AnnouncementTicker';
@@ -9,10 +10,36 @@ import { PrizesSection } from '@/components/sections/PrizesSection';
 import { TracksSection } from '@/components/sections/TracksSection';
 import { SectionContainer } from '@/components/shared/SectionContainer';
 import { usePortalContent } from '@/hooks/usePortalContent';
+import type { TrackSlug } from '@/types/portal';
 
 export function HomePage() {
   const { snapshot, error } = usePortalContent();
   const { sectionVisibility } = snapshot;
+  const [activeTrack, setActiveTrack] = useState<TrackSlug>('cybersecurity');
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+    const updateScroll = () => {
+      rafId = 0;
+      const maxScroll = Math.max(window.innerHeight * 1.8, 900);
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      setScrollProgress(progress);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateScroll);
+      }
+    };
+
+    updateScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   return (
     <PublicLayout>
@@ -21,7 +48,7 @@ export function HomePage() {
         visible={sectionVisibility.hero}
         sectionName="Hero"
       >
-        <HeroSection />
+        <HeroSection activeTrack={activeTrack} scrollProgress={scrollProgress} />
       </SectionContainer>
 
       <SectionContainer
@@ -64,7 +91,7 @@ export function HomePage() {
         visible={sectionVisibility.tracks}
         sectionName="Tracks"
       >
-        <TracksSection />
+        <TracksSection activeTrack={activeTrack} onSelectTrack={setActiveTrack} />
       </SectionContainer>
 
       <SectionContainer

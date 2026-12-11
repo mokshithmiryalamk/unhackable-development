@@ -39,6 +39,8 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   const { snapshot } = usePortalContent();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [recentQueries, setRecentQueries] = useState<string[]>(() => {
@@ -189,9 +191,40 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
 
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
     const timer = window.setTimeout(() => inputRef.current?.focus(), 30);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+
+    const handleTrap = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleTrap);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleTrap);
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -222,6 +255,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         className="w-full max-w-xl overflow-hidden rounded-xl border border-[#DCEEFF]/20 bg-[#020817] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >

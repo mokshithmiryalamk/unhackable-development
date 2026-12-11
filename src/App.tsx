@@ -7,8 +7,8 @@ import { appEnv } from '@/config/env';
 import { ROUTES } from '@/config/routes';
 import { PortalContentProvider } from '@/contexts/PortalContentContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import HomePage from '@/pages/public/HomePage';
 
-const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const LiveHubPage = lazy(() => import('@/pages/public/LiveHubPage'));
 const SchedulePage = lazy(() => import('@/pages/public/SchedulePage'));

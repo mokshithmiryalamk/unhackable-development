@@ -2,8 +2,8 @@
 
 @theme {
   --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-obsidian: #020817;
   --color-midnight: #03122E;
@@ -72,25 +72,25 @@
   html.light {
     color-scheme: light;
 
-    --bg-abyss: #F2F6FC;
-    --bg-primary: #FFFFFF;
-    --bg-secondary: #E6EFFB;
-    --bg-elevated: #EDF4FD;
-    --surface-base: #F7FAFF;
-    --surface-card: rgba(230, 239, 251, 0.72);
+    --bg-abyss: #E8EDF3;
+    --bg-primary: #F2F5F8;
+    --bg-secondary: #DCE4EE;
+    --bg-elevated: #F2F5F8;
+    --surface-base: #E8EDF3;
+    --surface-card: rgba(242, 245, 248, 0.88);
     --surface-elevated: rgba(255, 255, 255, 0.92);
 
-    --accent-primary: #0663D1;
-    --accent-secondary: #0088B8;
-    --accent-glow: rgba(8, 120, 249, 0.14);
+    --accent-primary: #0878F9;
+    --accent-secondary: #007F9E;
+    --accent-glow: rgba(8, 120, 249, 0.1);
 
-    --text-primary: #03122E;
-    --text-secondary: #102B5B;
-    --text-muted: #456185;
+    --text-primary: #0B1930;
+    --text-secondary: #1E3252;
+    --text-muted: #465B7A;
 
-    --border-hairline: rgba(3, 18, 46, 0.12);
-    --border-strong: rgba(3, 18, 46, 0.24);
-    --border-accent: rgba(6, 99, 209, 0.45);
+    --border-hairline: #D6DFE9;
+    --border-strong: #B9C7D8;
+    --border-accent: rgba(8, 120, 249, 0.42);
   }
 
   html {
@@ -138,7 +138,7 @@
 
 /* Light theme surface & text harmonization */
 html.light header {
-  background-color: rgba(255, 255, 255, 0.92) !important;
+  background-color: rgba(232, 237, 243, 0.92) !important;
 }
 
 html.light .bg-\[\#020817\],
@@ -146,30 +146,31 @@ html.light .bg-\[\#020817\]\/98,
 html.light .bg-\[\#020817\]\/92,
 html.light .bg-\[\#020817\]\/90,
 html.light .bg-\[\#020817\]\/80,
+html.light .bg-\[\#020817\]\/75,
 html.light .bg-\[\#020817\]\/70,
 html.light .bg-\[\#020817\]\/65,
 html.light .bg-\[\#020817\]\/60,
 html.light .bg-\[\#020817\]\/55 {
-  background-color: #f4f7fc !important;
+  background-color: #E8EDF3 !important;
 }
 
 html.light .from-\[\#020817\] {
-  --tw-gradient-from: #f4f7fc !important;
-  --tw-gradient-to: rgb(244 247 252 / 0) !important;
+  --tw-gradient-from: #E8EDF3 !important;
+  --tw-gradient-to: rgb(232 237 243 / 0) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 
 html.light .via-\[\#020817\]\/84 {
-  --tw-gradient-via: rgb(244 247 252 / 0.78) !important;
+  --tw-gradient-via: rgb(232 237 243 / 0.78) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-via), var(--tw-gradient-to) !important;
 }
 
 html.light .to-\[\#020817\]\/30 {
-  --tw-gradient-to: rgb(244 247 252 / 0.2) !important;
+  --tw-gradient-to: rgb(232 237 243 / 0.2) !important;
 }
 
 html.light .to-\[\#020817\]\/70 {
-  --tw-gradient-to: rgb(244 247 252 / 0.55) !important;
+  --tw-gradient-to: rgb(232 237 243 / 0.55) !important;
 }
 
 html.light .bg-\[\#03122E\],
@@ -183,12 +184,12 @@ html.light .bg-slate-900\/70,
 html.light .bg-slate-900\/60,
 html.light .bg-slate-900\/50,
 html.light .bg-slate-900\/40 {
-  background-color: #ffffff !important;
+  background-color: #F2F5F8 !important;
 }
 
 html.light .bg-slate-950,
 html.light .bg-slate-950\/60 {
-  background-color: #f4f7fc !important;
+  background-color: #E8EDF3 !important;
 }
 
 html.light .border-slate-800,
@@ -222,12 +223,12 @@ html.light .bg-\[\#062453\]\/45,
 html.light .bg-\[\#062453\]\/55,
 html.light .bg-\[\#062453\]\/60,
 html.light .bg-\[\#062453\]\/70 {
-  background-color: #eaf1fb !important;
+  background-color: #E2E9F1 !important;
 }
 
 html.light .text-\[\#F7FAFF\],
 html.light .text-white {
-  color: #03122e !important;
+  color: #0B1930 !important;
 }
 
 html.light .text-\[\#DCEEFF\],
@@ -235,16 +236,16 @@ html.light .text-\[\#DCEEFF\]\/90,
 html.light .text-\[\#DCEEFF\]\/85,
 html.light .text-\[\#DCEEFF\]\/80,
 html.light .text-\[\#DCEEFF\]\/75 {
-  color: #102b5b !important;
+  color: #1E3252 !important;
 }
 
 html.light .text-\[\#93B4D8\],
 html.light .text-\[\#92B2D6\] {
-  color: #456185 !important;
+  color: #465B7A !important;
 }
 
 html.light .text-\[\#00C8F5\] {
-  color: #0077a8 !important;
+  color: #007F9E !important;
 }
 
 html.light .text-amber-200 {
@@ -257,7 +258,7 @@ html.light .border-\[\#DCEEFF\]\/15,
 html.light .border-\[\#DCEEFF\]\/20,
 html.light .border-\[\#DCEEFF\]\/25,
 html.light .divide-\[\#DCEEFF\]\/12 > :not(:last-child) {
-  border-color: rgba(3, 18, 46, 0.14) !important;
+  border-color: #D6DFE9 !important;
 }
 
 .cyber-grid-pattern {

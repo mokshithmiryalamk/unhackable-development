@@ -6,12 +6,13 @@ This document serves as the persistent architectural and scope reference for **U
 
 ## 1. Project Objectives
 
-Build a production-grade, publicly accessible cybersecurity hackathon information portal for **KLH University** with two strictly separated interfaces:
+Build a cybersecurity hackathon platform for **KLH University** with three interfaces:
 
-1. **Public-Facing Portal** — Read-only access without authentication.
-2. **Private Admin Portal** — Backend-enforced organizer authentication and dynamic publishing (Stage 3+).
+1. **Public Website** — Event information, schedules, announcements, handbook, and published results.
+2. **Participant Portal** — Individual accounts and private team workspaces for readiness, digital passes, and support.
+3. **Organizer Operations Centre** — Backend-enforced role-based access for registration operations, publishing, check-in, and support.
 
-Core principle: **Organizers publish, participants view.**
+Registration remains external. Actual project submissions, automated judging, and certificate issuance are outside the approved scope. The current baseline is Stage 2.7 (`63e037d`, `review-stage-2.7`).
 
 ---
 
@@ -33,7 +34,9 @@ Core principle: **Organizers publish, participants view.**
 
 ---
 
-## 3. Creative Direction & Design System (Stage 2.2)
+## 3. Creative Direction & Design System
+
+The [Stage 2.7 design direction](STAGE_2_7_DESIGN_DIRECTION.md) uses ETHGlobal as the primary public reference, Hack the North and TreeHacks for creative inspiration, and Devfolio for portal workflows. Stage 2.7 uses editorial topology artwork and preserves the existing palette in light and dark themes. The Stage 2.2 notes below record the earlier direction.
 
 - **Internal Creative Concept:** *UNHACKABLE — The Future of Digital Defence*.
 - **Inspected Design References:**
@@ -50,6 +53,7 @@ Core principle: **Organizers publish, participants view.**
 ## 4. Architecture, Usability & Accessibility
 
 - **Data Boundary:** All public components consume `usePortalContent()` backed by `contentService` (`ContentProvider`) and `cacheService` (`localStorage` + memory fallback).
+- **Runtime Modes:** Local full-stack development uses Firebase Auth, Firestore, and Functions emulators. The standalone review build uses fictional local data and isolated demos.
 - **Usability Enhancements:** `ScrollProgressBar`, `QuickAccessDock` (with Back-to-Top), `ShareEventButton` (`VITE_PUBLIC_SITE_URL` configurable; prevents sharing `localhost`), and route-entry Motion transitions.
 - **Performance & Accessibility:** `MotionConfig reducedMotion="user"`, CSS `prefers-reduced-motion`, mobile static fallback for `LightRays`, route-level `React.lazy`, `ErrorBoundary` isolation, WCAG AA contrast, and verified zero overflow at `320px`, `375px`, and `1440px`.
 

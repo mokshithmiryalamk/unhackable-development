@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Layers, Terminal } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -6,10 +6,31 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import type { TrackSlug } from '@/types/portal';
 
+const VALID_TRACKS = new Set<TrackSlug>([
+  'cybersecurity',
+  'networking',
+  'artificial-intelligence',
+]);
+
 export function ChallengesPage() {
   const { snapshot } = usePortalContent();
   const { tracks, problemStatements, sectionVisibility } = snapshot;
-  const [selectedTrack, setSelectedTrack] = useState<TrackSlug | 'all'>('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const trackParam = searchParams.get('track');
+  const selectedTrack: TrackSlug | 'all' =
+    trackParam && VALID_TRACKS.has(trackParam as TrackSlug)
+      ? (trackParam as TrackSlug)
+      : 'all';
+
+  const handleSelectTrack = (slug: TrackSlug | 'all') => {
+    if (slug === 'all') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('track');
+      setSearchParams(next, { replace: true });
+    } else {
+      setSearchParams({ track: slug }, { replace: true });
+    }
+  };
 
   const filteredStatements =
     selectedTrack === 'all'
@@ -74,7 +95,7 @@ export function ChallengesPage() {
               <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by track">
                 <button
                   type="button"
-                  onClick={() => setSelectedTrack('all')}
+                  onClick={() => handleSelectTrack('all')}
                   className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs transition-colors ${
                     selectedTrack === 'all'
                       ? 'bg-[#0878F9] text-[#F7FAFF]'
@@ -87,7 +108,7 @@ export function ChallengesPage() {
                   <button
                     key={track.id}
                     type="button"
-                    onClick={() => setSelectedTrack(track.slug)}
+                    onClick={() => handleSelectTrack(track.slug)}
                     className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs transition-colors ${
                       selectedTrack === track.slug
                         ? 'bg-[#0878F9] text-[#F7FAFF]'

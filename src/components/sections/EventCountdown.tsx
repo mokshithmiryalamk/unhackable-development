@@ -40,10 +40,10 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] tracking-wider text-[#00C8F5] uppercase">
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            <span>Provisional Date Countdown</span>
+            <span>Event Date Countdown</span>
           </span>
           <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
-            Exact IST Time Pending
+            Start Time Pending (IST)
           </span>
         </div>
 
@@ -53,11 +53,11 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
               {approxDays} Days
             </div>
             <p className="mt-1 text-xs text-[#93B4D8]">
-              Target Dates: {event.proposedDatesLabel}
+              Event Date: {event.proposedDatesLabel}
             </p>
           </div>
-          <span className="rounded border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] text-amber-200 uppercase">
-            Preliminary
+          <span className="rounded border border-[#00C8F5]/35 bg-[#00C8F5]/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+            Date Confirmed
           </span>
         </div>
       </div>

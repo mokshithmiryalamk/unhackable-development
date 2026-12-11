@@ -82,10 +82,11 @@ async function main() {
     () => document.querySelector('meta[name="robots"]')?.getAttribute('content') === 'noindex, nofollow',
   );
   const hasPreviewBanner = await page.getByText(/Development Preview — UNHACKABLE 2027/i).isVisible();
-  const hasHeroArtwork = await page
-    .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
-    .isVisible();
-  record('REV-01', 'Homepage, topology SVG, noindex meta & preview banner render', hasNoIndex && hasPreviewBanner && hasHeroArtwork);
+  const hasHeroArtwork =
+    (await page
+      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+      .count()) > 0;
+  record('REV-01', 'Homepage, 3D Digital Nexus / fallback, noindex meta & preview banner render', hasNoIndex && hasPreviewBanner && hasHeroArtwork);
   await page.screenshot({ path: path.join(OUT_DIR, 'review-01-home-dark-1440.png') });
 
   // Light theme & Low-Data Mode

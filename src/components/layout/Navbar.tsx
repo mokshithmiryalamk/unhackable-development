@@ -89,7 +89,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
     >
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 lg:px-8"
       >
         <Link
           to={ROUTES.HOME}
@@ -97,17 +97,17 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             setMobileOpen(false);
             setOpenMenu(null);
           }}
-          className="flex shrink-0 items-center gap-2.5 focus-visible:rounded"
+          className="flex shrink-0 items-center gap-2 focus-visible:rounded sm:gap-2.5"
         >
           <span
             aria-hidden="true"
             className="h-5 w-1 rounded-full bg-gradient-to-b from-[#00C8F5] to-[#0878F9]"
           />
           <div className="flex items-baseline gap-1.5">
-            <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[#F7FAFF] sm:text-xl">
+            <span className="font-[family-name:var(--font-display)] text-base font-bold tracking-tight text-[#F7FAFF] sm:text-xl">
               UNHACKABLE
             </span>
-            <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-widest text-[#00C8F5]">
+            <span className="hidden font-[family-name:var(--font-mono)] text-xs font-semibold tracking-widest text-[#00C8F5] min-[360px]:inline">
               2027
             </span>
           </div>
@@ -295,7 +295,11 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             to={ROUTES.REGISTER_STATUS}
             className="hidden items-center gap-1.5 rounded-md bg-[#0878F9] px-3 py-2 text-xs font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] md:inline-flex"
           >
-            <span>Register</span>
+            <span>
+              {snapshot.registration?.externalUrl && snapshot.registration?.buttonVisible
+                ? 'Register'
+                : 'Registration Info'}
+            </span>
           </Link>
 
           <button

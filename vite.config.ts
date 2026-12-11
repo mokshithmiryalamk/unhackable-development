@@ -63,6 +63,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/motion')) {
               return 'motion-vendor';
             }
+            if (id.includes('node_modules/three')) {
+              return 'three-vendor';
+            }
             return undefined;
           },
         },

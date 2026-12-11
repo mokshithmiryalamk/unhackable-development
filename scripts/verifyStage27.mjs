@@ -61,14 +61,15 @@ async function main() {
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     await shot(pubPage, 'home-desktop.png', true);
-    const hasHeroSvg = await pubPage
-      .getByRole('img', { name: /UNHACKABLE 2027 computational network architecture diagram/i })
-      .isVisible();
+    const hasHeroArtwork =
+      (await pubPage
+        .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+        .count()) > 0;
     record(
       'PUB-01',
-      'Home Hero editorial topology SVG & zero desktop overflow',
-      Boolean(heroHeading?.includes('UNHACKABLE')) && !hasOverflow && hasHeroSvg,
-      `overflow=${hasOverflow}, heroSvg=${hasHeroSvg}`,
+      'Home Hero 3D Digital Nexus / fallback & zero desktop overflow',
+      Boolean(heroHeading?.includes('UNHACKABLE')) && !hasOverflow && hasHeroArtwork,
+      `overflow=${hasOverflow}, heroArtwork=${hasHeroArtwork}`,
     );
 
     // Light theme toggle check

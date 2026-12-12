@@ -2,6 +2,7 @@ import type {
   PaymentVerificationStatus,
   RegistrationMemberEntry,
   RegistrationRecord,
+  TeamRecord,
   TrackSlug,
 } from '@/types/portal';
 
@@ -319,7 +320,7 @@ export function validateImportRows(
       `${normalizeEmail(rec.leaderEmail)}::${rec.teamName.trim().toLowerCase()}`,
       rec,
     );
-    for (const member of rec.members) {
+    for (const member of rec.members ?? []) {
       const email = normalizeEmail(member.email);
       if (email && !seenParticipantEmails.has(email)) {
         seenParticipantEmails.set(email, rec.teamId);
@@ -725,11 +726,11 @@ export function buildRegistrationCsvExport(
       r.teamId,
       r.teamName,
       r.trackSlug,
-      r.members.length,
+      r.members?.length ?? 0,
       r.status,
       r.paymentVerificationStatus ?? 'unverified',
       r.totalFeeInr ?? '',
-      r.expectedFeeInr ?? r.members.length * REGISTRATION_FEE_PER_PARTICIPANT_INR,
+      r.expectedFeeInr ?? (r.members?.length ?? 0) * REGISTRATION_FEE_PER_PARTICIPANT_INR,
       r.paymentUtr ?? '',
       r.paymentScreenshotUrl ?? '',
       r.leaderName ?? '',
@@ -766,7 +767,7 @@ export function buildRegistrationCsvExport(
     ];
     const rows: unknown[][] = [];
     for (const r of records) {
-      for (const m of r.members) {
+      for (const m of r.members ?? []) {
         rows.push([
           r.teamId,
           r.registrationRef,
@@ -876,4 +877,182 @@ export function buildRegistrationCsvExport(
     filename: 'unhackable-registration-summary-stats.csv',
     csv: serializeCsv(headers, rows),
   };
+}
+
+export interface RegistrationBackupPayload {
+  schemaVersion: '2.9b';
+  exportedAt: string;
+  exportedBy: string;
+  recordCount: number;
+  limitations: string[];
+  records: RegistrationRecord[];
+}
+
+export function createRegistrationBackupPayload(
+  records: RegistrationRecord[],
+  actorEmail: string,
+): RegistrationBackupPayload {
+  return {
+    schemaVersion: '2.9b',
+    exportedAt: new Date().toISOString(),
+    exportedBy: actorEmail,
+    recordCount: records.length,
+    limitations: [
+      'Contains registration records only; Firebase Auth passwords, private keys, and live Google Form credentials are excluded.',
+      'Recovery merges missing records by registrationRef/teamId without overwriting or deleting existing records.',
+    ],
+    records,
+  };
+}
+
+export interface BackupValidationResult {
+  valid: boolean;
+  error?: string;
+  exportedAt?: string;
+  exportedBy?: string;
+  totalInBackup: number;
+  newRecordsToRestore: RegistrationRecord[];
+  alreadyPresentCount: number;
+  invalidEntries: number;
+}
+
+export function validateRegistrationBackupPayload(
+  rawJson: string,
+  existingRecords: RegistrationRecord[],
+): BackupValidationResult {
+  try {
+    const parsed = JSON.parse(rawJson) as Partial<RegistrationBackupPayload>;
+    if (!parsed || parsed.schemaVersion !== '2.9b' || !Array.isArray(parsed.records)) {
+      return {
+        valid: false,
+        error: 'Invalid backup schema: expected schemaVersion "2.9b" and records array.',
+        totalInBackup: 0,
+        newRecordsToRestore: [],
+        alreadyPresentCount: 0,
+        invalidEntries: 0,
+      };
+    }
+
+    const existingRefs = new Set(
+      existingRecords.map((r) => r.registrationRef.trim().toUpperCase()),
+    );
+    const existingTeams = new Set(existingRecords.map((r) => r.teamId.trim().toUpperCase()));
+
+    const newRecordsToRestore: RegistrationRecord[] = [];
+    let alreadyPresentCount = 0;
+    let invalidEntries = 0;
+
+    for (const item of parsed.records) {
+      if (
+        !item ||
+        typeof item.registrationRef !== 'string' ||
+        typeof item.teamId !== 'string' ||
+        typeof item.teamName !== 'string' ||
+        typeof item.leaderEmail !== 'string' ||
+        !isValidEmail(item.leaderEmail)
+      ) {
+        invalidEntries += 1;
+        continue;
+      }
+      if (
+        existingRefs.has(item.registrationRef.trim().toUpperCase()) ||
+        existingTeams.has(item.teamId.trim().toUpperCase())
+      ) {
+        alreadyPresentCount += 1;
+      } else {
+        newRecordsToRestore.push(item);
+      }
+    }
+
+    return {
+      valid: true,
+      exportedAt: parsed.exportedAt,
+      exportedBy: parsed.exportedBy,
+      totalInBackup: parsed.records.length,
+      newRecordsToRestore,
+      alreadyPresentCount,
+      invalidEntries,
+    };
+  } catch (err) {
+    return {
+      valid: false,
+      error: err instanceof Error ? err.message : 'Unable to parse backup JSON.',
+      totalInBackup: 0,
+      newRecordsToRestore: [],
+      alreadyPresentCount: 0,
+      invalidEntries: 0,
+    };
+  }
+}
+
+/**
+ * Minimal event-day offline attendance roster containing NO payment or contact PII.
+ */
+export function buildOfflineAttendanceRosterCsv(teams: TeamRecord[]): {
+  filename: string;
+  csv: string;
+} {
+  const headers = [
+    'teamId',
+    'teamName',
+    'domain',
+    'registrationStatus',
+    'venueRoom',
+    'checkedIn',
+    'checkedInAt',
+  ];
+  const rows = teams.map((t) => [
+    t.teamId,
+    t.teamName,
+    t.trackSlug,
+    t.registrationStatus,
+    t.venueRoom ?? '',
+    t.checkedIn ? 'yes' : 'no',
+    t.checkedInAt ?? '',
+  ]);
+  return {
+    filename: 'unhackable-offline-attendance-roster.csv',
+    csv: serializeCsv(headers, rows),
+  };
+}
+
+export interface OfflineReconciliationPlan {
+  toCheckIn: Array<{ teamId: string; teamName: string; checkedInAt: string }>;
+  alreadyCheckedInSkipped: string[];
+  unknownTeamIds: string[];
+}
+
+export function planOfflineCheckInReconciliation(
+  csvRows: Record<string, string>[],
+  teams: TeamRecord[],
+): OfflineReconciliationPlan {
+  const teamMap = new Map(teams.map((t) => [t.teamId.trim().toUpperCase(), t]));
+  const seenInBatch = new Set<string>();
+  const toCheckIn: OfflineReconciliationPlan['toCheckIn'] = [];
+  const alreadyCheckedInSkipped: string[] = [];
+  const unknownTeamIds: string[] = [];
+
+  for (const row of csvRows) {
+    const rawId = (row.teamId ?? row.teamid ?? '').trim().toUpperCase();
+    if (!rawId || seenInBatch.has(rawId)) continue;
+    seenInBatch.add(rawId);
+
+    const statusFlag = (row.checkedIn ?? row.checkedin ?? 'yes').trim().toLowerCase();
+    if (statusFlag === 'no' || statusFlag === 'false' || statusFlag === '0') continue;
+
+    const team = teamMap.get(rawId);
+    if (!team) {
+      unknownTeamIds.push(rawId);
+      continue;
+    }
+    if (team.checkedIn) {
+      alreadyCheckedInSkipped.push(team.teamId);
+      continue;
+    }
+
+    const checkedInAt = (row.checkedInAt ?? row.checkedinat ?? '').trim() || new Date().toISOString();
+    toCheckIn.push({ teamId: team.teamId, teamName: team.teamName, checkedInAt });
+  }
+
+  return { toCheckIn, alreadyCheckedInSkipped, unknownTeamIds };
 }

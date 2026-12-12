@@ -100,7 +100,7 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 11 | Create team registration form | External Dependency | Architecture delegates team registration to the official external platform; form link and platform await external confirmation. |
 | 12 | Create participant details form if required | External Dependency | Team profile completion & sensitive correction workflows exist post-approval; initial registration fields depend on external form definition. |
 | 13 | Create payment reference collection form | External Dependency | Payment processing and fee collection remain outside platform scope on the external registration platform (pending fee/payment confirmation). |
-| 14 | Create feedback form | Pending | Internal support ticket workflow exists, but a dedicated post-event feedback form is not yet built. |
+| 14 | Create feedback form | Partial | Simple post-event feedback workflow added in Participant Portal (`Account`), disabled until explicitly published via organizer `Publish Post-Event Feedback Form` CMS toggle. |
 | 15 | Create digital jury evaluation form if required | Pending | Conditional on committee confirmation; automated online judging remains outside current scope unless explicitly requested by the committee. |
 | 16 | Test all forms | Partial | Internal login, activation, registration status checker, team profile, support ticket, and organizer forms are tested via Playwright; external registration forms are external. |
 | 17 | Check form submission confirmation | Partial | Internal forms display confirmation states and audit logs; external registration form confirmations depend on the external platform. |
@@ -117,19 +117,19 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 28 | Share stream-wise team counts | Partial | Domain-wise team counts (Cybersecurity, Networking, Artificial Intelligence) with approved breakdown render in Organizer Registrations Overview and CSV export; pending live registrations. |
 | 29 | Share stream-wise student counts | Partial | Domain-wise participant counts render in Organizer Registrations Overview and Domain Counts CSV export; awaiting live registration dataset. |
 | 30 | Share room allocation data | Deferred | Team `venueRoom` / `reportingDesk` assignment and participant display are implemented in code; physical room allocations are deferred until venue planning. |
-| 31 | Prepare final registration report | Pending | Depends on closed registration cycle and live master registration dataset. |
+| 31 | Prepare final registration report | Partial | Preliminary/Finalized registration report summary, timestamped applied-filter metadata, print layout, and role-gated CSV exports implemented; awaiting closed registration cycle and live dataset. |
 | 32 | Generate QR codes if required | Completed | Participant digital pass QR generation (`qrcode`), fullscreen modal, and `verifyAndCheckInPass` validation are implemented and verified. |
 | 33 | Set up technical support desk | Partial | Internal two-way support ticket queue and organizer internal notes are implemented; physical campus helpdesk setup is deferred to event day. |
 | 34 | Check venue internet | Deferred | Physical campus infrastructure check at KLH University, Aziz Nagar deferred closer to 23 January 2027. |
 | 35 | Check Wi-Fi connectivity | Deferred | Physical campus Wi-Fi verification deferred closer to 23 January 2027. |
-| 36 | Prepare backup registration data | Pending | Organizer export tools exist; final pre-event snapshot backup awaits closed registration records. |
-| 37 | Prepare offline registration backup | Partial | Public/portal PWA service worker & offline cache banner exist; printable/offline check-in roster export awaits final registration dataset. |
+| 36 | Prepare backup registration data | Partial | Organizer-only timestamped JSON backup export, schema validation, and non-destructive merge recovery implemented and verified on emulators; awaiting closed live dataset. |
+| 37 | Prepare offline registration backup | Partial | Minimal PII-free offline attendance roster CSV export and duplicate-safe offline check-in reconciliation implemented; public SW explicitly skips `/admin` and `/participant`. |
 | 38 | Troubleshoot website issues | Completed | Comprehensive Playwright, Vitest, typecheck, lint, and emulator verification pipelines are in place for ongoing diagnosis. |
 | 39 | Troubleshoot form issues | Partial | Internal portal form diagnostics and audit logs are verified; external registration form troubleshooting depends on external platform access. |
 | 40 | Support technical requirements during the event | Deferred | Live Hub, real-time timer controls, emergency notices, and support desk are ready in code; live event-day operations occur on 23 January 2027. |
 | 41 | Restrict participant data access to authorised organisers | Completed | Deny-by-default `firestore.rules`, role-based organizer/volunteer least privilege, cross-team isolation, and Cloud Function auth checks verified by 13 Rules + 7 Integration tests. |
 
-**Stage 2.9A Roadmap Totals:** Completed: 8 (`1, 4, 8, 9, 10, 32, 38, 41`), Partial: 20 (`2, 3, 5, 6, 16–23, 25–29, 33, 37, 39`), Pending: 6 (`7, 14, 15 [conditional], 24, 31, 36`), External Dependency: 3 (`11, 12, 13`), Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
+**Stage 2.9B Roadmap Totals:** Completed: 8 (`1, 4, 8, 9, 10, 32, 38, 41`), Partial: 23 (`2, 3, 5, 6, 14, 16–23, 25–29, 31, 33, 36, 37, 39`), Pending: 3 (`7, 15 [conditional], 24`), External Dependency: 3 (`11, 12, 13`), Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
 
 **Verification Distinction:** Local emulator verification, `dist-review` standalone verification (including `/results` and `/support` missing-route checks with 0 overflow and 0 console/page errors), and `117/117` regression checks are complete; production launch remains gated on external registration link/schema confirmation, committee approvals, and explicit deployment authorization.
 

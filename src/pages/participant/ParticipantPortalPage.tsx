@@ -92,6 +92,9 @@ export function ParticipantPortalPage() {
   const [ticketSubj, setTicketSubj] = useState('');
   const [ticketDesc, setTicketDesc] = useState('');
   const [ticketShared, setTicketShared] = useState(true);
+  const [feedbackRating, setFeedbackRating] = useState('5');
+  const [feedbackNotes, setFeedbackNotes] = useState('');
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [prepChecks, setPrepChecks] = useState<Record<string, boolean>>({});
   const [savedScheduleIds] = useState<string[]>(() =>
@@ -403,7 +406,10 @@ export function ParticipantPortalPage() {
             </h1>
             <p className="mt-0.5 text-xs text-[#93B4D8]">
               Team ID: {team.teamId} • Track: {team.trackSlug} • Registration:{' '}
-              <strong className="text-[#F7FAFF]">{team.registrationStatus}</strong>
+              <strong className="text-[#F7FAFF]">{team.registrationStatus}</strong> • Payment:{' '}
+              <strong className="text-[#F7FAFF]">
+                {team.paymentVerificationStatus ?? 'pending verification'}
+              </strong>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -434,9 +440,12 @@ export function ParticipantPortalPage() {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
                 {[
                   { label: 'Registration', value: team.registrationStatus },
+                  {
+                    label: 'Payment',
+                    value: team.paymentVerificationStatus ?? 'pending',
+                  },
                   { label: 'Account', value: member.activationStatus },
                   { label: 'Venue Bay', value: team.venueRoom ?? 'Pending' },
-                  { label: 'Open Tickets', value: String(openTicketCount) },
                 ].map((stat) => (
                   <div
                     key={stat.label}
@@ -1200,20 +1209,95 @@ export function ParticipantPortalPage() {
         )}
 
         {tab === 'account' && (
-          <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-            <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
-              Certificate Information &amp; Account
-            </h2>
-            <p className="text-sm text-[#93B4D8]">
-              Certificate Status:{' '}
-              <strong className="text-[#F7FAFF]">
-                {snapshot.certificates.status.replace(/_/g, ' ')}
-              </strong>
-            </p>
-            <p className="text-xs text-[#93B4D8]">{snapshot.certificates.eligibilityNote}</p>
-            <p className="text-xs text-[#93B4D8]">
-              {snapshot.certificates.distributionInstructions}
-            </p>
+          <div className="space-y-6">
+            <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+              <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                Certificate Information &amp; Account
+              </h2>
+              <p className="text-sm text-[#93B4D8]">
+                Certificate Status:{' '}
+                <strong className="text-[#F7FAFF]">
+                  {snapshot.certificates.status.replace(/_/g, ' ')}
+                </strong>
+              </p>
+              <p className="text-xs text-[#93B4D8]">{snapshot.certificates.eligibilityNote}</p>
+              <p className="text-xs text-[#93B4D8]">
+                {snapshot.certificates.distributionInstructions}
+              </p>
+            </div>
+
+            <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                  Post-Event Feedback
+                </h2>
+                <span className="rounded border border-[#DCEEFF]/20 bg-[#020817] px-2.5 py-1 font-mono text-[10px] text-[#00C8F5] uppercase">
+                  {snapshot.event.feedbackPublished ? 'Open' : 'Disabled Until Published'}
+                </span>
+              </div>
+              {!snapshot.event.feedbackPublished ? (
+                <p className="text-xs text-[#93B4D8]">
+                  Post-event feedback is currently disabled and will open here once organizers
+                  publish the feedback form after the event.
+                </p>
+              ) : feedbackSubmitted ? (
+                <p className="text-xs text-emerald-300">
+                  Thank you — your post-event feedback has been recorded for the organizing team.
+                </p>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!feedbackNotes.trim()) return;
+                    await participantService.createSupportTicket({
+                      uid: member.uid,
+                      email: member.email,
+                      teamId: team.teamId,
+                      isTeamShared: false,
+                      category: 'general',
+                      subject: `Post-Event Feedback (${feedbackRating}/5)`,
+                      description: feedbackNotes.trim(),
+                    });
+                    setFeedbackSubmitted(true);
+                    setFeedbackNotes('');
+                    setFeedback('Post-event feedback submitted.');
+                  }}
+                  className="space-y-3 text-xs"
+                >
+                  <label className="block text-[#93B4D8]">
+                    Overall Event Experience (1–5)
+                    <select
+                      value={feedbackRating}
+                      onChange={(e) => setFeedbackRating(e.target.value)}
+                      className="mt-1 block w-full max-w-xs rounded border border-[#DCEEFF]/20 bg-[#020817] px-3 py-2 text-[#F7FAFF]"
+                    >
+                      <option value="5">5 — Excellent</option>
+                      <option value="4">4 — Good</option>
+                      <option value="3">3 — Satisfactory</option>
+                      <option value="2">2 — Needs Improvement</option>
+                      <option value="1">1 — Poor</option>
+                    </select>
+                  </label>
+                  <label className="block text-[#93B4D8]">
+                    Comments &amp; Suggestions
+                    <textarea
+                      required
+                      rows={3}
+                      value={feedbackNotes}
+                      onChange={(e) => setFeedbackNotes(e.target.value)}
+                      placeholder="Share feedback on schedule, venue, tracks, or support..."
+                      className="mt-1 w-full rounded border border-[#DCEEFF]/20 bg-[#020817] px-3 py-2 text-[#F7FAFF]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#0878F9] px-4 py-2 font-semibold text-[#F7FAFF]"
+                  >
+                    Submit Feedback
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         )}
       </div>

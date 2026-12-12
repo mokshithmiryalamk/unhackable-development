@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildOfflineAttendanceRosterCsv,
   buildRegistrationCsvExport,
   computeRegistrationStats,
+  createRegistrationBackupPayload,
   DEFAULT_COLUMN_MAPPING,
   inferColumnMapping,
   parseCsvText,
+  planOfflineCheckInReconciliation,
   sanitizeCsvCell,
   validateImportRows,
+  validateRegistrationBackupPayload,
 } from '@/utils/registrationImport';
-import type { RegistrationRecord } from '@/types/portal';
+import type { RegistrationRecord, TeamRecord } from '@/types/portal';
 
 describe('registrationImport', () => {
   it('parses valid CSV rows and flags invalid email/track rows', () => {
@@ -170,5 +174,95 @@ describe('registrationImport', () => {
     expect(summaryCsv.csv).toContain('"Total Imported Teams","1"');
     expect(summaryCsv.csv).not.toContain('UTR999');
     expect(summaryCsv.csv).not.toContain('9999999999');
+  });
+
+  it('validates registration backup payloads for non-destructive merge recovery', () => {
+    const existing: RegistrationRecord[] = [
+      {
+        id: '1',
+        registrationRef: 'REG-1',
+        teamId: 'TEAM-1',
+        teamName: 'Existing Team',
+        institution: 'KLH',
+        trackSlug: 'cybersecurity',
+        leaderEmail: 'a@example.test',
+        members: [
+          { email: 'a@example.test', fullName: 'A', isLeader: true, requiresVerification: true },
+        ],
+        status: 'confirmed',
+        createdAt: '2027-01-10T00:00:00Z',
+        updatedAt: '2027-01-10T00:00:00Z',
+      },
+    ];
+    const missingRecord: RegistrationRecord = {
+      ...existing[0],
+      id: '2',
+      registrationRef: 'REG-2',
+      teamId: 'TEAM-2',
+      teamName: 'Recovered Team',
+      leaderEmail: 'b@example.test',
+    };
+
+    const backup = createRegistrationBackupPayload([...existing, missingRecord], 'super@example.test');
+    const validated = validateRegistrationBackupPayload(JSON.stringify(backup), existing);
+    expect(validated.valid).toBe(true);
+    expect(validated.alreadyPresentCount).toBe(1);
+    expect(validated.newRecordsToRestore).toHaveLength(1);
+    expect(validated.newRecordsToRestore[0].teamId).toBe('TEAM-2');
+
+    const bad = validateRegistrationBackupPayload('{"schemaVersion":"1.0"}', existing);
+    expect(bad.valid).toBe(false);
+  });
+
+  it('builds PII-free offline attendance roster and reconciles check-ins without duplicates', () => {
+    const teams: TeamRecord[] = [
+      {
+        teamId: 'TEAM-A',
+        teamName: 'Alpha',
+        institution: 'KLH',
+        trackSlug: 'cybersecurity',
+        leaderEmail: 'secret@example.test',
+        memberUids: ['u1'],
+        memberEmails: ['secret@example.test'],
+        registrationStatus: 'confirmed',
+        profileCompleted: true,
+        venueRoom: 'Bay 1',
+        checkedIn: true,
+        checkedInAt: '2027-01-23T08:00:00Z',
+        updatedAt: '2027-01-23T08:00:00Z',
+      },
+      {
+        teamId: 'TEAM-B',
+        teamName: 'Beta',
+        institution: 'KLH',
+        trackSlug: 'networking',
+        leaderEmail: 'beta@example.test',
+        memberUids: ['u2'],
+        memberEmails: ['beta@example.test'],
+        registrationStatus: 'confirmed',
+        profileCompleted: true,
+        venueRoom: 'Bay 2',
+        checkedIn: false,
+        updatedAt: '2027-01-23T08:00:00Z',
+      },
+    ];
+
+    const roster = buildOfflineAttendanceRosterCsv(teams);
+    expect(roster.csv).toContain('"TEAM-A"');
+    expect(roster.csv).not.toContain('secret@example.test');
+    expect(roster.csv).not.toContain('beta@example.test');
+
+    const plan = planOfflineCheckInReconciliation(
+      [
+        { teamId: 'TEAM-A', checkedIn: 'yes', checkedInAt: '2027-01-23T09:00:00Z' },
+        { teamId: 'TEAM-B', checkedIn: 'yes', checkedInAt: '2027-01-23T09:05:00Z' },
+        { teamId: 'TEAM-UNKNOWN', checkedIn: 'yes', checkedInAt: '2027-01-23T09:10:00Z' },
+      ],
+      teams,
+    );
+    expect(plan.toCheckIn).toHaveLength(1);
+    expect(plan.toCheckIn[0].teamId).toBe('TEAM-B');
+    expect(plan.alreadyCheckedInSkipped).toEqual(['TEAM-A']);
+    expect(plan.unknownTeamIds).toEqual(['TEAM-UNKNOWN']);
   });
 });

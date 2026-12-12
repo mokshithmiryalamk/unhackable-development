@@ -34,15 +34,22 @@ import type {
   TrackSlug,
 } from '@/types/portal';
 import {
+  buildOfflineAttendanceRosterCsv,
   buildRegistrationCsvExport,
   computeRegistrationStats,
+  createRegistrationBackupPayload,
   DEFAULT_COLUMN_MAPPING,
   inferColumnMapping,
+  parseCsvText,
   parseSpreadsheetFile,
+  planOfflineCheckInReconciliation,
   REGISTRATION_FEE_PER_PARTICIPANT_INR,
   serializeCsv,
   validateImportRows,
+  validateRegistrationBackupPayload,
+  type BackupValidationResult,
   type ColumnMapping,
+  type OfflineReconciliationPlan,
   type ParsedImportPreview,
   type RegistrationExportKind,
 } from '@/utils/registrationImport';
@@ -121,6 +128,9 @@ export function RegistrationImportTab({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [resolutionNote, setResolutionNote] = useState('');
+  const [reportFinalized, setReportFinalized] = useState(false);
+  const [backupValidation, setBackupValidation] = useState<BackupValidationResult | null>(null);
+  const [restoringBackup, setRestoringBackup] = useState(false);
 
   const canExportSensitive = organizerRole === 'super_admin' || organizerRole === 'organizer';
   const stats = computeRegistrationStats(registrations);
@@ -299,11 +309,11 @@ export function RegistrationImportTab({
     {
       key: 'members',
       header: 'Team / Leader',
-      sortValue: (r) => r.members.length,
+      sortValue: (r) => r.members?.length ?? 0,
       render: (reg) => (
         <div className="text-xs">
           <p className="text-slate-200">
-            {reg.members.length} {reg.members.length === 1 ? 'Solo' : 'Members'} •{' '}
+            {reg.members?.length ?? 0} {(reg.members?.length ?? 0) === 1 ? 'Solo' : 'Members'} •{' '}
             {reg.leaderName ?? 'Leader'}
           </p>
           <p className="text-[11px] text-slate-400">{reg.leaderEmail}</p>
@@ -690,9 +700,11 @@ export function RegistrationImportTab({
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-950 p-3">
-              <p className="font-semibold text-slate-200">Team Members ({inspectedReg.members.length})</p>
+              <p className="font-semibold text-slate-200">
+                Team Members ({inspectedReg.members?.length ?? 0})
+              </p>
               <ul className="space-y-1.5">
-                {inspectedReg.members.map((m) => (
+                {(inspectedReg.members ?? []).map((m) => (
                   <li key={m.email} className="flex items-center justify-between text-slate-300">
                     <span>
                       {m.fullName} ({m.email})
@@ -721,7 +733,7 @@ export function RegistrationImportTab({
                 </strong>{' '}
                 (Expected: ₹
                 {inspectedReg.expectedFeeInr ??
-                  inspectedReg.members.length * REGISTRATION_FEE_PER_PARTICIPANT_INR}
+                  (inspectedReg.members?.length ?? 0) * REGISTRATION_FEE_PER_PARTICIPANT_INR}
                 )
               </p>
               <p className="text-slate-300">
@@ -971,6 +983,190 @@ export function RegistrationImportTab({
           </div>
         }
       />
+
+      {/* Registration Reporting & Print Summary */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 print:border-slate-300 print:bg-white print:text-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span
+              className={`inline-block rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${
+                reportFinalized
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+              }`}
+            >
+              {reportFinalized ? 'Finalized Registration Report' : 'Preliminary Registration Report'}
+            </span>
+            <h3 className="mt-1 font-semibold text-white print:text-slate-900">
+              Shareable &amp; Printable Registration Summary
+            </h3>
+            <p className="text-xs text-slate-400">
+              Generated {new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC • Filters:
+              domain={domainFilter}, status={statusFilter}, payment={paymentFilter}, review=
+              {reviewFilter} • Aggregate summary excludes private participant PII.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <button
+              type="button"
+              onClick={() => setReportFinalized((prev) => !prev)}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+            >
+              {reportFinalized ? 'Mark Preliminary' : 'Mark Finalized'}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+            >
+              Print Summary
+            </button>
+            {canExportSensitive && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const approved = registrations.filter((r) => r.status === 'confirmed');
+                    const { csv } = buildRegistrationCsvExport('participants', approved);
+                    downloadRawCsv('unhackable-approved-participants.csv', csv);
+                    notify(`Exported ${approved.length} approved team(s) participant list.`);
+                  }}
+                  className="rounded-lg border border-emerald-500/40 px-3 py-1.5 text-xs text-emerald-300 hover:border-emerald-400"
+                >
+                  Approved Participants CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pendingOrIncomplete = registrations.filter(
+                      (r) =>
+                        r.isIncomplete ||
+                        r.status === 'received' ||
+                        r.status === 'under_verification',
+                    );
+                    const { csv } = buildRegistrationCsvExport(
+                      'flagged_incomplete',
+                      pendingOrIncomplete,
+                    );
+                    downloadRawCsv('unhackable-pending-incomplete.csv', csv);
+                    notify(`Exported ${pendingOrIncomplete.length} pending/incomplete record(s).`);
+                  }}
+                  className="rounded-lg border border-amber-500/40 px-3 py-1.5 text-xs text-amber-200 hover:border-amber-400"
+                >
+                  Pending &amp; Incomplete CSV
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Organizer-Only Backup & Safe Recovery */}
+      {canExportSensitive && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 print:hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-white">
+                Registration Backup Snapshot &amp; Non-Destructive Recovery
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                Creates a timestamped JSON snapshot of imported registration records (Auth passwords,
+                private keys, and live Google Form credentials are never included). Recovery merges
+                only missing records by registrationRef/teamId without overwriting existing data.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const payload = createRegistrationBackupPayload(registrations, actor.email);
+                const stamp = payload.exportedAt.replace(/[:.]/g, '-').slice(0, 19);
+                const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                  type: 'application/json;charset=utf-8;',
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `unhackable-registrations-backup-${stamp}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                notify(`Downloaded backup snapshot (${payload.recordCount} record(s)).`);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#0878F9]/50 bg-[#0878F9]/15 px-3 py-1.5 text-xs text-white hover:border-[#00C8F5]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export Backup JSON</span>
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+            <input
+              type="file"
+              aria-label="Validate registration backup JSON"
+              accept=".json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const text = await file.text();
+                setBackupValidation(validateRegistrationBackupPayload(text, registrations));
+              }}
+              className="text-xs text-slate-300"
+            />
+          </div>
+
+          {backupValidation && (
+            <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
+              {!backupValidation.valid ? (
+                <p className="text-red-300">{backupValidation.error}</p>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-slate-200">
+                    Backup Validated ({backupValidation.totalInBackup} record(s)):{' '}
+                    <strong className="text-emerald-300">
+                      {backupValidation.newRecordsToRestore.length} missing to restore
+                    </strong>
+                    , {backupValidation.alreadyPresentCount} already present,{' '}
+                    {backupValidation.invalidEntries} invalid skipped.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={
+                      restoringBackup || backupValidation.newRecordsToRestore.length === 0
+                    }
+                    onClick={async () => {
+                      setRestoringBackup(true);
+                      try {
+                        const now = new Date().toISOString();
+                        for (const rec of backupValidation.newRecordsToRestore) {
+                          const payload = Object.fromEntries(
+                            Object.entries(rec).filter(([k]) => k !== 'id'),
+                          );
+                          await adminService.createItem(
+                            'registrations',
+                            { ...payload, updatedAt: now },
+                            actor,
+                            `Recovered missing registration ${rec.registrationRef} (${rec.teamId}) from backup`,
+                          );
+                        }
+                        const restoredCount = backupValidation.newRecordsToRestore.length;
+                        setBackupValidation(null);
+                        await onRefresh();
+                        notify(`Safely merged ${restoredCount} missing record(s) from backup.`);
+                      } finally {
+                        setRestoringBackup(false);
+                      }
+                    }}
+                    className="rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                  >
+                    {restoringBackup
+                      ? 'Restoring...'
+                      : `Restore ${backupValidation.newRecordsToRestore.length} Missing Record(s)`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1228,16 +1424,20 @@ export function TeamsAndCorrectionsTab({
 export function CheckInTab({
   teams,
   roster,
+  actor,
   notify,
   onRefresh,
 }: {
   teams: TeamRecord[];
   roster?: CheckInRosterItem[];
+  actor?: Actor;
   notify: (msg: string) => void;
   onRefresh: () => Promise<void>;
 }) {
   const [tokenInput, setTokenInput] = useState('');
   const [rosterSearch, setRosterSearch] = useState('');
+  const [reconcilePlan, setReconcilePlan] = useState<OfflineReconciliationPlan | null>(null);
+  const [reconciling, setReconciling] = useState(false);
   const [resultState, setResultState] = useState<{
     type: 'success' | 'warning' | 'error';
     msg: string;
@@ -1352,15 +1552,109 @@ export function CheckInTab({
         <span className="font-mono text-xs text-slate-400">
           Minimal Check-In Roster ({filteredRoster.length}) — PII &amp; raw tokens hidden
         </span>
-        <input
-          type="search"
-          value={rosterSearch}
-          onChange={(e) => setRosterSearch(e.target.value)}
-          placeholder="Filter by Team ID or Name..."
-          aria-label="Filter check-in roster"
-          className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const { filename, csv } =
+                teams.length > 0
+                  ? buildOfflineAttendanceRosterCsv(teams)
+                  : {
+                      filename: 'unhackable-offline-attendance-roster.csv',
+                      csv: serializeCsv(
+                        ['teamId', 'teamName', 'domain', 'venueRoom', 'checkedIn', 'checkedInAt'],
+                        displayRoster.map((r) => [
+                          r.teamId,
+                          r.teamName,
+                          r.trackSlug,
+                          r.venueRoom ?? '',
+                          r.checkedIn ? 'yes' : 'no',
+                          r.checkedInAt ?? '',
+                        ]),
+                      ),
+                    };
+              downloadRawCsv(filename, csv);
+              notify(`Exported minimal offline attendance roster (${displayRoster.length} team(s)).`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Export Minimal Offline Roster CSV</span>
+          </button>
+          <input
+            type="search"
+            value={rosterSearch}
+            onChange={(e) => setRosterSearch(e.target.value)}
+            placeholder="Filter by Team ID or Name..."
+            aria-label="Filter check-in roster"
+            className="rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
+          />
+        </div>
       </div>
+
+      {actor && teams.length > 0 && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs">
+          <p className="font-semibold text-white">Offline Check-In Reconciliation</p>
+          <p className="mt-1 text-slate-400">
+            Upload an offline attendance CSV (<code>teamId, checkedIn, checkedInAt</code>) to sync
+            pending teams without creating duplicate check-in records.
+          </p>
+          <input
+            type="file"
+            aria-label="Upload offline check-in CSV"
+            accept=".csv"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const text = await file.text();
+              const { rows } = parseCsvText(text);
+              setReconcilePlan(planOfflineCheckInReconciliation(rows, teams));
+            }}
+            className="mt-3 block text-xs text-slate-300"
+          />
+          {reconcilePlan && (
+            <div className="mt-3 space-y-2 rounded-lg border border-slate-800 bg-slate-950 p-3">
+              <p className="text-slate-200">
+                Ready to check in: <strong className="text-emerald-300">{reconcilePlan.toCheckIn.length}</strong> •
+                Already checked in (skipped): <strong>{reconcilePlan.alreadyCheckedInSkipped.length}</strong> •
+                Unknown IDs: <strong className="text-amber-300">{reconcilePlan.unknownTeamIds.length}</strong>
+              </p>
+              <button
+                type="button"
+                disabled={reconciling || reconcilePlan.toCheckIn.length === 0}
+                onClick={async () => {
+                  setReconciling(true);
+                  try {
+                    const now = new Date().toISOString();
+                    for (const item of reconcilePlan.toCheckIn) {
+                      await adminService.updateItem(
+                        'teams',
+                        item.teamId,
+                        {
+                          checkedIn: true,
+                          checkedInAt: item.checkedInAt || now,
+                          updatedAt: now,
+                        },
+                        actor,
+                        `Offline check-in reconciled for ${item.teamId}`,
+                      );
+                    }
+                    const applied = reconcilePlan.toCheckIn.length;
+                    setReconcilePlan(null);
+                    await onRefresh();
+                    notify(`Reconciled ${applied} offline check-in(s) safely.`);
+                  } finally {
+                    setReconciling(false);
+                  }
+                }}
+                className="rounded bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+              >
+                {reconciling ? 'Reconciling...' : `Apply ${reconcilePlan.toCheckIn.length} Check-In(s)`}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {filteredRoster.map((t) => (
@@ -1430,8 +1724,27 @@ export function SupportQueueTab({
     return matchesStatus && matchesPriority && matchesQuery;
   });
 
+  const openCount = tickets.filter((t) => t.status === 'open').length;
+  const inProgressCount = tickets.filter((t) => t.status === 'in_progress').length;
+  const resolvedCount = tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length;
+
   return (
     <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3.5 py-2.5 text-xs">
+          <span className="font-mono text-[10px] text-amber-300 uppercase">Open</span>
+          <p className="mt-0.5 text-lg font-bold text-white">{openCount}</p>
+        </div>
+        <div className="rounded-lg border border-[#0878F9]/30 bg-[#0878F9]/5 px-3.5 py-2.5 text-xs">
+          <span className="font-mono text-[10px] text-[#00C8F5] uppercase">In Progress</span>
+          <p className="mt-0.5 text-lg font-bold text-white">{inProgressCount}</p>
+        </div>
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3.5 py-2.5 text-xs">
+          <span className="font-mono text-[10px] text-emerald-300 uppercase">Resolved / Closed</span>
+          <p className="mt-0.5 text-lg font-bold text-white">{resolvedCount}</p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold text-white">
           <LifeBuoy className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />

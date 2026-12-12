@@ -143,6 +143,7 @@ export interface EventMetadata {
   phaseOverride: EventPhaseOverride;
   currentRoundLabel: string;
   externalRegistrationUrl?: string;
+  feedbackPublished?: boolean;
   isConfirmedByOrganizers: boolean;
 }
 
@@ -406,6 +407,7 @@ export interface TeamRecord {
   memberUids: string[];
   memberEmails: string[];
   registrationStatus: RegistrationStatusType;
+  paymentVerificationStatus?: PaymentVerificationStatus;
   profileCompleted: boolean;
   projectTitle?: string;
   githubOrRepoNote?: string;

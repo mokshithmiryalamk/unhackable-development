@@ -43,6 +43,7 @@ import {
 import { adminService, type AdminSessionState } from '@/services/adminService';
 import { analyticsService } from '@/services/analyticsService';
 import { getFirebaseFunctions } from '@/services/firebaseClient';
+import { computeRegistrationStats } from '@/utils/registrationImport';
 import type {
   AnnouncementAudience,
   AnnouncementItem,
@@ -60,6 +61,7 @@ import type {
   ScheduledPublication,
   ShortlistResultItem,
   SupportTicket,
+  TeamMemberRecord,
   TeamRecord,
   TrackSlug,
 } from '@/types/portal';
@@ -123,6 +125,7 @@ export function AdminPage() {
   const [results, setResults] = useState<ShortlistResultItem[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
   const [teams, setTeams] = useState<TeamRecord[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMemberRecord[]>([]);
   const [corrections, setCorrections] = useState<ProfileCorrectionRequest[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [tasks, setTasks] = useState<OrganizerTask[]>([]);
@@ -149,6 +152,9 @@ export function AdminPage() {
   const [cmsRegStatus, setCmsRegStatus] = useState(snapshot.registration.status);
   const [cmsRegUrl, setCmsRegUrl] = useState(snapshot.registration.externalUrl ?? '');
   const [cmsRegBtn, setCmsRegBtn] = useState(snapshot.registration.buttonVisible);
+  const [cmsFeedbackPublished, setCmsFeedbackPublished] = useState(
+    Boolean(snapshot.event.feedbackPublished),
+  );
   const [cmsCertStatus, setCmsCertStatus] = useState(snapshot.certificates.status);
   const [cmsContactEmail, setCmsContactEmail] = useState(snapshot.contact.officialEmail);
 
@@ -212,26 +218,33 @@ export function AdminPage() {
       setLastSyncedAt(new Date().toISOString());
       return;
     }
-    const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, pubs, orgs, logs] = await Promise.all([
-      adminService.listCollection<AnnouncementItem>('announcements'),
-      adminService.listCollection<ScheduleItem>('schedule'),
-      adminService.listCollection<ProblemStatement>('problem_statements'),
-      adminService.listCollection<ShortlistResultItem>('results'),
-      adminService.listCollection<RegistrationRecord>('registrations'),
-      adminService.listCollection<TeamRecord>('teams'),
-      adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
-      adminService.listCollection<SupportTicket>('support_tickets'),
-      adminService.listCollection<OrganizerTask>('organizer_tasks'),
-      adminService.listCollection<ScheduledPublication>('scheduled_publications'),
-      adminService.listCollection<OrganizerRecord>('organizers'),
-      adminService.listAuditLogs(40),
-    ]);
+    const canReadRegistrations =
+      session.organizer?.role === 'super_admin' || session.organizer?.role === 'organizer';
+    const [ann, sch, ps, res, regs, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
+      await Promise.all([
+        adminService.listCollection<AnnouncementItem>('announcements'),
+        adminService.listCollection<ScheduleItem>('schedule'),
+        adminService.listCollection<ProblemStatement>('problem_statements'),
+        adminService.listCollection<ShortlistResultItem>('results'),
+        canReadRegistrations
+          ? adminService.listCollection<RegistrationRecord>('registrations')
+          : Promise.resolve([] as RegistrationRecord[]),
+        adminService.listCollection<TeamRecord>('teams'),
+        adminService.listCollection<TeamMemberRecord>('team_members'),
+        adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
+        adminService.listCollection<SupportTicket>('support_tickets'),
+        adminService.listCollection<OrganizerTask>('organizer_tasks'),
+        adminService.listCollection<ScheduledPublication>('scheduled_publications'),
+        adminService.listCollection<OrganizerRecord>('organizers'),
+        adminService.listAuditLogs(40),
+      ]);
     setAnnouncements(ann);
     setSchedule(sch);
     setChallenges(ps);
     setResults(res);
     setRegistrations(regs);
     setTeams(tms);
+    setTeamMembers(tMembers);
     setCorrections(corrs);
     setSupportTickets(tix);
     setTasks(tsks);
@@ -261,20 +274,26 @@ export function AdminPage() {
         if (active) setLastSyncedAt(new Date().toISOString());
         return;
       }
-      const [ann, sch, ps, res, regs, tms, corrs, tix, tsks, pubs, orgs, logs] = await Promise.all([
-        adminService.listCollection<AnnouncementItem>('announcements'),
-        adminService.listCollection<ScheduleItem>('schedule'),
-        adminService.listCollection<ProblemStatement>('problem_statements'),
-        adminService.listCollection<ShortlistResultItem>('results'),
-        adminService.listCollection<RegistrationRecord>('registrations'),
-        adminService.listCollection<TeamRecord>('teams'),
-        adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
-        adminService.listCollection<SupportTicket>('support_tickets'),
-        adminService.listCollection<OrganizerTask>('organizer_tasks'),
-        adminService.listCollection<ScheduledPublication>('scheduled_publications'),
-        adminService.listCollection<OrganizerRecord>('organizers'),
-        adminService.listAuditLogs(40),
-      ]);
+      const canReadRegistrations =
+        session.organizer?.role === 'super_admin' || session.organizer?.role === 'organizer';
+      const [ann, sch, ps, res, regs, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
+        await Promise.all([
+          adminService.listCollection<AnnouncementItem>('announcements'),
+          adminService.listCollection<ScheduleItem>('schedule'),
+          adminService.listCollection<ProblemStatement>('problem_statements'),
+          adminService.listCollection<ShortlistResultItem>('results'),
+          canReadRegistrations
+            ? adminService.listCollection<RegistrationRecord>('registrations')
+            : Promise.resolve([] as RegistrationRecord[]),
+          adminService.listCollection<TeamRecord>('teams'),
+          adminService.listCollection<TeamMemberRecord>('team_members'),
+          adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
+          adminService.listCollection<SupportTicket>('support_tickets'),
+          adminService.listCollection<OrganizerTask>('organizer_tasks'),
+          adminService.listCollection<ScheduledPublication>('scheduled_publications'),
+          adminService.listCollection<OrganizerRecord>('organizers'),
+          adminService.listAuditLogs(40),
+        ]);
       if (!active) return;
       setAnnouncements(ann);
       setSchedule(sch);
@@ -282,6 +301,7 @@ export function AdminPage() {
       setResults(res);
       setRegistrations(regs);
       setTeams(tms);
+      setTeamMembers(tMembers);
       setCorrections(corrs);
       setSupportTickets(tix);
       setTasks(tsks);
@@ -295,7 +315,7 @@ export function AdminPage() {
     return () => {
       active = false;
     };
-  }, [session.isAuthorized, isVolunteer]);
+  }, [session.isAuthorized, isVolunteer, session.organizer?.role]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -492,9 +512,11 @@ export function AdminPage() {
   }
 
   const localAnalytics = analyticsService.getLocalSummary();
-  const confirmedRegs = registrations.filter((r) => r.status === 'confirmed').length;
-  const pendingRegs = registrations.filter((r) => r.status === 'received').length;
+  const regStats = computeRegistrationStats(registrations);
+  const pendingRegs = regStats.pendingTeams;
   const checkedInTeams = teams.filter((t) => t.checkedIn).length;
+  const activatedMembers = teamMembers.filter((m) => m.activationStatus === 'active').length;
+  const outstandingTasks = tasks.filter((t) => t.status !== 'done').length;
   const missingRoomTeams = teams.filter((t) => !t.venueRoom?.trim()).length;
   const openTickets = supportTickets.filter(
     (t) => t.status !== 'resolved' && t.status !== 'closed',
@@ -635,40 +657,85 @@ export function AdminPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
-                  label: 'Confirmed Registrations',
-                  value: `${confirmedRegs}`,
-                  sub: `${pendingRegs} awaiting review • ${registrations.length} total`,
+                  label: 'Imported & Approved',
+                  value: `${regStats.approvedTeams} / ${regStats.totalTeams} teams`,
+                  sub: `${regStats.approvedParticipants} approved • ${regStats.totalParticipants} imported pax`,
+                  tab: 'registrations' as AdminTab,
                 },
                 {
-                  label: 'Checked-In Teams',
-                  value: `${checkedInTeams}`,
-                  sub: `of ${teams.length} verified teams`,
+                  label: 'Payment & Review Flags',
+                  value: `${regStats.paymentVerifiedTeams} verified`,
+                  sub: `${regStats.paymentUnverifiedOrPendingTeams + regStats.paymentFlaggedTeams} pending/flagged • ${regStats.incompleteTeams} incomplete`,
+                  tab: 'registrations' as AdminTab,
                 },
                 {
-                  label: 'Open Support Queue',
-                  value: `${openTickets}`,
+                  label: 'Activation & Check-In',
+                  value: `${activatedMembers} active • ${checkedInTeams} in`,
+                  sub: `${regStats.approvedParticipants || teamMembers.length} expected pax • ${teams.length} verified teams`,
+                  tab: 'checkin' as AdminTab,
+                },
+                {
+                  label: 'Support & Organizer Tasks',
+                  value: `${openTickets} open • ${outstandingTasks} tasks`,
                   sub: `${pendingCorrs} profile correction(s) pending`,
-                },
-                {
-                  label: 'Published Items',
-                  value: `${
-                    announcements.filter((a) => a.published).length +
-                    schedule.filter((s) => s.published).length +
-                    challenges.filter((c) => c.published).length +
-                    results.filter((r) => r.published).length
-                  }`,
-                  sub: `${announcements.filter((a) => a.published).length} notices • ${schedule.filter((s) => s.published).length} sessions`,
+                  tab: (openTickets > 0 ? 'support' : 'tasks') as AdminTab,
                 },
               ].map((kpi) => (
-                <div
+                <button
                   key={kpi.label}
-                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+                  type="button"
+                  onClick={() => setActiveTab(kpi.tab)}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-left transition hover:border-[#00C8F5]/60"
                 >
                   <span className="font-mono text-[10px] text-[#00C8F5] uppercase">{kpi.label}</span>
-                  <div className="mt-1.5 text-2xl font-bold text-white">{kpi.value}</div>
+                  <div className="mt-1.5 text-xl font-bold text-white">{kpi.value}</div>
                   <p className="mt-1 text-xs text-slate-400">{kpi.sub}</p>
-                </div>
+                </button>
               ))}
+            </div>
+
+            {/* Domain-wise Team & Participant Counts */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] text-[#00C8F5] uppercase">
+                  Domain-Wise Registration Breakdown
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('registrations')}
+                  className="text-xs text-[#00C8F5] hover:underline"
+                >
+                  Open Registrations &amp; Reports →
+                </button>
+              </div>
+              {registrations.length === 0 ? (
+                <p className="mt-2 text-xs text-slate-400">
+                  No registration records imported yet (or restricted for your role).
+                </p>
+              ) : (
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  {(
+                    [
+                      ['cybersecurity', 'Cybersecurity'],
+                      ['networking', 'Networking'],
+                      ['artificial-intelligence', 'Artificial Intelligence'],
+                    ] as Array<[TrackSlug, string]>
+                  ).map(([slug, label]) => {
+                    const d = regStats.domainCounts[slug];
+                    return (
+                      <div
+                        key={slug}
+                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs"
+                      >
+                        <span className="font-semibold text-slate-200">{label}</span>
+                        <span className="font-mono text-slate-300">
+                          {d.teams} teams • {d.participants} pax ({d.approvedTeams} ok)
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="grid gap-6 lg:grid-cols-12">
@@ -767,6 +834,7 @@ export function AdminPage() {
           <CheckInTab
             teams={teams}
             roster={checkInRoster}
+            actor={actor ?? undefined}
             notify={notify}
             onRefresh={loadAdminCollections}
           />
@@ -1767,6 +1835,7 @@ export function AdminPage() {
                     ...snapshot.event,
                     primaryTagline: cmsTagline,
                     aboutSummary: cmsOverview,
+                    feedbackPublished: cmsFeedbackPublished,
                   },
                   venue: {
                     ...snapshot.venue,
@@ -1918,6 +1987,14 @@ export function AdminPage() {
                     onChange={(e) => setCmsRegBtn(e.target.checked)}
                   />
                   <span>Show External Registration Button</span>
+                </label>
+                <label className="flex items-center gap-2 text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={cmsFeedbackPublished}
+                    onChange={(e) => setCmsFeedbackPublished(e.target.checked)}
+                  />
+                  <span>Publish Post-Event Feedback Form</span>
                 </label>
               </div>
             </div>

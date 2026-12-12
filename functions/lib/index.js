@@ -381,3 +381,423 @@ export const processScheduledPublications = onCall(async (request) => {
         skippedFutureCount,
     };
 });
+const SYNC_FEE_PER_PARTICIPANT_INR = 450;
+function normalizeHeaderKeyFn(header) {
+    return header.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function resolveRowField(row, aliases) {
+    const map = new Map();
+    for (const [k, v] of Object.entries(row)) {
+        map.set(normalizeHeaderKeyFn(k), String(v ?? '').trim());
+    }
+    for (const alias of aliases) {
+        const val = map.get(alias);
+        if (val !== undefined && val !== '')
+            return val;
+    }
+    return '';
+}
+function normalizeSyncTrack(raw) {
+    const cleaned = raw.trim().toLowerCase().replace(/[_\s]+/g, '-');
+    if (cleaned === 'cybersecurity' || cleaned === 'cyber-security' || cleaned === 'cyber') {
+        return 'cybersecurity';
+    }
+    if (cleaned === 'networking' || cleaned === 'network') {
+        return 'networking';
+    }
+    if (cleaned === 'artificial-intelligence' ||
+        cleaned === 'ai' ||
+        cleaned === 'ai-ml' ||
+        cleaned === 'aiml') {
+        return 'artificial-intelligence';
+    }
+    return null;
+}
+function isValidSyncEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim().toLowerCase());
+}
+function fnv1aHexFn(input) {
+    let hash = 2166136261;
+    for (let i = 0; i < input.length; i += 1) {
+        hash ^= input.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+}
+export const syncRegistrationsFromSource = onCall(async (request) => {
+    if (!request.auth?.uid) {
+        throw new HttpsError('unauthenticated', 'Organizer sign in required.');
+    }
+    await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
+    const rows = Array.isArray(request.data?.rows)
+        ? request.data.rows
+        : null;
+    if (!rows) {
+        throw new HttpsError('invalid-argument', 'rows array is required.');
+    }
+    const sourceLabel = String(request.data?.sourceLabel ?? 'synthetic_google_sheet').trim().slice(0, 80);
+    const dryRun = Boolean(request.data?.dryRun);
+    const isEmulatorRuntime = process.env.FUNCTIONS_EMULATOR === 'true';
+    if (!isEmulatorRuntime) {
+        const hasSyntheticMarkers = sourceLabel.toLowerCase().startsWith('synthetic') ||
+            rows.some((r) => JSON.stringify(r).toLowerCase().includes('@example.test'));
+        if (hasSyntheticMarkers) {
+            throw new HttpsError('failed-precondition', 'Synthetic registration fixtures cannot be synchronized in production.');
+        }
+    }
+    const simulateFailureAtIndex = typeof request.data?.simulateFailureAtIndex === 'number'
+        ? request.data.simulateFailureAtIndex
+        : -1;
+    const actorEmail = request.auth.token.email ?? 'organizer';
+    const startedAt = new Date().toISOString();
+    const startedAtMs = Date.now();
+    const lockRef = db.doc('portal_meta/sync_lock');
+    // Prevent concurrent sync runs using a transactional lock
+    await db.runTransaction(async (tx) => {
+        const lockSnap = await tx.get(lockRef);
+        const lockData = lockSnap.data();
+        if (lockSnap.exists &&
+            lockData?.inProgress === true &&
+            typeof lockData.startedAtMs === 'number' &&
+            startedAtMs - lockData.startedAtMs < 60_000) {
+            throw new HttpsError('failed-precondition', 'A registration synchronization run is already in progress.');
+        }
+        tx.set(lockRef, {
+            inProgress: true,
+            ownerUid: request.auth.uid,
+            startedAtMs,
+            startedAt,
+        });
+    });
+    const summary = {
+        totalSourceRows: rows.length,
+        newCount: 0,
+        unchangedCount: 0,
+        updatedCount: 0,
+        conflictCount: 0,
+        incompleteCount: 0,
+        rejectedCount: 0,
+        failedCount: 0,
+    };
+    const errors = [];
+    try {
+        const existingSnap = await db.collection('registrations').get();
+        const existingDocs = existingSnap.docs.map((d) => ({
+            id: d.id,
+            data: d.data(),
+        }));
+        const seenEmails = new Map();
+        const seenUtrs = new Map();
+        for (const docItem of existingDocs) {
+            const teamId = String(docItem.data.teamId ?? docItem.id);
+            const members = Array.isArray(docItem.data.members) ? docItem.data.members : [];
+            for (const m of members) {
+                const em = String(m.email ?? '').trim().toLowerCase();
+                if (em && !seenEmails.has(em))
+                    seenEmails.set(em, teamId);
+            }
+            const utr = String(docItem.data.paymentUtr ?? '').trim().toUpperCase().replace(/\s+/g, '');
+            if (utr && !seenUtrs.has(utr))
+                seenUtrs.set(utr, teamId);
+        }
+        for (let i = 0; i < rows.length; i += 1) {
+            const row = rows[i];
+            try {
+                if (simulateFailureAtIndex === i) {
+                    throw new Error(`Simulated transient write error at row ${i + 1}`);
+                }
+                const teamName = resolveRowField(row, ['teamname', 'team']);
+                const institution = resolveRowField(row, ['institution', 'college', 'university', 'collegeuniversity']) ||
+                    'Unconfirmed Institution';
+                const trackRaw = resolveRowField(row, ['track', 'domain', 'stream', 'category']);
+                const trackSlug = normalizeSyncTrack(trackRaw);
+                const leaderEmail = resolveRowField(row, ['leaderemail', 'teamleaderemail', 'email', 'emailaddress']).toLowerCase();
+                const leaderName = resolveRowField(row, ['leadername', 'teamleadername', 'leadname']) || 'Team Leader';
+                const leaderPhone = resolveRowField(row, ['leaderphone', 'phone', 'phonenumber', 'mobile', 'contactnumber']);
+                const branch = resolveRowField(row, ['branch', 'department', 'branchyear']);
+                const yearOfStudy = resolveRowField(row, ['yearofstudy', 'year', 'semester']);
+                const teamSizeStr = resolveRowField(row, ['teamsize', 'memberscount', 'size']);
+                const declaredTeamSize = teamSizeStr ? Number(teamSizeStr.match(/\d+/)?.[0]) : undefined;
+                const feeStr = resolveRowField(row, ['totalfeeinr', 'totalregistrationfee', 'totalfee', 'fee', 'amountpaid']);
+                const totalFeeInr = feeStr && /[0-9]/.test(feeStr) ? Number(feeStr.replace(/[^0-9.]/g, '')) : undefined;
+                const paymentUtr = resolveRowField(row, [
+                    'paymentutr',
+                    'utr',
+                    'upitransactionid',
+                    'upitransactionidutr',
+                    'transactionid',
+                    'utrnumber',
+                ])
+                    .toUpperCase()
+                    .replace(/\s+/g, '');
+                const paymentScreenshotUrl = resolveRowField(row, [
+                    'paymentscreenshoturl',
+                    'paymentscreenshot',
+                    'screenshotlink',
+                    'drivelink',
+                ]);
+                const declRaw = resolveRowField(row, ['declarationaccepted', 'declaration']).toLowerCase();
+                const declarationAccepted = declRaw
+                    ? ['yes', 'true', '1', 'accepted', 'i agree', 'agree'].includes(declRaw)
+                    : undefined;
+                let registrationRef = resolveRowField(row, ['registrationref', 'ref', 'registrationid', 'responseid']);
+                let teamId = resolveRowField(row, ['teamid', 'teamcode']);
+                if (!teamName || !trackSlug || !isValidSyncEmail(leaderEmail)) {
+                    summary.rejectedCount += 1;
+                    continue;
+                }
+                const hashBase = fnv1aHexFn(`${leaderEmail}:${teamName.toLowerCase()}`).toUpperCase().slice(0, 6);
+                if (!teamId)
+                    teamId = `TEAM-${hashBase}`;
+                if (!registrationRef)
+                    registrationRef = `REG-2027-${teamId.replace(/^TEAM-/, '')}`;
+                const extraMembers = [];
+                const extraEmailsRaw = resolveRowField(row, ['memberemails', 'additionalmemberemails', 'teammates']);
+                if (extraEmailsRaw) {
+                    for (const em of extraEmailsRaw.split(/[;,]/)) {
+                        const norm = em.trim().toLowerCase();
+                        if (norm && norm !== leaderEmail) {
+                            extraMembers.push({ email: norm, fullName: `Member ${extraMembers.length + 2}` });
+                        }
+                    }
+                }
+                for (const slot of [2, 3, 4]) {
+                    const mEmail = resolveRowField(row, [`member${slot}email`, `teammate${slot}email`]).toLowerCase();
+                    const mName = resolveRowField(row, [`member${slot}name`, `teammate${slot}name`]);
+                    if (mEmail && mEmail !== leaderEmail && !extraMembers.some((m) => m.email === mEmail)) {
+                        extraMembers.push({ email: mEmail, fullName: mName || `Member ${slot}` });
+                    }
+                }
+                if (extraMembers.some((m) => !isValidSyncEmail(m.email)) || 1 + extraMembers.length > 4) {
+                    summary.rejectedCount += 1;
+                    continue;
+                }
+                const members = [
+                    {
+                        email: leaderEmail,
+                        fullName: leaderName,
+                        isLeader: true,
+                        requiresVerification: true,
+                        ...(leaderPhone ? { phone: leaderPhone } : {}),
+                        college: institution,
+                        ...(branch ? { branch } : {}),
+                        ...(yearOfStudy ? { yearOfStudy } : {}),
+                    },
+                    ...extraMembers.map((m) => ({
+                        email: m.email,
+                        fullName: m.fullName,
+                        isLeader: false,
+                        requiresVerification: true,
+                        college: institution,
+                    })),
+                ];
+                const expectedFeeInr = members.length * SYNC_FEE_PER_PARTICIPANT_INR;
+                const reviewFlags = [];
+                let duplicateOfTeamId;
+                for (const m of members) {
+                    const priorTeam = seenEmails.get(m.email);
+                    if (priorTeam && priorTeam !== teamId) {
+                        if (!reviewFlags.includes('duplicate_email'))
+                            reviewFlags.push('duplicate_email');
+                        if (!duplicateOfTeamId)
+                            duplicateOfTeamId = priorTeam;
+                    }
+                    else {
+                        seenEmails.set(m.email, teamId);
+                    }
+                }
+                if (paymentUtr) {
+                    const priorUtrTeam = seenUtrs.get(paymentUtr);
+                    if (priorUtrTeam && priorUtrTeam !== teamId) {
+                        reviewFlags.push('repeated_utr');
+                        if (!duplicateOfTeamId)
+                            duplicateOfTeamId = priorUtrTeam;
+                    }
+                    else {
+                        seenUtrs.set(paymentUtr, teamId);
+                    }
+                }
+                else {
+                    reviewFlags.push('missing_utr');
+                }
+                if (!paymentScreenshotUrl)
+                    reviewFlags.push('missing_screenshot');
+                if (!leaderPhone)
+                    reviewFlags.push('missing_phone');
+                if (declarationAccepted === false)
+                    reviewFlags.push('declaration_missing');
+                if (declaredTeamSize !== undefined && declaredTeamSize !== members.length) {
+                    reviewFlags.push('size_mismatch');
+                }
+                if (totalFeeInr !== undefined && totalFeeInr !== expectedFeeInr) {
+                    reviewFlags.push('fee_mismatch');
+                }
+                const isIncomplete = reviewFlags.some((f) => ['missing_utr', 'missing_screenshot', 'missing_phone', 'declaration_missing', 'size_mismatch'].includes(f));
+                if (isIncomplete)
+                    summary.incompleteCount += 1;
+                const sourceId = `ref:${registrationRef.toUpperCase()}`;
+                const sourceFingerprint = fnv1aHexFn(JSON.stringify({
+                    teamName: teamName.trim(),
+                    institution: institution.trim(),
+                    trackSlug,
+                    leaderName: leaderName.trim(),
+                    leaderEmail,
+                    leaderPhone: leaderPhone.trim(),
+                    branch: branch.trim(),
+                    yearOfStudy: yearOfStudy.trim(),
+                    declaredTeamSize: declaredTeamSize ?? members.length,
+                    totalFeeInr: totalFeeInr ?? null,
+                    paymentUtr,
+                    paymentScreenshotUrl: paymentScreenshotUrl.trim(),
+                    declarationAccepted: declarationAccepted ?? null,
+                    members: members
+                        .map((m) => `${m.email}:${m.fullName.trim()}:${m.isLeader ? '1' : '0'}`)
+                        .sort(),
+                }));
+                const existing = existingDocs.find((d) => {
+                    const dt = d.data;
+                    return (dt.sourceId === sourceId ||
+                        String(dt.registrationRef ?? '').toUpperCase() === registrationRef.toUpperCase() ||
+                        String(dt.teamId ?? '').toUpperCase() === teamId.toUpperCase());
+                });
+                const nowIso = new Date().toISOString();
+                const computedPayStatus = reviewFlags.includes('repeated_utr') || reviewFlags.includes('fee_mismatch')
+                    ? 'flagged'
+                    : paymentUtr && paymentScreenshotUrl
+                        ? 'pending'
+                        : 'unverified';
+                if (!existing) {
+                    summary.newCount += 1;
+                    if (!dryRun) {
+                        const newPayload = {
+                            registrationRef,
+                            teamId,
+                            teamName,
+                            institution,
+                            trackSlug,
+                            leaderEmail,
+                            leaderName,
+                            ...(leaderPhone ? { leaderPhone } : {}),
+                            college: institution,
+                            ...(branch ? { branch } : {}),
+                            ...(yearOfStudy ? { yearOfStudy } : {}),
+                            declaredTeamSize: declaredTeamSize ?? members.length,
+                            members,
+                            status: 'received',
+                            paymentVerificationStatus: computedPayStatus,
+                            expectedFeeInr,
+                            ...(totalFeeInr !== undefined ? { totalFeeInr } : {}),
+                            ...(paymentUtr ? { paymentUtr } : {}),
+                            ...(paymentScreenshotUrl ? { paymentScreenshotUrl } : {}),
+                            ...(declarationAccepted !== undefined ? { declarationAccepted } : {}),
+                            registrationSource: sourceLabel,
+                            importedAt: nowIso,
+                            reviewFlags,
+                            isIncomplete,
+                            ...(duplicateOfTeamId ? { duplicateOfTeamId } : {}),
+                            sourceId,
+                            sourceFingerprint,
+                            lastSyncedAt: nowIso,
+                            syncConflict: false,
+                            createdAt: nowIso,
+                            updatedAt: nowIso,
+                        };
+                        const createdRef = await db.collection('registrations').add(newPayload);
+                        existingDocs.push({ id: createdRef.id, data: newPayload });
+                    }
+                }
+                else if (existing.data.sourceFingerprint === sourceFingerprint) {
+                    summary.unchangedCount += 1;
+                }
+                else {
+                    const organizerReviewed = existing.data.status === 'confirmed' ||
+                        existing.data.paymentVerificationStatus === 'verified';
+                    if (organizerReviewed) {
+                        summary.conflictCount += 1;
+                        if (!dryRun) {
+                            const mergedFlags = Array.from(new Set([
+                                ...(Array.isArray(existing.data.reviewFlags) ? existing.data.reviewFlags : []),
+                                'source_modified_after_review',
+                            ]));
+                            await db.doc(`registrations/${existing.id}`).update({
+                                syncConflict: true,
+                                syncConflictNote: `Source response changed at ${nowIso}; organizer approval/payment status preserved.`,
+                                reviewFlags: mergedFlags,
+                                lastSyncedAt: nowIso,
+                                updatedAt: nowIso,
+                            });
+                        }
+                    }
+                    else {
+                        summary.updatedCount += 1;
+                        if (!dryRun) {
+                            await db.doc(`registrations/${existing.id}`).update({
+                                teamName,
+                                institution,
+                                trackSlug,
+                                leaderName,
+                                ...(leaderPhone ? { leaderPhone } : {}),
+                                college: institution,
+                                ...(branch ? { branch } : {}),
+                                ...(yearOfStudy ? { yearOfStudy } : {}),
+                                declaredTeamSize: declaredTeamSize ?? members.length,
+                                members,
+                                expectedFeeInr,
+                                ...(totalFeeInr !== undefined ? { totalFeeInr } : {}),
+                                ...(paymentUtr ? { paymentUtr } : {}),
+                                ...(paymentScreenshotUrl ? { paymentScreenshotUrl } : {}),
+                                ...(declarationAccepted !== undefined ? { declarationAccepted } : {}),
+                                reviewFlags,
+                                isIncomplete,
+                                ...(duplicateOfTeamId ? { duplicateOfTeamId } : {}),
+                                sourceId,
+                                sourceFingerprint,
+                                lastSyncedAt: nowIso,
+                                updatedAt: nowIso,
+                            });
+                        }
+                    }
+                }
+            }
+            catch (rowErr) {
+                summary.failedCount += 1;
+                errors.push(rowErr instanceof Error ? rowErr.message : `Row ${i + 1} failed`);
+            }
+        }
+        const completedAt = new Date().toISOString();
+        const runStatus = summary.failedCount > 0 ? 'partial_failure' : 'completed';
+        const runRef = await db.collection('sync_runs').add({
+            sourceLabel,
+            mode: dryRun ? 'preview' : 'sync',
+            status: runStatus,
+            triggeredByUid: request.auth.uid,
+            triggeredByEmail: actorEmail,
+            startedAt,
+            completedAt,
+            summary,
+            ...(errors.length > 0 ? { errorSummary: errors.slice(0, 5).join('; ') } : {}),
+        });
+        await db.collection('audit_logs').add({
+            actorUid: request.auth.uid,
+            actorEmail,
+            action: dryRun ? 'preview_registration_sync' : 'sync_registrations',
+            targetCollection: 'sync_runs',
+            targetId: runRef.id,
+            summary: `${dryRun ? 'Previewed' : 'Synced'} ${sourceLabel}: ${summary.newCount} new, ${summary.unchangedCount} unchanged, ${summary.updatedCount} updated, ${summary.conflictCount} conflict, ${summary.failedCount} failed`,
+            createdAt: completedAt,
+        });
+        return {
+            runId: runRef.id,
+            status: runStatus,
+            summary,
+            errors: errors.slice(0, 5),
+        };
+    }
+    finally {
+        await lockRef.set({
+            inProgress: false,
+            ownerUid: request.auth.uid,
+            releasedAt: new Date().toISOString(),
+        });
+    }
+});

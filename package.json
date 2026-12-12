@@ -10,6 +10,7 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:emulators": "vitest run --no-file-parallelism",
     "test:rules": "firebase emulators:exec --only firestore --project demo-unhackable-2027 \"npx vitest run tests/firestoreRules.test.ts\"",
     "emulators:start": "firebase emulators:start --only auth,firestore,functions --project demo-unhackable-2027",
     "emulators:seed": "node scripts/seedEmulator.mjs",

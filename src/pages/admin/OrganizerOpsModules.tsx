@@ -30,9 +30,16 @@ import type {
   RegistrationStatusType,
   SupportInternalNote,
   SupportTicket,
+  SyncRunRecord,
+  SyncRunSummary,
   TeamRecord,
   TrackSlug,
 } from '@/types/portal';
+import {
+  parseSyntheticSyncCsv,
+  previewSyncLocally,
+  SYNTHETIC_SYNC_BATCHES,
+} from '@/utils/registrationSync';
 import {
   buildOfflineAttendanceRosterCsv,
   buildRegistrationCsvExport,
@@ -102,12 +109,14 @@ function isSafeHttpUrl(raw: string | undefined): boolean {
 
 export function RegistrationImportTab({
   registrations,
+  syncRuns = [],
   actor,
   organizerRole = 'organizer',
   onRefresh,
   notify,
 }: {
   registrations: RegistrationRecord[];
+  syncRuns?: SyncRunRecord[];
   actor: Actor;
   organizerRole?: OrganizerRole;
   onRefresh: () => Promise<void>;
@@ -131,6 +140,58 @@ export function RegistrationImportTab({
   const [reportFinalized, setReportFinalized] = useState(false);
   const [backupValidation, setBackupValidation] = useState<BackupValidationResult | null>(null);
   const [restoringBackup, setRestoringBackup] = useState(false);
+  const [selectedSyncBatchId, setSelectedSyncBatchId] = useState<'initial' | 'incremental'>('initial');
+  const [syncPreview, setSyncPreview] = useState<SyncRunSummary | null>(null);
+  const [syncRunning, setSyncRunning] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const isProductionMode = import.meta.env.VITE_DATA_SOURCE_MODE === 'firebase';
+  const selectedSyncBatch =
+    SYNTHETIC_SYNC_BATCHES.find((b) => b.id === selectedSyncBatchId) ?? SYNTHETIC_SYNC_BATCHES[0];
+  const lastSuccessfulSync = syncRuns.find((r) => r.mode === 'sync' && r.status === 'completed');
+
+  const handleSyncAction = async (dryRun: boolean) => {
+    setSyncError(null);
+    if (isProductionMode) {
+      setSyncError('Synthetic sync batches are disabled in production Firebase mode.');
+      return;
+    }
+    const rows = parseSyntheticSyncCsv(selectedSyncBatch.csv);
+    if (dryRun) {
+      setSyncPreview(previewSyncLocally(rows, registrations));
+    }
+    setSyncRunning(true);
+    try {
+      const functions = await getFirebaseFunctions();
+      if (!functions) {
+        if (!dryRun) {
+          setSyncError('Firebase Functions backend is inactive in standalone review mode.');
+        }
+        return;
+      }
+      const { httpsCallable } = await import('firebase/functions');
+      const fn = httpsCallable<
+        { sourceLabel: string; rows: Record<string, string>[]; dryRun: boolean },
+        { runId: string; status: string; summary: SyncRunSummary; errors: string[] }
+      >(functions, 'syncRegistrationsFromSource');
+      const res = await fn({
+        sourceLabel: `synthetic_${selectedSyncBatch.id}`,
+        rows,
+        dryRun,
+      });
+      setSyncPreview(res.data.summary);
+      await onRefresh();
+      notify(
+        dryRun
+          ? `Sync preview complete: ${res.data.summary.newCount} new, ${res.data.summary.unchangedCount} unchanged, ${res.data.summary.conflictCount} conflict.`
+          : `Synchronized ${res.data.summary.newCount} new, ${res.data.summary.updatedCount} updated, ${res.data.summary.conflictCount} conflicting record(s).`,
+      );
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Synchronization failed.');
+    } finally {
+      setSyncRunning(false);
+    }
+  };
 
   const canExportSensitive = organizerRole === 'super_admin' || organizerRole === 'organizer';
   const stats = computeRegistrationStats(registrations);
@@ -464,6 +525,118 @@ export function RegistrationImportTab({
           })}
         </div>
       </div>
+
+      {/* Registration Synchronization Foundation */}
+      {canExportSensitive && (
+        <div className="rounded-xl border border-[#0878F9]/30 bg-slate-900/60 p-5 print:hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300 uppercase">
+                  Synthetic Source (Not Connected to Live Google Sheets)
+                </span>
+                <span className="font-mono text-[10px] text-slate-400">
+                  Last sync:{' '}
+                  {lastSuccessfulSync?.completedAt
+                    ? `${lastSuccessfulSync.completedAt.slice(0, 19).replace('T', ' ')} UTC`
+                    : 'None recorded'}
+                </span>
+              </div>
+              <h2 className="mt-1.5 font-semibold text-white">
+                Registration Synchronization Foundation
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Uses stable source identifiers &amp; response fingerprints to sync incrementally
+                without duplicates while preserving organizer approval and payment verification.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+            <select
+              aria-label="Select synthetic sync fixture"
+              value={selectedSyncBatchId}
+              onChange={(e) => {
+                setSelectedSyncBatchId(e.target.value as 'initial' | 'incremental');
+                setSyncPreview(null);
+              }}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+            >
+              {SYNTHETIC_SYNC_BATCHES.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              disabled={syncRunning}
+              onClick={() => void handleSyncAction(true)}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:border-[#00C8F5] disabled:opacity-50"
+            >
+              Preview Sync
+            </button>
+            <button
+              type="button"
+              disabled={syncRunning}
+              onClick={() => void handleSyncAction(false)}
+              className="rounded-lg bg-[#0878F9] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {syncRunning ? 'Syncing...' : 'Run Authorized Sync'}
+            </button>
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-400">{selectedSyncBatch.description}</p>
+
+          {syncError && (
+            <p className="mt-3 rounded border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              {syncError}
+            </p>
+          )}
+
+          {syncPreview && (
+            <div className="mt-3 flex flex-wrap gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-xs text-slate-200">
+              <span>
+                New: <strong className="text-emerald-300">{syncPreview.newCount}</strong>
+              </span>
+              <span>
+                Unchanged: <strong>{syncPreview.unchangedCount}</strong>
+              </span>
+              <span>
+                Updated: <strong className="text-sky-300">{syncPreview.updatedCount}</strong>
+              </span>
+              <span>
+                Conflicting: <strong className="text-amber-300">{syncPreview.conflictCount}</strong>
+              </span>
+              <span>
+                Incomplete: <strong className="text-amber-200">{syncPreview.incompleteCount}</strong>
+              </span>
+              <span>
+                Rejected: <strong className="text-red-300">{syncPreview.rejectedCount}</strong>
+              </span>
+            </div>
+          )}
+
+          {syncRuns.length > 0 && (
+            <div className="mt-3 space-y-1 border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+              <p className="font-mono text-[10px] text-slate-300 uppercase">Recent Sync Runs</p>
+              {syncRuns.slice(0, 3).map((run) => (
+                <div key={run.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <span className="font-mono text-[#00C8F5]">{run.mode ?? 'sync'}</span> •{' '}
+                    {run.sourceLabel} ({run.status})
+                  </span>
+                  <span className="font-mono">
+                    +{run.summary?.newCount ?? 0} new / {run.summary?.unchangedCount ?? 0} same /{' '}
+                    {run.summary?.conflictCount ?? 0} conflict •{' '}
+                    {(run.completedAt ?? '').slice(0, 19).replace('T', ' ')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Import Section */}
       <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5">

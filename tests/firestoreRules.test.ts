@@ -611,4 +611,56 @@ describe.skipIf(!runEmulatorSuite)('Firestore Security Rules (Comprehensive Suit
       }),
     );
   });
+
+  it('15. Enforces sync_runs, check-in reconciliation, and feedback publication authorization', async () => {
+    const orgDb = testEnv
+      .authenticatedContext('org1', { email: 'org1@klh.edu.in' })
+      .firestore();
+    const editorDb = testEnv
+      .authenticatedContext('ed1', { email: 'editor1@klh.edu.in' })
+      .firestore();
+    const volDb = testEnv
+      .authenticatedContext('vol1', { email: 'volunteer@klh.edu.in' })
+      .firestore();
+    const leaderADb = testEnv
+      .authenticatedContext('uA1', { email: 'a1@example.test' })
+      .firestore();
+
+    // sync_runs strictly organizer/super_admin
+    await assertSucceeds(
+      setDoc(doc(orgDb, 'sync_runs/run-1'), {
+        sourceLabel: 'synthetic_google_sheet',
+        status: 'completed',
+        createdAt: '2026-12-12T10:00:00Z',
+      }),
+    );
+    await assertFails(getDoc(doc(editorDb, 'sync_runs/run-1')));
+    await assertFails(getDoc(doc(volDb, 'sync_runs/run-1')));
+    await assertFails(getDoc(doc(leaderADb, 'sync_runs/run-1')));
+
+    // Offline check-in field update denied for volunteer, editor, and team leader
+    await assertFails(updateDoc(doc(volDb, 'teams/TEAM-A'), { checkedIn: true }));
+    await assertFails(updateDoc(doc(editorDb, 'teams/TEAM-A'), { checkedIn: true }));
+    await assertFails(updateDoc(doc(leaderADb, 'teams/TEAM-A'), { checkedIn: true }));
+
+    // Feedback publication toggle in portal_meta denied for participant and volunteer
+    await assertFails(
+      setDoc(doc(leaderADb, 'portal_meta/config'), {
+        event: { feedbackPublished: true },
+        updatedAt: '2026-12-12T10:00:00Z',
+      }),
+    );
+    await assertFails(
+      setDoc(doc(volDb, 'portal_meta/config'), {
+        event: { feedbackPublished: true },
+        updatedAt: '2026-12-12T10:00:00Z',
+      }),
+    );
+    await assertSucceeds(
+      setDoc(doc(orgDb, 'portal_meta/config'), {
+        event: { feedbackPublished: true },
+        updatedAt: '2026-12-12T10:00:00Z',
+      }),
+    );
+  });
 });

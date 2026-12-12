@@ -936,5 +936,10 @@ service cloud.firestore {
         areImmutableFieldsUnchanged(['createdAt', 'createdByEmail']);
       allow delete: if isActiveOrganizer();
     }
+
+    // Registration synchronization runs: organizer/super_admin only (never public, editor, volunteer, or participant)
+    match /sync_runs/{runId} {
+      allow read, create, update, delete: if isOrganizerOrAdmin();
+    }
   }
 }

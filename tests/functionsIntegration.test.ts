@@ -443,4 +443,200 @@ describe.skipIf(!runIntegration)('Cloud Functions Emulator Integration Suite', (
       await db.doc(`scheduled_publications/${schedFutureId}`).delete().catch(() => undefined);
     }
   }, 20000);
+
+  it('syncRegistrationsFromSource: enforces auth, idempotency, conflict preservation, partial-failure retry & concurrency lock', async () => {
+    const db = getFirestore(adminApp);
+    const suffix = Date.now();
+    const refA = `SYNC-INT-A-${suffix}`;
+    const refB = `SYNC-INT-B-${suffix}`;
+    const refC = `SYNC-INT-C-${suffix}`;
+
+    const initialRows = [
+      {
+        registrationRef: refA,
+        teamName: `Sync Alpha ${suffix}`,
+        teamSize: '1',
+        domain: 'Cybersecurity',
+        leaderName: 'Sync Lead A',
+        leaderEmail: `synca.${suffix}@example.test`,
+        leaderPhone: '9800090001',
+        institution: 'KLH University',
+        totalFeeInr: '450',
+        paymentUtr: `UTRSYNC${suffix}A`,
+        paymentScreenshotUrl: 'https://drive.google.com/file/d/syncA',
+        declaration: 'Yes',
+      },
+      {
+        registrationRef: refB,
+        teamName: `Sync Beta ${suffix}`,
+        teamSize: '2',
+        domain: 'Networking',
+        leaderName: 'Sync Lead B',
+        leaderEmail: `syncb.${suffix}@example.test`,
+        leaderPhone: '',
+        institution: 'KLH University',
+        member2Name: 'Sync Member B2',
+        member2Email: `syncb2.${suffix}@example.test`,
+        totalFeeInr: '500',
+        paymentUtr: `UTRSYNC${suffix}A`,
+        paymentScreenshotUrl: '',
+        declaration: 'Yes',
+      },
+    ];
+
+    const createdDocIds: string[] = [];
+    try {
+      // 1. Unauthorized attempts (unauth, participant, editor)
+      const unauth = await callFunction('syncRegistrationsFromSource', { rows: initialRows });
+      expect(unauth.error?.status).toBe('UNAUTHENTICATED');
+
+      const asPart = await callFunction(
+        'syncRegistrationsFromSource',
+        { rows: initialRows },
+        participantToken,
+      );
+      expect(asPart.error?.status).toBe('PERMISSION_DENIED');
+
+      const asEditor = await callFunction(
+        'syncRegistrationsFromSource',
+        { rows: initialRows },
+        editorToken,
+      );
+      expect(asEditor.error?.status).toBe('PERMISSION_DENIED');
+
+      // 2. Partial failure + safe retry (row 0 succeeds clean, row 1 fails, retry imports row 1 cleanly)
+      const partialRes = await callFunction<{
+        status: string;
+        summary: { newCount: number; failedCount: number };
+      }>(
+        'syncRegistrationsFromSource',
+        { rows: initialRows, sourceLabel: 'synthetic_test', simulateFailureAtIndex: 1 },
+        orgToken,
+      );
+      expect(partialRes.ok).toBe(true);
+      expect(partialRes.result?.status).toBe('partial_failure');
+      expect(partialRes.result?.summary.failedCount).toBe(1);
+      expect(partialRes.result?.summary.newCount).toBe(1);
+
+      // Retry without simulated failure imports missing row A & keeps row B unchanged
+      const retryRes = await callFunction<{
+        status: string;
+        summary: { newCount: number; unchangedCount: number; failedCount: number };
+      }>(
+        'syncRegistrationsFromSource',
+        { rows: initialRows, sourceLabel: 'synthetic_test' },
+        orgToken,
+      );
+      expect(retryRes.ok).toBe(true);
+      expect(retryRes.result?.status).toBe('completed');
+      expect(retryRes.result?.summary.newCount).toBe(1);
+      expect(retryRes.result?.summary.unchangedCount).toBe(1);
+      expect(retryRes.result?.summary.failedCount).toBe(0);
+
+      // Verify repeated sync produces 0 new and 2 unchanged
+      const repeatRes = await callFunction<{
+        summary: { newCount: number; unchangedCount: number };
+      }>(
+        'syncRegistrationsFromSource',
+        { rows: initialRows, sourceLabel: 'synthetic_test' },
+        orgToken,
+      );
+      expect(repeatRes.ok).toBe(true);
+      expect(repeatRes.result?.summary.newCount).toBe(0);
+      expect(repeatRes.result?.summary.unchangedCount).toBe(2);
+
+      // Check row A & B states (no auto-approval, row B flagged repeated_utr + fee_mismatch + incomplete)
+      const snapA = await db.collection('registrations').where('registrationRef', '==', refA).get();
+      const snapB = await db.collection('registrations').where('registrationRef', '==', refB).get();
+      expect(snapA.size).toBe(1);
+      expect(snapB.size).toBe(1);
+      createdDocIds.push(snapA.docs[0].id, snapB.docs[0].id);
+      expect(snapA.docs[0].data().status).toBe('received');
+      expect(snapA.docs[0].data().paymentVerificationStatus).toBe('pending');
+      expect(snapB.docs[0].data().reviewFlags).toContain('repeated_utr');
+      expect(snapB.docs[0].data().reviewFlags).toContain('fee_mismatch');
+      expect(snapB.docs[0].data().isIncomplete).toBe(true);
+
+      // 3. Organizer approves & verifies payment on Row A, then source modifies Row A -> conflict preserved!
+      await db.doc(`registrations/${snapA.docs[0].id}`).update({
+        status: 'confirmed',
+        paymentVerificationStatus: 'verified',
+      });
+
+      const incrementalRows = [
+        { ...initialRows[0], teamName: `Sync Alpha Renamed ${suffix}` },
+        { ...initialRows[1], leaderPhone: '9800090002', totalFeeInr: '900', paymentScreenshotUrl: 'https://drive.google.com/file/d/syncB' },
+        {
+          registrationRef: refC,
+          teamName: `Sync Gamma ${suffix}`,
+          teamSize: '1',
+          domain: 'Artificial Intelligence',
+          leaderName: 'Sync Lead C',
+          leaderEmail: `syncc.${suffix}@example.test`,
+          leaderPhone: '9800090003',
+          institution: 'KLH University',
+          totalFeeInr: '450',
+          paymentUtr: `UTRSYNC${suffix}C`,
+          paymentScreenshotUrl: 'https://drive.google.com/file/d/syncC',
+          declaration: 'Yes',
+        },
+      ];
+
+      const incRes = await callFunction<{
+        summary: { newCount: number; updatedCount: number; conflictCount: number };
+      }>(
+        'syncRegistrationsFromSource',
+        { rows: incrementalRows, sourceLabel: 'synthetic_test' },
+        orgToken,
+      );
+      expect(incRes.ok).toBe(true);
+      expect(incRes.result?.summary.newCount).toBe(1);
+      expect(incRes.result?.summary.updatedCount).toBe(1);
+      expect(incRes.result?.summary.conflictCount).toBe(1);
+
+      const snapA2 = await db.doc(`registrations/${snapA.docs[0].id}`).get();
+      expect(snapA2.data()?.status).toBe('confirmed');
+      expect(snapA2.data()?.paymentVerificationStatus).toBe('verified');
+      expect(snapA2.data()?.syncConflict).toBe(true);
+      expect(snapA2.data()?.reviewFlags).toContain('source_modified_after_review');
+
+      const snapC = await db.collection('registrations').where('registrationRef', '==', refC).get();
+      expect(snapC.size).toBe(1);
+      createdDocIds.push(snapC.docs[0].id);
+
+      // 4. Concurrency lock check
+      await db.doc('portal_meta/sync_lock').set({
+        inProgress: true,
+        ownerUid: 'other-org',
+        startedAtMs: Date.now(),
+        startedAt: new Date().toISOString(),
+      });
+      const lockedRes = await callFunction(
+        'syncRegistrationsFromSource',
+        { rows: incrementalRows },
+        orgToken,
+      );
+      expect(lockedRes.error?.status).toBe('FAILED_PRECONDITION');
+
+      // 5. Expired sync lock (>60s old) is safely reclaimed
+      await db.doc('portal_meta/sync_lock').set({
+        inProgress: true,
+        ownerUid: 'stale-org',
+        startedAtMs: Date.now() - 65_000,
+        startedAt: new Date(Date.now() - 65_000).toISOString(),
+      });
+      const expiredLockRes = await callFunction<{ status: string }>(
+        'syncRegistrationsFromSource',
+        { rows: incrementalRows, sourceLabel: 'synthetic_test', dryRun: true },
+        orgToken,
+      );
+      expect(expiredLockRes.ok).toBe(true);
+      expect(expiredLockRes.result?.status).toBe('completed');
+    } finally {
+      await db.doc('portal_meta/sync_lock').delete().catch(() => undefined);
+      for (const docId of createdDocIds) {
+        await db.doc(`registrations/${docId}`).delete().catch(() => undefined);
+      }
+    }
+  }, 25000);
 });

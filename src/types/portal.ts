@@ -383,8 +383,37 @@ export interface RegistrationRecord {
   duplicateOfTeamId?: string;
   reviewResolutionNote?: string;
   importBatchId?: string;
+  sourceId?: string;
+  sourceFingerprint?: string;
+  lastSyncedAt?: string;
+  syncConflict?: boolean;
+  syncConflictNote?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SyncRunSummary {
+  totalSourceRows: number;
+  newCount: number;
+  unchangedCount: number;
+  updatedCount: number;
+  conflictCount: number;
+  incompleteCount: number;
+  rejectedCount: number;
+  failedCount: number;
+}
+
+export interface SyncRunRecord {
+  id: string;
+  sourceLabel: string;
+  mode: 'preview' | 'sync';
+  status: 'completed' | 'partial_failure' | 'failed';
+  triggeredByUid: string;
+  triggeredByEmail: string;
+  startedAt: string;
+  completedAt: string;
+  summary: SyncRunSummary;
+  errorSummary?: string;
 }
 
 export interface ImportBatchRecord {

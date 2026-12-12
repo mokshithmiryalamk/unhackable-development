@@ -12,6 +12,13 @@ import {
   validateImportRows,
   validateRegistrationBackupPayload,
 } from '@/utils/registrationImport';
+import {
+  computeRegistrationFingerprint,
+  computeSourceIdentifier,
+  parseSyntheticSyncCsv,
+  previewSyncLocally,
+  SYNTHETIC_SYNC_BATCHES,
+} from '@/utils/registrationSync';
 import type { RegistrationRecord, TeamRecord } from '@/types/portal';
 
 describe('registrationImport', () => {
@@ -212,6 +219,20 @@ describe('registrationImport', () => {
 
     const bad = validateRegistrationBackupPayload('{"schemaVersion":"1.0"}', existing);
     expect(bad.valid).toBe(false);
+
+    // Conflicting registrationRef matching an existing record with a different teamId must not duplicate
+    const conflictingRecord: RegistrationRecord = {
+      ...existing[0],
+      id: '3',
+      registrationRef: 'REG-1',
+      teamId: 'TEAM-CONFLICT',
+      teamName: 'Conflicting Team',
+    };
+    const conflictBackup = createRegistrationBackupPayload([conflictingRecord], 'super@example.test');
+    const conflictCheck = validateRegistrationBackupPayload(JSON.stringify(conflictBackup), existing);
+    expect(conflictCheck.valid).toBe(true);
+    expect(conflictCheck.alreadyPresentCount).toBe(1);
+    expect(conflictCheck.newRecordsToRestore).toHaveLength(0);
   });
 
   it('builds PII-free offline attendance roster and reconciles check-ins without duplicates', () => {
@@ -264,5 +285,46 @@ describe('registrationImport', () => {
     expect(plan.toCheckIn[0].teamId).toBe('TEAM-B');
     expect(plan.alreadyCheckedInSkipped).toEqual(['TEAM-A']);
     expect(plan.unknownTeamIds).toEqual(['TEAM-UNKNOWN']);
+  });
+
+  it('computes stable source identifiers, response fingerprints, and local sync previews', () => {
+    const id1 = computeSourceIdentifier('REG-2027-900', 'Lead@Example.Test', 'Alpha');
+    const id2 = computeSourceIdentifier('reg-2027-900', 'lead@example.test', 'Alpha');
+    expect(id1).toBe(id2);
+    expect(id1).toBe('ref:REG-2027-900');
+
+    const hashId1 = computeSourceIdentifier('', 'Lead@Example.Test', 'Alpha');
+    const hashId2 = computeSourceIdentifier('', 'lead@example.test', 'alpha');
+    expect(hashId1).toBe(hashId2);
+    expect(hashId1.startsWith('hash:')).toBe(true);
+
+    const fp1 = computeRegistrationFingerprint({
+      teamName: 'Sync Team',
+      institution: 'KLH',
+      trackSlug: 'cybersecurity',
+      leaderName: 'Lead',
+      leaderEmail: 'lead@example.test',
+      leaderPhone: '9876543210',
+      paymentUtr: 'UTR1',
+      members: [{ email: 'lead@example.test', fullName: 'Lead', isLeader: true, requiresVerification: true }],
+    });
+    const fp2 = computeRegistrationFingerprint({
+      teamName: 'Sync Team',
+      institution: 'KLH',
+      trackSlug: 'cybersecurity',
+      leaderName: 'Lead',
+      leaderEmail: 'LEAD@EXAMPLE.TEST',
+      leaderPhone: '9876543210',
+      paymentUtr: 'utr1',
+      members: [{ email: 'lead@example.test', fullName: 'Lead', isLeader: true, requiresVerification: true }],
+    });
+    expect(fp1).toBe(fp2);
+
+    const initialRows = parseSyntheticSyncCsv(SYNTHETIC_SYNC_BATCHES[0].csv);
+    const preview = previewSyncLocally(initialRows, []);
+    expect(preview.totalSourceRows).toBe(3);
+    expect(preview.newCount).toBe(3);
+    expect(preview.incompleteCount).toBe(1);
+    expect(preview.rejectedCount).toBe(0);
   });
 });

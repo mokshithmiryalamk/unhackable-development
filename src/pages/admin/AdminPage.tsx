@@ -61,6 +61,7 @@ import type {
   ScheduledPublication,
   ShortlistResultItem,
   SupportTicket,
+  SyncRunRecord,
   TeamMemberRecord,
   TeamRecord,
   TrackSlug,
@@ -124,6 +125,7 @@ export function AdminPage() {
   const [challenges, setChallenges] = useState<ProblemStatement[]>([]);
   const [results, setResults] = useState<ShortlistResultItem[]>([]);
   const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [syncRuns, setSyncRuns] = useState<SyncRunRecord[]>([]);
   const [teams, setTeams] = useState<TeamRecord[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMemberRecord[]>([]);
   const [corrections, setCorrections] = useState<ProfileCorrectionRequest[]>([]);
@@ -220,7 +222,7 @@ export function AdminPage() {
     }
     const canReadRegistrations =
       session.organizer?.role === 'super_admin' || session.organizer?.role === 'organizer';
-    const [ann, sch, ps, res, regs, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
+    const [ann, sch, ps, res, regs, sRuns, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
       await Promise.all([
         adminService.listCollection<AnnouncementItem>('announcements'),
         adminService.listCollection<ScheduleItem>('schedule'),
@@ -229,6 +231,9 @@ export function AdminPage() {
         canReadRegistrations
           ? adminService.listCollection<RegistrationRecord>('registrations')
           : Promise.resolve([] as RegistrationRecord[]),
+        canReadRegistrations
+          ? adminService.listCollection<SyncRunRecord>('sync_runs')
+          : Promise.resolve([] as SyncRunRecord[]),
         adminService.listCollection<TeamRecord>('teams'),
         adminService.listCollection<TeamMemberRecord>('team_members'),
         adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
@@ -243,6 +248,9 @@ export function AdminPage() {
     setChallenges(ps);
     setResults(res);
     setRegistrations(regs);
+    setSyncRuns(
+      [...sRuns].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
+    );
     setTeams(tms);
     setTeamMembers(tMembers);
     setCorrections(corrs);
@@ -276,7 +284,7 @@ export function AdminPage() {
       }
       const canReadRegistrations =
         session.organizer?.role === 'super_admin' || session.organizer?.role === 'organizer';
-      const [ann, sch, ps, res, regs, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
+      const [ann, sch, ps, res, regs, sRuns, tms, tMembers, corrs, tix, tsks, pubs, orgs, logs] =
         await Promise.all([
           adminService.listCollection<AnnouncementItem>('announcements'),
           adminService.listCollection<ScheduleItem>('schedule'),
@@ -285,6 +293,9 @@ export function AdminPage() {
           canReadRegistrations
             ? adminService.listCollection<RegistrationRecord>('registrations')
             : Promise.resolve([] as RegistrationRecord[]),
+          canReadRegistrations
+            ? adminService.listCollection<SyncRunRecord>('sync_runs')
+            : Promise.resolve([] as SyncRunRecord[]),
           adminService.listCollection<TeamRecord>('teams'),
           adminService.listCollection<TeamMemberRecord>('team_members'),
           adminService.listCollection<ProfileCorrectionRequest>('profile_corrections'),
@@ -300,6 +311,9 @@ export function AdminPage() {
       setChallenges(ps);
       setResults(res);
       setRegistrations(regs);
+      setSyncRuns(
+        [...sRuns].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
+      );
       setTeams(tms);
       setTeamMembers(tMembers);
       setCorrections(corrs);
@@ -813,6 +827,7 @@ export function AdminPage() {
         {effectiveTab === 'registrations' && actor && (
           <RegistrationImportTab
             registrations={registrations}
+            syncRuns={syncRuns}
             actor={actor}
             organizerRole={session.organizer?.role}
             onRefresh={loadAdminCollections}

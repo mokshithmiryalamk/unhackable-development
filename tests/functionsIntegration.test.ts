@@ -632,6 +632,21 @@ describe.skipIf(!runIntegration)('Cloud Functions Emulator Integration Suite', (
       );
       expect(expiredLockRes.ok).toBe(true);
       expect(expiredLockRes.result?.status).toBe('completed');
+
+      // 6. Reject oversized batch (> 1000 rows) and invalid approveRegistration status
+      const oversizedRes = await callFunction(
+        'syncRegistrationsFromSource',
+        { rows: new Array(1001).fill({}) },
+        orgToken,
+      );
+      expect(oversizedRes.error?.status).toBe('INVALID_ARGUMENT');
+
+      const badStatusRes = await callFunction(
+        'approveRegistration',
+        { regId: 'reg-any', status: 'hacked_status' },
+        orgToken,
+      );
+      expect(badStatusRes.error?.status).toBe('INVALID_ARGUMENT');
     } finally {
       await db.doc('portal_meta/sync_lock').delete().catch(() => undefined);
       for (const docId of createdDocIds) {

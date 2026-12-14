@@ -941,5 +941,10 @@ service cloud.firestore {
     match /sync_runs/{runId} {
       allow read, create, update, delete: if isOrganizerOrAdmin();
     }
+
+    // Backend rate-limit counters: Cloud Functions Admin SDK only
+    match /rate_limits/{limitId} {
+      allow read, write: if false;
+    }
   }
 }

@@ -15,12 +15,33 @@ async function assertActiveOrganizer(uid, allowedRoles = ['super_admin', 'organi
     }
     return data;
 }
+async function enforceRateLimit(key, maxAttempts, windowMs) {
+    const safeKey = key.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100);
+    const ref = db.doc(`rate_limits/${safeKey}`);
+    const now = Date.now();
+    await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const data = snap.data();
+        const windowStart = typeof data?.windowStart === 'number' ? data.windowStart : 0;
+        const count = typeof data?.count === 'number' ? data.count : 0;
+        if (now - windowStart < windowMs) {
+            if (count >= maxAttempts) {
+                throw new HttpsError('resource-exhausted', 'Too many requests. Please wait a moment and try again.');
+            }
+            tx.set(ref, { windowStart, count: count + 1, updatedAtMs: now }, { merge: true });
+        }
+        else {
+            tx.set(ref, { windowStart: now, count: 1, updatedAtMs: now });
+        }
+    });
+}
 export const checkRegistrationStatus = onCall(async (request) => {
     const ref = String(request.data?.registrationRef ?? '').trim().toUpperCase();
     const email = String(request.data?.email ?? '').trim().toLowerCase();
     if (!ref || !email) {
         throw new HttpsError('invalid-argument', 'Registration reference and email are required.');
     }
+    await enforceRateLimit(`reg_status_${ref}`, 20, 60_000);
     const snap = await db
         .collection('registrations')
         .where('registrationRef', '==', ref)
@@ -53,6 +74,7 @@ export const activateParticipantAccount = onCall(async (request) => {
         throw new HttpsError('failed-precondition', 'Email verification required before activation.');
     }
     const uid = request.auth.uid;
+    await enforceRateLimit(`activate_${uid}`, 10, 60_000);
     const email = request.auth.token.email.toLowerCase();
     const regSnap = await db
         .collection('registrations')
@@ -113,6 +135,15 @@ export const activateParticipantAccount = onCall(async (request) => {
     });
     return { activated: true, teamId: reg.teamId, isLeader };
 });
+const ALLOWED_REG_STATUSES = new Set([
+    'received',
+    'under_verification',
+    'confirmed',
+    'action_required',
+    'waitlisted',
+    'rejected',
+    'cancelled',
+]);
 export const approveRegistration = onCall(async (request) => {
     if (!request.auth?.uid)
         throw new HttpsError('unauthenticated', 'Organizer sign in required.');
@@ -121,6 +152,9 @@ export const approveRegistration = onCall(async (request) => {
     const status = String(request.data?.status ?? 'confirmed').trim();
     if (!regId)
         throw new HttpsError('invalid-argument', 'regId is required.');
+    if (!ALLOWED_REG_STATUSES.has(status)) {
+        throw new HttpsError('invalid-argument', `Unsupported registration status: ${status}`);
+    }
     const now = new Date().toISOString();
     await db.runTransaction(async (tx) => {
         const regRef = db.doc(`registrations/${regId}`);
@@ -214,6 +248,7 @@ export const verifyAndCheckInPass = onCall(async (request) => {
         throw new HttpsError('unauthenticated', 'Organizer sign in required.');
     }
     await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer', 'volunteer']);
+    await enforceRateLimit(`checkin_${request.auth.uid}`, 120, 60_000);
     const passId = String(request.data?.passId ?? '').trim();
     const opaqueToken = String(request.data?.opaqueToken ?? '').trim();
     const method = request.data?.method === 'manual' ? 'manual' : 'qr';
@@ -280,6 +315,7 @@ export const lookupCheckInRoster = onCall(async (request) => {
         throw new HttpsError('unauthenticated', 'Organizer or volunteer sign in required.');
     }
     await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer', 'volunteer']);
+    await enforceRateLimit(`checkin_${request.auth.uid}`, 120, 60_000);
     const q = String(request.data?.query ?? '').trim().toLowerCase();
     const teamsSnap = await db.collection('teams').get();
     const roster = teamsSnap.docs
@@ -435,6 +471,10 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
     if (!rows) {
         throw new HttpsError('invalid-argument', 'rows array is required.');
     }
+    if (rows.length > 1000) {
+        throw new HttpsError('invalid-argument', 'Maximum 1000 rows allowed per sync batch.');
+    }
+    await enforceRateLimit(`sync_${request.auth.uid}`, 10, 60_000);
     const sourceLabel = String(request.data?.sourceLabel ?? 'synthetic_google_sheet').trim().slice(0, 80);
     const dryRun = Boolean(request.data?.dryRun);
     const isEmulatorRuntime = process.env.FUNCTIONS_EMULATOR === 'true';

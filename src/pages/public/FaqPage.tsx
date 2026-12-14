@@ -3,6 +3,7 @@ import { ChevronDown, HelpCircle } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 
 export function FaqPage() {
@@ -25,6 +26,8 @@ export function FaqPage() {
             badgeText="Pending Publication"
             title="Official FAQs Pending Confirmation"
             description="Verified answers covering eligibility, campus reporting, hardware/software rules, and judging will be published here."
+            actionLabel="Ask via Support Centre"
+            actionTo={ROUTES.SUPPORT}
           />
         ) : (
           <div className="space-y-3">

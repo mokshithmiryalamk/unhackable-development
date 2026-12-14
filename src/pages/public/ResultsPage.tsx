@@ -3,6 +3,7 @@ import { Search, Trophy } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 
 export function ResultsPage() {
@@ -38,6 +39,8 @@ export function ResultsPage() {
             badgeText="Results Pending"
             title="Shortlists and Final Results Not Yet Published"
             description="Round-wise shortlists and final evaluation standings will be published here once judging rounds conclude."
+            actionLabel="Explore Competition Tracks"
+            actionTo={ROUTES.CHALLENGES}
           />
         ) : (
           <div className="space-y-6">

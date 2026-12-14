@@ -3,6 +3,7 @@ import { Image as ImageIcon, X } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import type { GalleryItem } from '@/types/portal';
 
@@ -52,6 +53,8 @@ export function GalleryPage() {
             badgeText="Gallery Pending"
             title="No Approved Photographs Published Yet"
             description="Official event photography and highlights will be published here by organizers."
+            actionLabel="View Event Updates"
+            actionTo={ROUTES.UPDATES}
           />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -52,8 +52,8 @@ export function AboutPage() {
           </section>
         )}
 
-        <section className="grid gap-6 sm:grid-cols-2">
-          <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-6">
+        <section className="grid gap-8 border-t border-[#DCEEFF]/15 pt-8 sm:grid-cols-3">
+          <div>
             <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
               Competition Domains
             </span>
@@ -72,7 +72,7 @@ export function AboutPage() {
             </Link>
           </div>
 
-          <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-6">
+          <div>
             <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
               Host Campus
             </span>
@@ -85,6 +85,25 @@ export function AboutPage() {
               className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:underline"
             >
               <span>Venue &amp; Campus Guide</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div>
+            <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              Registration Rules
+            </span>
+            <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+              ₹450 / Participant
+            </h3>
+            <p className="mt-2 text-sm text-[#93B4D8]">
+              Solo or teams of 2–4 members. One team leader submits the external form for the team.
+            </p>
+            <Link
+              to={ROUTES.REGISTER_STATUS}
+              className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:underline"
+            >
+              <span>Registration &amp; Status</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Megaphone, Pin, Search } from 'lucide-reac
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { preferencesService } from '@/services/preferencesService';
 import type { AnnouncementPriority } from '@/types/portal';
@@ -91,6 +92,8 @@ export function UpdatesPage() {
             badgeText="No Notices"
             title="No Matching Announcements"
             description="Official updates from the organizing committee will appear here in real time once published."
+            actionLabel="Check Registration Status"
+            actionTo={ROUTES.REGISTER_STATUS}
           />
         ) : (
           <div className="space-y-4">

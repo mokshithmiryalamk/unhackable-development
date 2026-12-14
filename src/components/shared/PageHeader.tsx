@@ -35,8 +35,8 @@ export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
       </svg>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00C8F5]" aria-hidden="true" />
+        <div className="flex items-start gap-3">
+          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00C8F5]" aria-hidden="true" />
           <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
             {eyebrow}
           </span>
@@ -44,7 +44,7 @@ export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
         <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-[#F7FAFF] sm:text-5xl">
           {title}
         </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#DCEEFF]/82 sm:text-lg">
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#DCEEFF]/85 sm:text-lg">
           {description}
         </p>
       </div>

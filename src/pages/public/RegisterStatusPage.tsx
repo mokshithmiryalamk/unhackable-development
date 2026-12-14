@@ -63,6 +63,11 @@ export function RegisterStatusPage() {
               <p className="mt-2 max-w-2xl text-sm text-[#93B4D8]">
                 {registration.instructions}
               </p>
+              <div className="mt-4 flex flex-wrap gap-3 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                <span className="border-l-2 border-[#00C8F5] pl-2.5">Fee: ₹450 / participant</span>
+                <span className="border-l-2 border-[#0878F9] pl-2.5">Team Size: Solo or 2–4 members</span>
+                <span className="border-l-2 border-[#00C8F5] pl-2.5">One submission per team leader</span>
+              </div>
             </div>
 
             {registration.externalUrl && registration.buttonVisible ? (

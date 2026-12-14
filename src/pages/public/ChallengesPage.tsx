@@ -59,11 +59,11 @@ export function ChallengesPage() {
             Three Core Engineering Tracks
           </h2>
 
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 grid gap-8 md:grid-cols-3">
             {tracks.map((track) => (
               <div
                 key={track.id}
-                className="rounded-xl border border-[#DCEEFF]/15 bg-[#04173A] p-6"
+                className="border-t-2 border-[#0878F9]/60 pt-5"
               >
                 <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
                   {track.focusLabel}

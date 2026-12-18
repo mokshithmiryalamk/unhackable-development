@@ -21,6 +21,7 @@ export interface ColumnMapping {
   memberEmails: string;
   teamSize?: string;
   leaderPhone?: string;
+  emergencyContact?: string;
   branch?: string;
   yearOfStudy?: string;
   memberNames?: string;
@@ -48,6 +49,7 @@ export const DEFAULT_COLUMN_MAPPING: ColumnMapping = {
   memberEmails: 'memberEmails',
   teamSize: 'teamSize',
   leaderPhone: 'leaderPhone',
+  emergencyContact: 'emergencyContact',
   branch: 'branch',
   yearOfStudy: 'yearOfStudy',
   memberNames: 'memberNames',
@@ -75,6 +77,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
   memberEmails: ['memberemails', 'additionalmemberemails', 'teammates'],
   teamSize: ['teamsize', 'memberscount', 'size'],
   leaderPhone: ['leaderphone', 'phone', 'phonenumber', 'mobile', 'contactnumber'],
+  emergencyContact: ['emergencycontact', 'emergencyphone', 'emergencynumber', 'guardianphone'],
   branch: ['branch', 'department', 'branchyear'],
   yearOfStudy: ['yearofstudy', 'year', 'semester'],
   memberNames: ['membernames', 'additionalmembernames'],
@@ -344,6 +347,7 @@ export function validateImportRows(
     const leaderEmail = normalizeEmail(getField(raw, mapping.leaderEmail));
     const leaderName = getField(raw, mapping.leaderName) || 'Team Leader';
     const leaderPhone = getField(raw, mapping.leaderPhone);
+    const emergencyContact = getField(raw, mapping.emergencyContact);
     const branch = getField(raw, mapping.branch);
     const yearOfStudy = getField(raw, mapping.yearOfStudy);
     const declaredTeamSize = parseTeamSize(getField(raw, mapping.teamSize));
@@ -515,6 +519,7 @@ export function validateImportRows(
       leaderEmail,
       leaderName,
       ...(leaderPhone ? { leaderPhone } : {}),
+      ...(emergencyContact ? { emergencyContact } : {}),
       college: institution,
       ...(branch ? { branch } : {}),
       ...(yearOfStudy ? { yearOfStudy } : {}),
@@ -713,6 +718,7 @@ export function buildRegistrationCsvExport(
       'leaderName',
       'leaderEmail',
       'leaderPhone',
+      'emergencyContact',
       'college',
       'branch',
       'yearOfStudy',
@@ -736,6 +742,7 @@ export function buildRegistrationCsvExport(
       r.leaderName ?? '',
       r.leaderEmail,
       r.leaderPhone ?? '',
+      r.emergencyContact ?? '',
       r.college ?? r.institution,
       r.branch ?? '',
       r.yearOfStudy ?? '',

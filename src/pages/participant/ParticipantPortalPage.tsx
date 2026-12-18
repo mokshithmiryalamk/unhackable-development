@@ -832,10 +832,10 @@ export function ParticipantPortalPage() {
             <div className="overflow-hidden rounded-2xl border border-[#00C8F5]/35 bg-gradient-to-br from-[#062453] via-[#03122E] to-[#020817] shadow-xl">
               <div className="flex items-center justify-between border-b border-[#DCEEFF]/15 bg-[#020817]/50 px-6 py-4">
                 <div>
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-widest text-[#00C8F5] uppercase">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-widest uppercase" style={{ color: '#00C8F5' }}>
                     UNHACKABLE 2027 // OFFICIAL PASS
                   </span>
-                  <p className="text-xs text-[#93B4D8]">{snapshot.venue.campusName}</p>
+                  <p className="text-xs" style={{ color: '#93B4D8' }}>{snapshot.venue.campusName}</p>
                 </div>
                 <Badge
                   tone={
@@ -855,10 +855,10 @@ export function ParticipantPortalPage() {
               </div>
 
               <div className="p-6 text-center">
-                <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+                <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold" style={{ color: '#F7FAFF' }}>
                   {member.fullName}
                 </h2>
-                <p className="mt-1 text-xs text-[#DCEEFF]/80">
+                <p className="mt-1 text-xs" style={{ color: '#DCEEFF' }}>
                   {team.teamName} • {member.isLeader ? 'Team Leader' : 'Team Member'}
                 </p>
 
@@ -877,14 +877,16 @@ export function ParticipantPortalPage() {
                         <button
                           type="button"
                           onClick={() => setFullscreenQr(true)}
-                          className="rounded-md border border-[#00C8F5]/40 bg-[#062453]/60 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] hover:bg-[#0878F9] hover:text-[#F7FAFF]"
+                          className="rounded-md border border-[#00C8F5]/40 bg-[#062453]/60 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] hover:bg-[#0878F9]"
+                          style={{ color: '#00C8F5' }}
                         >
                           Fullscreen QR
                         </button>
                         <button
                           type="button"
                           onClick={() => setShowManualToken((v) => !v)}
-                          className="rounded-md border border-[#DCEEFF]/20 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#DCEEFF]"
+                          className="rounded-md border border-[#DCEEFF]/30 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px]"
+                          style={{ color: '#DCEEFF' }}
                         >
                           {showManualToken ? 'Hide Manual Token' : 'Reveal Manual Token'}
                         </button>
@@ -893,36 +895,39 @@ export function ParticipantPortalPage() {
                   )
                 )}
 
-                <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#DCEEFF]/12 bg-[#020817]/70 p-3.5 text-left">
+                <div
+                  className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#DCEEFF]/15 p-3.5 text-left"
+                  style={{ backgroundColor: 'rgba(2, 8, 23, 0.8)' }}
+                >
                   <div>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase" style={{ color: '#93B4D8' }}>
                       Team ID
                     </span>
-                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#F7FAFF]">
+                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold" style={{ color: '#F7FAFF' }}>
                       {team.teamId}
                     </p>
                   </div>
                   <div>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase" style={{ color: '#93B4D8' }}>
                       Track
                     </span>
-                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[#00C8F5]">
+                    <p className="font-[family-name:var(--font-mono)] text-xs font-semibold" style={{ color: '#00C8F5' }}>
                       {team.trackSlug}
                     </p>
                   </div>
                   <div>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase" style={{ color: '#93B4D8' }}>
                       Manual Token
                     </span>
-                    <p className="truncate font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                    <p className="truncate font-[family-name:var(--font-mono)] text-xs" style={{ color: '#DCEEFF' }}>
                       {showManualToken ? pass?.opaqueToken ?? 'Pending' : '••••-••••-HIDDEN'}
                     </p>
                   </div>
                   <div>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase" style={{ color: '#93B4D8' }}>
                       Assigned Bay
                     </span>
-                    <p className="font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
+                    <p className="font-[family-name:var(--font-mono)] text-xs" style={{ color: '#DCEEFF' }}>
                       {team.venueRoom ?? 'Pending'}
                     </p>
                   </div>

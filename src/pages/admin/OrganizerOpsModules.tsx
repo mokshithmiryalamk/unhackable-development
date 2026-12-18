@@ -892,6 +892,10 @@ export function RegistrationImportTab({
                 Leader Phone: <strong className="text-slate-200">{inspectedReg.leaderPhone || 'Not provided'}</strong>
               </p>
               <p className="text-slate-400">
+                Emergency Contact:{' '}
+                <strong className="text-slate-200">{inspectedReg.emergencyContact || 'Pending / Not provided'}</strong>
+              </p>
+              <p className="text-slate-400">
                 Source: <span className="font-mono">{inspectedReg.registrationSource ?? 'csv_import'}</span>
                 {inspectedReg.importedAt ? ` • Imported ${inspectedReg.importedAt.slice(0, 10)}` : ''}
               </p>
@@ -1869,6 +1873,7 @@ export function SupportQueueTab({
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+  const [kindFilter, setKindFilter] = useState<'all' | 'support' | 'feedback'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [notesByTicket, setNotesByTicket] = useState<Record<string, SupportInternalNote[]>>({});
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
@@ -1885,6 +1890,9 @@ export function SupportQueueTab({
   };
 
   const visibleTickets = tickets.filter((t) => {
+    const isFeedback = t.subject.startsWith('Post-Event Feedback');
+    if (kindFilter === 'feedback' && !isFeedback) return false;
+    if (kindFilter === 'support' && isFeedback) return false;
     const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
     const matchesPriority = priorityFilter === 'all' || t.priority === priorityFilter;
     const q = searchQuery.trim().toLowerCase();
@@ -1932,6 +1940,16 @@ export function SupportQueueTab({
             aria-label="Search support tickets"
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
           />
+          <select
+            aria-label="Filter support type"
+            value={kindFilter}
+            onChange={(e) => setKindFilter(e.target.value as 'all' | 'support' | 'feedback')}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="all">All Types</option>
+            <option value="support">Support Tickets</option>
+            <option value="feedback">Post-Event Feedback</option>
+          </select>
           <select
             aria-label="Filter support priority"
             value={priorityFilter}

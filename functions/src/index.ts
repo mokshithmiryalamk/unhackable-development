@@ -658,6 +658,7 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
         const leaderEmail = resolveRowField(row, ['leaderemail', 'teamleaderemail', 'email', 'emailaddress']).toLowerCase();
         const leaderName = resolveRowField(row, ['leadername', 'teamleadername', 'leadname']) || 'Team Leader';
         const leaderPhone = resolveRowField(row, ['leaderphone', 'phone', 'phonenumber', 'mobile', 'contactnumber']);
+        const emergencyContact = resolveRowField(row, ['emergencycontact', 'emergencyphone', 'emergencynumber', 'guardianphone']);
         const branch = resolveRowField(row, ['branch', 'department', 'branchyear']);
         const yearOfStudy = resolveRowField(row, ['yearofstudy', 'year', 'semester']);
         const teamSizeStr = resolveRowField(row, ['teamsize', 'memberscount', 'size']);
@@ -831,6 +832,7 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
               leaderEmail,
               leaderName,
               ...(leaderPhone ? { leaderPhone } : {}),
+              ...(emergencyContact ? { emergencyContact } : {}),
               college: institution,
               ...(branch ? { branch } : {}),
               ...(yearOfStudy ? { yearOfStudy } : {}),
@@ -891,6 +893,7 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
                 trackSlug,
                 leaderName,
                 ...(leaderPhone ? { leaderPhone } : {}),
+                ...(emergencyContact ? { emergencyContact } : {}),
                 college: institution,
                 ...(branch ? { branch } : {}),
                 ...(yearOfStudy ? { yearOfStudy } : {}),

@@ -363,6 +363,7 @@ export interface RegistrationRecord {
   leaderEmail: string;
   leaderName?: string;
   leaderPhone?: string;
+  emergencyContact?: string;
   college?: string;
   branch?: string;
   yearOfStudy?: string;

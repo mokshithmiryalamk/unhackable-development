@@ -476,7 +476,7 @@ export function RegistrationImportTab({
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
             <p className="text-[11px] uppercase text-slate-400">Imported Total</p>
             <p className="mt-1 text-xl font-bold text-white">{stats.totalTeams} teams</p>
             <p className="text-xs text-slate-400">{stats.totalParticipants} participants</p>
@@ -486,7 +486,7 @@ export function RegistrationImportTab({
             <p className="mt-1 text-xl font-bold text-white">{stats.approvedTeams} teams</p>
             <p className="text-xs text-emerald-300/80">{stats.approvedParticipants} participants</p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
             <p className="text-[11px] uppercase text-slate-400">Pending Review</p>
             <p className="mt-1 text-xl font-bold text-white">
               {stats.pendingTeams + stats.underVerificationTeams} teams
@@ -513,7 +513,7 @@ export function RegistrationImportTab({
             return (
               <div
                 key={slug}
-                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs"
               >
                 <span className="font-medium text-slate-200">{DOMAIN_LABELS[slug]}</span>
                 <span className="font-mono text-slate-300">

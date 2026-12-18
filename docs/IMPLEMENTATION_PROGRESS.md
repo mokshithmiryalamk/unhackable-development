@@ -133,12 +133,13 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 
 **Verification Distinction:** Local emulator verification, `dist-review` standalone verification (including `/results` and `/support` missing-route checks with 0 overflow and 0 console/page errors), and `117/117` regression checks are complete; production launch remains gated on external registration link/schema confirmation, committee approvals, and explicit deployment authorization.
 
-#### Confirmed External Registration Details (Pending Final Spreadsheet & Link Approval)
-- **Registration Platform:** Existing Google Form created by overall EC (Tech Head has editing access).
-- **Fee & Team Size:** ₹450 per participant; solo or 2–4 members; one team leader submits for the entire team.
+#### Confirmed External Registration Details (Live Form & Linked Sheet Mapped in Stage 3.3)
+- **Registration Platform:** Live Google Form (`https://docs.google.com/forms/d/e/1FAIpQLSf4lB4kyTMgy8EpZloHO-ZiglCCzTNqSdx0GPavAyt1Niyw8g/viewform`), wired into `mockPortalData.ts` (`status: 'open'`, `buttonVisible: true`).
+- **Linked Response Spreadsheet:** `UNHACKABLE 2027 – Registration (Responses)` (`14hYlBl2FZiyfQLETmt5fBDz9V9Sr_9HGlGdRrOGeee8`, `Form Responses 1!A1:Z`).
+- **Fee & Team Size:** ₹450 per participant; solo (`1 – Solo`) or `2 Members` / `3 Members` / `4 Members`; one team leader submits for the entire team.
 - **Domains:** Cybersecurity, Networking, Artificial Intelligence.
-- **Collected Form Fields:** Team name, team size, domain, leader name/email/phone, college/university, branch/year, additional member names/emails, total registration fee, UPI transaction ID/UTR, payment screenshot Drive link, and declaration.
-- **Still Awaiting Confirmation:** Final payment verification responsibilities, linked response spreadsheet access and exact export headers, approved public registration link/QR & deadlines, emergency contact requirements, eligibility rules, and official event schedule.
+- **Confirmed Row 1 Spreadsheet Headers (A1–W1):** `Timestamp`, `Team Name`, `Domain`, `Team Leader Name`, `Team Leader Email`, `Team Leader Phone Number`, `College / University`, `Team Size`, conditional `Member 2/3/4 Name & Email` columns (with duplicate header merging in `registrationImport.ts` & `functions/src/index.ts`), `Payment UTR`, `Payment Screenshot`, `Declaration`.
+- **Still Awaiting Confirmation:** Final payment verification SOP, registration deadline, emergency contact requirements, eligibility rules, and official event schedule.
 
 #### Stage 3.0A Synthetic Synchronization Foundation & Stage 3.0B Prerequisites
 - **Implemented & Emulator-Verified (Synthetic Only):** `syncRegistrationsFromSource` Cloud Function, `sync_runs` Firestore collection (`super_admin` / `organizer` only), transactional `portal_meta/sync_lock` concurrency guard, `registrationSync.ts` source identifier & fingerprint helpers, and Organizer Synchronization UI clearly labelled as a synthetic fixture source.

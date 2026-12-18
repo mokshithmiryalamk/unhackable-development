@@ -418,6 +418,27 @@ export const processScheduledPublications = onCall(async (request) => {
     };
 });
 const SYNC_FEE_PER_PARTICIPANT_INR = 450;
+const GOOGLE_REGISTRATION_SHEET_ID = '14hYlBl2FZiyfQLETmt5fBDz9V9Sr_9HGlGdRrOGeee8';
+function mapMatrixValuesToRows(values) {
+    if (values.length <= 1)
+        return [];
+    const headers = values[0].map((h) => String(h ?? '').trim());
+    return values
+        .slice(1)
+        .filter((row) => row.some((cell) => String(cell ?? '').trim() !== ''))
+        .map((row) => {
+        const out = {};
+        headers.forEach((key, idx) => {
+            if (!key)
+                return;
+            const val = String(row[idx] ?? '').trim();
+            if (out[key] === undefined || (out[key] === '' && val !== '')) {
+                out[key] = val;
+            }
+        });
+        return out;
+    });
+}
 function normalizeHeaderKeyFn(header) {
     return header.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -465,9 +486,26 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
         throw new HttpsError('unauthenticated', 'Organizer sign in required.');
     }
     await assertActiveOrganizer(request.auth.uid, ['super_admin', 'organizer']);
-    const rows = Array.isArray(request.data?.rows)
+    const sourceLabel = String(request.data?.sourceLabel ?? 'synthetic_google_sheet').trim().slice(0, 80);
+    const dryRun = Boolean(request.data?.dryRun);
+    const isEmulatorRuntime = process.env.FUNCTIONS_EMULATOR === 'true';
+    let rows = Array.isArray(request.data?.rows)
         ? request.data.rows
         : null;
+    if (sourceLabel === 'live_google_sheet') {
+        const apiKey = process.env.GOOGLE_SHEETS_API_KEY;
+        if (!apiKey) {
+            throw new HttpsError('failed-precondition', 'GOOGLE_SHEETS_API_KEY secret is not configured for live Google Sheets sync.');
+        }
+        const sheetId = String(request.data?.sheetId ?? GOOGLE_REGISTRATION_SHEET_ID).trim();
+        const range = encodeURIComponent('Form Responses 1!A1:Z');
+        const resp = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/${range}?key=${encodeURIComponent(apiKey)}`);
+        if (!resp.ok) {
+            throw new HttpsError('unavailable', `Google Sheets API returned status ${resp.status}.`);
+        }
+        const json = (await resp.json());
+        rows = mapMatrixValuesToRows(json.values ?? []);
+    }
     if (!rows) {
         throw new HttpsError('invalid-argument', 'rows array is required.');
     }
@@ -475,9 +513,6 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
         throw new HttpsError('invalid-argument', 'Maximum 1000 rows allowed per sync batch.');
     }
     await enforceRateLimit(`sync_${request.auth.uid}`, 10, 60_000);
-    const sourceLabel = String(request.data?.sourceLabel ?? 'synthetic_google_sheet').trim().slice(0, 80);
-    const dryRun = Boolean(request.data?.dryRun);
-    const isEmulatorRuntime = process.env.FUNCTIONS_EMULATOR === 'true';
     if (!isEmulatorRuntime) {
         const hasSyntheticMarkers = sourceLabel.toLowerCase().startsWith('synthetic') ||
             rows.some((r) => JSON.stringify(r).toLowerCase().includes('@example.test'));
@@ -553,7 +588,14 @@ export const syncRegistrationsFromSource = onCall(async (request) => {
                 const trackSlug = normalizeSyncTrack(trackRaw);
                 const leaderEmail = resolveRowField(row, ['leaderemail', 'teamleaderemail', 'email', 'emailaddress']).toLowerCase();
                 const leaderName = resolveRowField(row, ['leadername', 'teamleadername', 'leadname']) || 'Team Leader';
-                const leaderPhone = resolveRowField(row, ['leaderphone', 'phone', 'phonenumber', 'mobile', 'contactnumber']);
+                const leaderPhone = resolveRowField(row, [
+                    'leaderphone',
+                    'teamleaderphonenumber',
+                    'phone',
+                    'phonenumber',
+                    'mobile',
+                    'contactnumber',
+                ]);
                 const emergencyContact = resolveRowField(row, ['emergencycontact', 'emergencyphone', 'emergencynumber', 'guardianphone']);
                 const branch = resolveRowField(row, ['branch', 'department', 'branchyear']);
                 const yearOfStudy = resolveRowField(row, ['yearofstudy', 'year', 'semester']);

@@ -29,11 +29,13 @@ export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
     isConfirmedByOrganizers: false,
   },
   registration: {
-    status: 'upcoming',
+    status: 'open',
+    externalUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLSf4lB4kyTMgy8EpZloHO-ZiglCCzTNqSdx0GPavAyt1Niyw8g/viewform',
     instructions:
-      'Registration is hosted on the official external registration platform. Once your registration is approved and imported, use your registered email to verify status and activate your participant workspace.',
+      'Registration is hosted on the official external Google Form (₹450/participant, solo or 2–4 members). Once your registration is approved and imported, use your registered email to verify status and activate your participant workspace.',
     buttonVisible: true,
-    isConfirmed: false,
+    isConfirmed: true,
   },
   certificates: {
     status: 'not_available',

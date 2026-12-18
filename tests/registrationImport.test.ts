@@ -327,4 +327,25 @@ describe('registrationImport', () => {
     expect(preview.incompleteCount).toBe(1);
     expect(preview.rejectedCount).toBe(0);
   });
+
+  it('parses the exact live Google Form Sheet schema with duplicate conditional member headers', () => {
+    const csv = [
+      'Timestamp,Team Name,Domain,Team Leader Name,Team Leader Email,Team Leader Phone Number,College / University,Team Size,Member 2 Name,Member 2 Email,Member 2 Name,Member 2 Email,Member 3 Name,Member 3 Email,Member 2 Name,Member 2 Email,Member 3 Name,Member 3 Email,Member 4 Name,Member 4 Email,Payment UTR,Payment Screenshot,Declaration',
+      '2026-12-18T10:00:00Z,Live Schema Duo,Cybersecurity,Asha Live,asha.live@example.test,9876543210,KLH University,2 Members,Bala Live,bala.live@example.test,,,,,,,,,,,UTR2027LIVE01,https://drive.google.com/file/d/live1,Yes',
+      '2026-12-18T10:05:00Z,Live Schema Trio,Artificial Intelligence,Chitra Live,chitra.live@example.test,9876543211,KLH University,3 Members,,,Deepa Live,deepa.live@example.test,Esha Live,esha.live@example.test,,,,,,,UTR2027LIVE02,https://drive.google.com/file/d/live2,Yes',
+    ].join('\n');
+
+    const parsed = parseCsvText(csv);
+    const mapping = inferColumnMapping(parsed.headers);
+    const preview = validateImportRows(parsed.rows, mapping);
+
+    expect(preview.invalidRows).toHaveLength(0);
+    expect(preview.validRecords).toHaveLength(2);
+    expect(preview.validRecords[0].leaderPhone).toBe('9876543210');
+    expect(preview.validRecords[0].declaredTeamSize).toBe(2);
+    expect(preview.validRecords[0].members).toHaveLength(2);
+    expect(preview.validRecords[0].members[1].email).toBe('bala.live@example.test');
+    expect(preview.validRecords[1].members).toHaveLength(3);
+    expect(preview.validRecords[1].members[2].email).toBe('esha.live@example.test');
+  });
 });

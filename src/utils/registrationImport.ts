@@ -76,7 +76,14 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
   leaderName: ['leadername', 'teamleadername', 'leadname'],
   memberEmails: ['memberemails', 'additionalmemberemails', 'teammates'],
   teamSize: ['teamsize', 'memberscount', 'size'],
-  leaderPhone: ['leaderphone', 'phone', 'phonenumber', 'mobile', 'contactnumber'],
+  leaderPhone: [
+    'leaderphone',
+    'teamleaderphonenumber',
+    'phone',
+    'phonenumber',
+    'mobile',
+    'contactnumber',
+  ],
   emergencyContact: ['emergencycontact', 'emergencyphone', 'emergencynumber', 'guardianphone'],
   branch: ['branch', 'department', 'branchyear'],
   yearOfStudy: ['yearofstudy', 'year', 'semester'],
@@ -258,12 +265,16 @@ export function parseCsvText(csvText: string): {
     const values = splitCsvLine(line);
     const record: Record<string, string> = {};
     headers.forEach((h, idx) => {
-      record[h] = values[idx] ?? '';
+      const val = values[idx] ?? '';
+      // Preserve first non-empty cell when Google Forms creates duplicate conditional headers
+      if (record[h] === undefined || (record[h] === '' && val !== '')) {
+        record[h] = val;
+      }
     });
     return record;
   });
 
-  return { headers, rows };
+  return { headers: Array.from(new Set(headers)), rows };
 }
 
 export async function parseSpreadsheetFile(
@@ -281,17 +292,24 @@ export async function parseSpreadsheetFile(
   const sheetName = workbook.SheetNames[0];
   if (!sheetName) return { headers: [], rows: [] };
   const sheet = workbook.Sheets[sheetName];
-  const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-  if (jsonRows.length === 0) return { headers: [], rows: [] };
-  const headers = Object.keys(jsonRows[0]);
-  const rows = jsonRows.map((row) => {
-    const out: Record<string, string> = {};
-    for (const key of headers) {
-      out[key] = String(row[key] ?? '').trim();
-    }
-    return out;
-  });
-  return { headers, rows };
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+  if (matrix.length <= 1) return { headers: [], rows: [] };
+  const rawHeaders = matrix[0].map((h) => String(h ?? '').trim());
+  const rows = matrix
+    .slice(1)
+    .filter((row) => row.some((cell) => String(cell ?? '').trim() !== ''))
+    .map((row) => {
+      const out: Record<string, string> = {};
+      rawHeaders.forEach((key, idx) => {
+        if (!key) return;
+        const val = String(row[idx] ?? '').trim();
+        if (out[key] === undefined || (out[key] === '' && val !== '')) {
+          out[key] = val;
+        }
+      });
+      return out;
+    });
+  return { headers: Array.from(new Set(rawHeaders.filter(Boolean))), rows };
 }
 
 function getField(row: Record<string, string>, key: string | undefined): string {

@@ -166,15 +166,34 @@ html.light header {
 }
 
 html.light .bg-\[\#05070B\],
+html.light .bg-\[\#05070B\]\/60,
+html.light .bg-\[\#070B14\]\/70,
+html.light .bg-\[\#070B14\]\/80,
 html.light .bg-\[\#070B14\]\/85,
 html.light .bg-\[\#0A0F1A\]\/90 {
   background-color: #F2F5F8 !important;
 }
 
+html.light .from-\[\#05070B\] {
+  --tw-gradient-from: #E8EDF3 !important;
+  --tw-gradient-to: rgb(232 237 243 / 0) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.light .text-\[\#E2ECFF\]\/90 {
+  color: #1E3252 !important;
+}
+
 html.light .border-white\/\[0\.08\],
 html.light .border-white\/\[0\.1\],
-html.light .border-white\/\[0\.12\] {
-  border-color: #D6DFE9 !important;
+html.light .border-white\/\[0\.12\],
+html.light .border-white\/\[0\.15\] {
+  border-color: #CBD5E1 !important;
+}
+
+html.light .bg-white\/\[0\.04\],
+html.light .bg-white\/\[0\.03\] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
 }
 
 html.light .text-\[\#94A3B8\] {
@@ -202,6 +221,50 @@ html.light .text-\[\#B8C4D9\] {
 
 ::view-transition-new(root) {
   z-index: 9999;
+}
+
+/* Infinite kinetic festival marquee */
+@keyframes unhackable-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.kinetic-marquee-track {
+  animation: unhackable-marquee 30s linear infinite;
+}
+
+.kinetic-marquee-bar:hover .kinetic-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinetic-marquee-track {
+    animation: none;
+  }
+}
+
+/* Light theme support for new spotlight bento cards */
+html.light .spotlight-card {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 8px 30px -12px rgba(15, 23, 42, 0.12);
+}
+
+html.light .spotlight-card:hover {
+  border-color: rgba(8, 120, 249, 0.5) !important;
+}
+
+html.light .kinetic-marquee-bar {
+  background-color: #0B1930 !important;
+  color: #F8FAFC !important;
+}
+
+html.light .kinetic-marquee-bar span {
+  color: #F8FAFC !important;
 }
 
 html.light .bg-\[\#020817\],

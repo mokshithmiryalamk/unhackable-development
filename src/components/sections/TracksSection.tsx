@@ -13,18 +13,24 @@ interface TracksSectionProps {
   onSelectTrack?: (slug: TrackSlug) => void;
 }
 
-const DOMAIN_BEHAVIOUR: Record<TrackSlug, { subtitle: string; detail: string }> = {
+const DOMAIN_BEHAVIOUR: Record<
+  TrackSlug,
+  { subtitle: string; detail: string; tags: string[] }
+> = {
   cybersecurity: {
     subtitle: 'Defend and adapt',
     detail: 'Interwoven protective signal boundaries redirecting incoming pathways.',
+    tags: ['AppSec & Defense', 'Threat Modeling', 'Hardened Systems'],
   },
   networking: {
     subtitle: 'Connect and communicate',
     detail: 'Distributed spatial routing nodes with alternative multi-hop pathways.',
+    tags: ['Zero-Trust Routing', 'Packet Inspection', 'Protocol Security'],
   },
   'artificial-intelligence': {
     subtitle: 'Learn and evolve',
     detail: 'Spatially distributed computational nodes converging into coordinated intelligence.',
+    tags: ['Anomaly Detection', 'Adversarial AI', 'Automated Triage'],
   },
 };
 
@@ -135,7 +141,17 @@ export function TracksSection({
               <p className="mt-2.5 text-base leading-relaxed text-[#DCEEFF]/90">
                 {activeTrack.summary}
               </p>
-              <p className="mt-2 text-xs text-[#93B4D8]">{behaviour.detail}</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {behaviour.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-md border border-[#00E5FF]/25 bg-[#00E5FF]/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-medium tracking-wider text-[#00E5FF] uppercase"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-[#93B4D8]">{behaviour.detail}</p>
 
               <div className="mt-6">
                 <Link
@@ -150,7 +166,7 @@ export function TracksSection({
           </div>
 
           <div className="lg:col-span-7">
-            <div className="relative h-[290px] w-full sm:h-[360px] lg:h-[420px]">
+            <div className="relative h-[300px] w-full overflow-hidden rounded-2xl border border-white/[0.12] bg-[#070B14]/70 shadow-[0_0_50px_-20px_rgba(0,229,255,0.3)] backdrop-blur-sm sm:h-[370px] lg:h-[430px]">
               <SignalStreamStage
                 activeTrack={activeTrack.slug}
                 viewMode="domain"

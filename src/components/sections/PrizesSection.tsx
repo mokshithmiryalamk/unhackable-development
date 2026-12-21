@@ -1,3 +1,5 @@
+import { Award, Medal, Trophy } from 'lucide-react';
+import { SpotlightCard } from '@/components/shared/SpotlightCard';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { formatInr } from '@/utils/format';
 
@@ -8,69 +10,99 @@ export function PrizesSection() {
 
   if (prizes.length === 0) return null;
 
+  const first = prizes.find((p) => p.rank === 1);
+  const second = prizes.find((p) => p.rank === 2);
+  const third = prizes.find((p) => p.rank === 3);
+  const podiumOrder = [second, first, third].filter(Boolean);
+
   return (
     <section
       id="prizes"
       aria-labelledby="prizes-heading"
-      className="relative border-b border-[#DCEEFF]/12 bg-[#020817] py-16 sm:py-22"
+      className="relative border-b border-white/[0.08] bg-[#05070B] py-18 sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-3 border-b border-[#DCEEFF]/12 pb-6 sm:flex-row sm:items-end">
-          <div>
-            <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
-              05 // Competition Rewards
-            </span>
-            <h2
-              id="prizes-heading"
-              className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#F7FAFF] sm:text-5xl"
-            >
-              {formatInr(totalPool)}+ Total Prize Pool
-            </h2>
-          </div>
-
-          <p className="font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
-            Official Prize Pool: ₹30,000+ · ₹15,000 / ₹10,000 / ₹5,000
+        <div className="text-center">
+          <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] text-[#00E5FF] uppercase">
+            05 // Competition Rewards
+          </span>
+          <h2
+            id="prizes-heading"
+            className="mt-3 font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-tight text-[#F8FAFC] sm:text-6xl"
+          >
+            <span className="bg-gradient-to-r from-[#00E5FF] via-[#38BDF8] to-[#0A84FF] bg-clip-text text-transparent">
+              {formatInr(totalPool)}+
+            </span>{' '}
+            Prize Pool
+          </h2>
+          <p className="mt-3 text-sm text-[#94A3B8]">
+            Official Prize Pool: ₹30,000+ · ₹15,000 / ₹10,000 / ₹5,000 + additional rewards
           </p>
         </div>
 
-        {/* Pure Typographic Three-Placement Ledger (No glowing card) */}
-        <div className="mt-10 grid divide-y divide-[#DCEEFF]/12 border-b border-[#DCEEFF]/12 md:grid-cols-3 md:divide-x md:divide-y-0">
-          {prizes.slice(0, 3).map((prize) => {
+        {/* Dramatic Tiered Visual Podium */}
+        <div className="mt-14 grid items-end gap-5 md:grid-cols-3">
+          {podiumOrder.map((prize) => {
+            if (!prize) return null;
             const isFirst = prize.rank === 1;
+            const isSecond = prize.rank === 2;
+            const Icon = isFirst ? Trophy : isSecond ? Medal : Award;
+            const accent = isFirst
+              ? 'rgba(0, 229, 255, 0.28)'
+              : isSecond
+                ? 'rgba(148, 163, 184, 0.22)'
+                : 'rgba(245, 158, 11, 0.22)';
+
             return (
-              <div
+              <SpotlightCard
                 key={prize.id}
-                className={`flex flex-col justify-between py-6 md:px-7 md:py-8 ${
-                  isFirst ? 'md:pl-0' : ''
+                spotlightColor={accent}
+                className={`p-7 sm:p-8 ${
+                  isFirst
+                    ? 'border-[#00E5FF]/55 bg-[#091224]/95 shadow-[0_0_50px_-14px_rgba(0,229,255,0.45)] md:-mt-8 md:py-12'
+                    : isSecond
+                      ? 'md:py-9'
+                      : 'md:py-7'
                 }`}
               >
-                <div>
+                <div className="flex items-center justify-between gap-3">
                   <span
                     className={`font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.2em] uppercase ${
-                      isFirst ? 'text-[#00C8F5]' : 'text-[#93B4D8]'
+                      isFirst ? 'text-[#00E5FF]' : 'text-[#94A3B8]'
                     }`}
                   >
                     {String(prize.rank).padStart(2, '0')} // {prize.tier}
                   </span>
-
-                  <p
-                    className={`mt-4 font-[family-name:var(--font-display)] font-extrabold tracking-tight tabular-nums ${
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
                       isFirst
-                        ? 'text-5xl text-[#00C8F5] sm:text-6xl'
-                        : 'text-4xl text-[#F7FAFF] sm:text-5xl'
+                        ? 'border-[#00E5FF]/50 bg-[#00E5FF]/15 text-[#00E5FF]'
+                        : isSecond
+                          ? 'border-white/20 bg-white/[0.06] text-[#E2ECFF]'
+                          : 'border-amber-400/35 bg-amber-400/10 text-amber-300'
                     }`}
                   >
-                    {formatInr(prize.amountInr)}
-                  </p>
-
-                  <h3 className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-                    {prize.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#93B4D8]">
-                    {prize.description}
-                  </p>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
                 </div>
-              </div>
+
+                <p
+                  className={`mt-6 font-[family-name:var(--font-display)] font-extrabold tracking-tight tabular-nums ${
+                    isFirst
+                      ? 'text-5xl text-[#00E5FF] sm:text-6xl'
+                      : 'text-4xl text-[#F8FAFC] sm:text-5xl'
+                  }`}
+                >
+                  {formatInr(prize.amountInr)}
+                </p>
+
+                <h3 className="mt-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#F8FAFC]">
+                  {prize.title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#94A3B8]">
+                  {prize.description}
+                </p>
+              </SpotlightCard>
             );
           })}
         </div>

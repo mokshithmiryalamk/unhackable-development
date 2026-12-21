@@ -50,16 +50,16 @@ export function SmoothScrollController() {
       sections.forEach((section) => {
         gsap.fromTo(
           section,
-          { opacity: 0.25, y: 26 },
+          { opacity: 0.92, y: 20 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.72,
+            duration: 0.65,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
             scrollTrigger: {
               trigger: section,
-              start: 'top 90%',
+              start: 'top 92%',
               once: true,
             },
           },

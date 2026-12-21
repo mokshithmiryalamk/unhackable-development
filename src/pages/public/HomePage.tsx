@@ -8,6 +8,7 @@ import { HomePortalPreviewSection } from '@/components/sections/HomePortalPrevie
 import { HowToParticipateSection } from '@/components/sections/HowToParticipateSection';
 import { PrizesSection } from '@/components/sections/PrizesSection';
 import { TracksSection } from '@/components/sections/TracksSection';
+import { KineticMarquee } from '@/components/shared/KineticMarquee';
 import { SectionContainer } from '@/components/shared/SectionContainer';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import type { TrackSlug } from '@/types/portal';
@@ -50,6 +51,8 @@ export function HomePage() {
       >
         <HeroSection activeTrack={activeTrack} scrollProgress={scrollProgress} />
       </SectionContainer>
+
+      <KineticMarquee />
 
       <SectionContainer
         id="announcements-ticker"

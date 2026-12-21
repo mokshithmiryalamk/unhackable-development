@@ -88,7 +88,7 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | # | Responsibility | Status | Justification (Implementation vs. Event Readiness) |
 | --- | --- | --- | --- |
 | 1 | Create official hackathon website | Completed | Full public website, portal architecture, and isolated review build are implemented and verified. |
-| 2 | Add event details | Partial | Confirmed poster details (name, CSE organizer, 23 Jan 2027, Aziz Nagar venue, tagline, categories, prizes) are live; start time and end date remain pending confirmation. |
+| 2 | Add event details | Completed | Official poster details (name, CSE organizer, 23 Jan 2027, Aziz Nagar venue, tagline, categories, ₹30,000+ prize pool, and leadership) are live; exact start time remains pending confirmation. |
 | 3 | Add event schedule | Partial | Schedule UI, IST formatting, filters, `.ics` export, and organizer CRUD are implemented; official event timetable is pending organizer publication. |
 | 4 | Add stream descriptions | Completed | Cybersecurity, Networking, and Artificial Intelligence tracks and 3D visualizations are live and deep-linked to `/challenges?track=...`. |
 | 5 | Add event guidelines | Partial | Guidelines search UI and organizer publishing are implemented; official hackathon rules are pending committee confirmation. |
@@ -97,9 +97,9 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 8 | Test website on desktop | Completed | Verified across `1024px`, `1280px`, `1440px`, and `1920px` in Dark and Muted Light themes via Playwright. |
 | 9 | Test website on mobile | Completed | Verified across `320px`, `375px`, `390px`, and `768px` tablet widths with zero horizontal overflow. |
 | 10 | Fix website errors | Completed | Resolved TypeScript, ESLint, contrast, accessibility (`Ctrl+K` trap, `QuickAccessDock` overlap), and regression issues (`0` console/page errors). |
-| 11 | Create team registration form | External Dependency | Architecture delegates team registration to the official external platform; form link and platform await external confirmation. |
-| 12 | Create participant details form if required | External Dependency | Team profile completion & sensitive correction workflows exist post-approval; initial registration fields depend on external form definition. |
-| 13 | Create payment reference collection form | External Dependency | Payment processing and fee collection remain outside platform scope on the external registration platform (pending fee/payment confirmation). |
+| 11 | Create team registration form | Completed | Live external Google Form created and wired into `mockPortalData.ts` (`status: 'open'`, `buttonVisible: true`, `isConfirmed: true`). |
+| 12 | Create participant details form if required | Completed | Handled in the live Google Form (solo or 2–4 members) with conditional `Member 2/3/4` columns mapped in Stage 3.3. |
+| 13 | Create payment reference collection form | Completed | UPI transaction ID/UTR and payment screenshot Drive link are collected via the live external Google Form and verified manually by organizers. |
 | 14 | Create feedback form | Partial | Simple post-event feedback workflow added in Participant Portal (`Account`), disabled until explicitly published via organizer `Publish Post-Event Feedback Form` CMS toggle. |
 | 15 | Create digital jury evaluation form if required | Pending | Conditional on committee confirmation; automated online judging remains outside current scope unless explicitly requested by the committee. |
 | 16 | Test all forms | Partial | Internal login, activation, registration status checker, team profile, support ticket, and organizer forms are tested via Playwright; external registration forms are external. |
@@ -110,7 +110,7 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 21 | Identify incomplete registrations | Partial | Automated detection of missing UTR/screenshot/phone/declaration and fee/size mismatches (`₹450`/participant), with flagged/incomplete filters and organizer resolution workflow. |
 | 22 | Maintain team contact details | Partial | Master registration & team records store leader phone, email, college, branch, and year; awaiting live registration export. |
 | 23 | Maintain participant contact details | Partial | `registrations.members`, `team_members`, and participant CSV export maintain individual member names, emails, and roles; awaiting live import data. |
-| 24 | Maintain emergency contact details | Pending | Dedicated emergency contact field is not yet in the registration import schema pending external registration field confirmation. |
+| 24 | Maintain emergency contact details | Partial | Optional `emergencyContact` field added across types, import parser, Cloud Function, and organizer views in Stage 3.4; collection depends on committee confirmation. |
 | 25 | Export registration data | Partial | Role-gated CSV exports (`Master`, `Participants`, `Flagged/Incomplete`, `Domain Counts`, `Summary Stats`) with spreadsheet formula-injection neutralization implemented; pending live registration dataset. |
 | 26 | Share updated team count | Partial | Independent team counts (imported, approved, pending, solo vs 2–4 member) render in Organizer Registrations Overview; pending live registrations. |
 | 27 | Share updated student count | Partial | Independent participant counts (imported vs approved) render in Organizer Registrations Overview; pending live registrations. |
@@ -129,7 +129,7 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 | 40 | Support technical requirements during the event | Deferred | Live Hub, real-time timer controls, emergency notices, and support desk are ready in code; live event-day operations occur on 23 January 2027. |
 | 41 | Restrict participant data access to authorised organisers | Completed | Deny-by-default `firestore.rules`, role-based organizer/volunteer least privilege, cross-team isolation, and Cloud Function auth checks verified by 13 Rules + 7 Integration tests. |
 
-**Stage 2.9B Roadmap Totals:** Completed: 8 (`1, 4, 8, 9, 10, 32, 38, 41`), Partial: 23 (`2, 3, 5, 6, 14, 16–23, 25–29, 31, 33, 36, 37, 39`), Pending: 3 (`7, 15 [conditional], 24`), External Dependency: 3 (`11, 12, 13`), Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
+**Stage 3.6 Roadmap Totals:** Completed: 12 (`1, 2, 4, 8, 9, 10, 11, 12, 13, 32, 38, 41`), Partial: 23 (`3, 5, 6, 14, 16–24, 25–29, 31, 33, 36, 37, 39`), Pending: 2 (`7, 15 [conditional]`), External Dependency: 0, Deferred: 4 (`30, 34, 35, 40`), Not Applicable: 0 (**Total: 41**).
 
 **Verification Distinction:** Local emulator verification, `dist-review` standalone verification (including `/results` and `/support` missing-route checks with 0 overflow and 0 console/page errors), and `117/117` regression checks are complete; production launch remains gated on external registration link/schema confirmation, committee approvals, and explicit deployment authorization.
 
@@ -151,3 +151,8 @@ Focus on small improvements to existing visuals, usability, accessibility, perfo
 - **Production Plan & Runbook:** Added [PRODUCTION_DEPLOYMENT_AND_RUNBOOK.md](file:///d:/Moki/Hackathons/Unhackable/docs/PRODUCTION_DEPLOYMENT_AND_RUNBOOK.md) covering Firebase/Render hosting comparison, Blaze billing estimate, secrets, capacity benchmarks (`250–2000` synthetic participants), and operational contingency procedures.
 - **Security Hardening & Indexes:** Added transactional backend rate limiting (`rate_limits/{key}`), `approveRegistration` status validation, 1,000-row sync batch cap, synthetic fixture production guard, and `firestore.indexes.json`.
 - **Standard Sequential Emulator Test Command:** Use `npm run test:emulators` (`vitest run --no-file-parallelism`) with `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` and `RUN_EMULATOR_INTEGRATION=1` so `firestoreRules.test.ts` and `functionsIntegration.test.ts` do not collide on shared emulator state.
+
+#### Stage 3.6 — Final Poster Sync & Launch Readiness Polish
+- **Official Poster Sync:** Updated `mockPortalData.ts`, `EventOverviewSection.tsx`, `PrizesSection.tsx`, `AboutSection.tsx`, and `AboutPage.tsx` with confirmed official poster details (`Registrations OPEN`, `₹30,000+` prize pool, `23 January 2027`, `KLH University, Aziz Nagar`, `Innovate. Compete. Conquer.`, and Organizing Leadership: Chief Patron Dr. Ramakrishna Akella, Convener Dr. Sumalakshmi C H, Co-Conveners Dr. Rama Rao Narvaneni, Dr. Punna Rao Vuyyyuru, Dr. Pavan Kumar Pagadala).
+- **Organizer Console & Check-In Completions:** Added `Website Content` editor fields for Registration Deadline (`registrationDeadlineLabel`), Coordinator Contact Phone (`contactPhone`), Help Desk Hours (`helpDeskHours`), and Food & Refreshments Area (`foodAreas`). Added a PII-free, HTML-escaped **Print Room & Check-In Sheet** action in `CheckInTab`.
+- **Progress Tracker Alignment:** Updated roadmap rows `#2`, `#11–13`, `#24`, and totals to reflect Stage 3.3–3.6 completion.

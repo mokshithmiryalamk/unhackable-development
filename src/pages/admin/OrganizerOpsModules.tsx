@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   Lock,
   Plus,
+  Printer,
   QrCode,
   ShieldAlert,
   Trash2,
@@ -1730,6 +1731,77 @@ export function CheckInTab({
           Minimal Check-In Roster ({filteredRoster.length}) — PII &amp; raw tokens hidden
         </span>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const escapeHtml = (value: string) =>
+                value
+                  .replace(/&/g, '&amp;')
+                  .replace(/</g, '&lt;')
+                  .replace(/>/g, '&gt;')
+                  .replace(/"/g, '&quot;');
+              const rowsHtml = filteredRoster
+                .map(
+                  (item) => `
+                  <tr>
+                    <td>${escapeHtml(item.teamId)}</td>
+                    <td>${escapeHtml(item.teamName)}</td>
+                    <td>${escapeHtml(item.trackSlug)}</td>
+                    <td>${escapeHtml(item.venueRoom ?? 'TBD')}</td>
+                    <td>${escapeHtml(item.reportingDesk ?? 'TBD')}</td>
+                    <td>${item.checkedIn ? 'Checked In' : 'Pending'}</td>
+                    <td class="sig"></td>
+                  </tr>`,
+                )
+                .join('');
+              const popup = window.open('', '_blank', 'width=960,height=720');
+              if (!popup) {
+                notify('Popup blocked — allow popups to print the check-in sheet.');
+                return;
+              }
+              popup.document.write(`<!doctype html>
+<html>
+<head>
+  <title>UNHACKABLE 2027 — Room &amp; Check-In Sheet</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 24px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { font-size: 12px; color: #475569; margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+    th { background: #f1f5f9; }
+    .sig { width: 140px; }
+    @media print { button { display: none; } body { margin: 12px; } }
+  </style>
+</head>
+<body>
+  <button onclick="window.print()" style="margin-bottom:12px;padding:6px 12px;">Print Sheet</button>
+  <h1>UNHACKABLE 2027 — Event-Day Room &amp; Check-In Sheet</h1>
+  <p>Generated: ${escapeHtml(new Date().toLocaleString())} · Teams listed: ${filteredRoster.length} · PII &amp; raw tokens omitted</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Team ID</th>
+        <th>Team Name</th>
+        <th>Domain</th>
+        <th>Room</th>
+        <th>Desk</th>
+        <th>Status</th>
+        <th>Signature</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+</body>
+</html>`);
+              popup.document.close();
+              notify(`Opened printable check-in sheet (${filteredRoster.length} team(s)).`);
+            }}
+            className="inline-flex items-center gap-1.5 rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:border-[#00C8F5]"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Print Room &amp; Check-In Sheet</span>
+          </button>
           <button
             type="button"
             onClick={() => {

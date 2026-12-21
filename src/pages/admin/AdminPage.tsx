@@ -150,15 +150,21 @@ export function AdminPage() {
   const [cmsReporting, setCmsReporting] = useState(snapshot.venue.reportingLocation);
   const [cmsCompAreas, setCmsCompAreas] = useState(snapshot.venue.competitionAreas);
   const [cmsHelpDesk, setCmsHelpDesk] = useState(snapshot.venue.helpDeskInfo);
+  const [cmsFoodAreas, setCmsFoodAreas] = useState(snapshot.venue.foodAreas ?? '');
   const [cmsVenueConfirmed, setCmsVenueConfirmed] = useState(snapshot.venue.isConfirmed);
   const [cmsRegStatus, setCmsRegStatus] = useState(snapshot.registration.status);
   const [cmsRegUrl, setCmsRegUrl] = useState(snapshot.registration.externalUrl ?? '');
+  const [cmsRegDeadline, setCmsRegDeadline] = useState(
+    snapshot.registration.registrationDeadlineLabel ?? '',
+  );
   const [cmsRegBtn, setCmsRegBtn] = useState(snapshot.registration.buttonVisible);
   const [cmsFeedbackPublished, setCmsFeedbackPublished] = useState(
     Boolean(snapshot.event.feedbackPublished),
   );
   const [cmsCertStatus, setCmsCertStatus] = useState(snapshot.certificates.status);
   const [cmsContactEmail, setCmsContactEmail] = useState(snapshot.contact.officialEmail);
+  const [cmsContactPhone, setCmsContactPhone] = useState(snapshot.contact.contactPhone ?? '');
+  const [cmsHelpDeskHours, setCmsHelpDeskHours] = useState(snapshot.contact.helpDeskHours ?? '');
 
   const isVolunteer = session.organizer?.role === 'volunteer';
 
@@ -1858,12 +1864,14 @@ export function AdminPage() {
                     reportingLocation: cmsReporting,
                     competitionAreas: cmsCompAreas,
                     helpDeskInfo: cmsHelpDesk,
+                    foodAreas: cmsFoodAreas.trim() || undefined,
                     isConfirmed: cmsVenueConfirmed,
                   },
                   registration: {
                     ...snapshot.registration,
                     status: cmsRegStatus,
                     externalUrl: cmsRegUrl.trim() || undefined,
+                    registrationDeadlineLabel: cmsRegDeadline.trim() || undefined,
                     buttonVisible: cmsRegBtn,
                   },
                   certificates: {
@@ -1873,6 +1881,8 @@ export function AdminPage() {
                   contact: {
                     ...snapshot.contact,
                     officialEmail: cmsContactEmail,
+                    contactPhone: cmsContactPhone.trim() || undefined,
+                    helpDeskHours: cmsHelpDeskHours.trim() || undefined,
                   },
                 },
                 actor,
@@ -1982,6 +1992,43 @@ export function AdminPage() {
                     type="email"
                     value={cmsContactEmail}
                     onChange={(e) => setCmsContactEmail(e.target.value)}
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Coordinator Contact Phone
+                  <input
+                    type="tel"
+                    value={cmsContactPhone}
+                    onChange={(e) => setCmsContactPhone(e.target.value)}
+                    placeholder="+91 ..."
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Registration Deadline (Display Label)
+                  <input
+                    value={cmsRegDeadline}
+                    onChange={(e) => setCmsRegDeadline(e.target.value)}
+                    placeholder="e.g. 20 January 2027, 11:59 PM IST"
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300">
+                  Help Desk Hours
+                  <input
+                    value={cmsHelpDeskHours}
+                    onChange={(e) => setCmsHelpDeskHours(e.target.value)}
+                    placeholder="e.g. 8:00 AM – 6:00 PM IST"
+                    className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </label>
+                <label className="block text-slate-300 sm:col-span-2">
+                  Food &amp; Refreshments Area
+                  <input
+                    value={cmsFoodAreas}
+                    onChange={(e) => setCmsFoodAreas(e.target.value)}
+                    placeholder="e.g. Main Cafeteria & Block-B Refreshment Counter"
                     className="mt-1 w-full rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
                   />
                 </label>

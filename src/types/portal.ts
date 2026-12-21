@@ -92,6 +92,7 @@ export interface RegistrationConfig {
   externalUrl?: string;
   openingIso?: string;
   closingIso?: string;
+  registrationDeadlineLabel?: string;
   status: 'upcoming' | 'open' | 'closed' | 'paused';
   instructions: string;
   buttonVisible: boolean;
@@ -331,6 +332,8 @@ export interface SocialLinkItem {
 
 export interface ContactInfo {
   officialEmail?: string;
+  contactPhone?: string;
+  helpDeskHours?: string;
   coordinatorNote: string;
   socialLinks?: SocialLinkItem[];
   isConfirmed: boolean;

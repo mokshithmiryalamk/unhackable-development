@@ -7,7 +7,8 @@ import { usePortalContent } from '@/hooks/usePortalContent';
 
 export function AboutPage() {
   const { snapshot } = usePortalContent();
-  const { event, highlights, tracks, venue } = snapshot;
+  const { event, highlights, tracks, venue, people } = snapshot;
+  const leadership = people.filter((p) => p.published && p.role === 'faculty');
 
   return (
     <PublicLayout>
@@ -108,6 +109,29 @@ export function AboutPage() {
             </Link>
           </div>
         </section>
+        {leadership.length > 0 && (
+          <section aria-labelledby="about-leadership-heading" className="border-t border-[#DCEEFF]/15 pt-8">
+            <h2
+              id="about-leadership-heading"
+              className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+            >
+              Organizing Leadership
+            </h2>
+            <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {leadership.map((person) => (
+                <div key={person.id} className="border-l-2 border-[#00C8F5]/55 pl-4">
+                  <dt className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[#93B4D8] uppercase">
+                    {person.designation}
+                  </dt>
+                  <dd className="mt-1 font-[family-name:var(--font-display)] text-base font-semibold text-[#F7FAFF]">
+                    {person.name}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-[#93B4D8]">{person.organization}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
       </div>
     </PublicLayout>
   );

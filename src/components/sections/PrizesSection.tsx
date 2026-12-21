@@ -24,12 +24,12 @@ export function PrizesSection() {
               id="prizes-heading"
               className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#F7FAFF] sm:text-5xl"
             >
-              {formatInr(totalPool)} Total Prize Pool
+              {formatInr(totalPool)}+ Total Prize Pool
             </h2>
           </div>
 
           <p className="font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
-            Official Prize Pool · ₹15,000 / ₹10,000 / ₹5,000
+            Official Prize Pool: ₹30,000+ · ₹15,000 / ₹10,000 / ₹5,000
           </p>
         </div>
 

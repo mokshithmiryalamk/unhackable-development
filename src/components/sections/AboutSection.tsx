@@ -2,7 +2,8 @@ import { usePortalContent } from '@/hooks/usePortalContent';
 
 export function AboutSection() {
   const { snapshot } = usePortalContent();
-  const { event, highlights } = snapshot;
+  const { event, highlights, people } = snapshot;
+  const leadership = people.filter((p) => p.published && p.role === 'faculty');
 
   return (
     <section
@@ -46,6 +47,27 @@ export function AboutSection() {
             )}
           </div>
         </div>
+
+        {leadership.length > 0 && (
+          <div className="mt-12 border-t border-[#DCEEFF]/12 pt-8">
+            <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.2em] text-[#00C8F5] uppercase">
+              Organizing Leadership · KLH University
+            </span>
+            <dl className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+              {leadership.map((person) => (
+                <div key={person.id} className="border-l border-[#DCEEFF]/15 pl-4">
+                  <dt className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[#93B4D8] uppercase">
+                    {person.designation}
+                  </dt>
+                  <dd className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold text-[#F7FAFF]">
+                    {person.name}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-[#93B4D8]">{person.organization}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
       </div>
     </section>
   );

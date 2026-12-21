@@ -67,6 +67,11 @@ export function RegisterStatusPage() {
                 <span className="border-l-2 border-[#00C8F5] pl-2.5">Fee: ₹450 / participant</span>
                 <span className="border-l-2 border-[#0878F9] pl-2.5">Team Size: Solo or 2–4 members</span>
                 <span className="border-l-2 border-[#00C8F5] pl-2.5">One submission per team leader</span>
+                {registration.registrationDeadlineLabel && (
+                  <span className="border-l-2 border-[#0878F9] pl-2.5">
+                    Deadline: {registration.registrationDeadlineLabel}
+                  </span>
+                )}
               </div>
             </div>
 

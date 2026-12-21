@@ -118,6 +118,13 @@ export function Footer() {
                   {contact.coordinatorNote}
                 </li>
               )}
+              {(contact.contactPhone || contact.helpDeskHours) && (
+                <li className="text-xs leading-relaxed text-[#93B4D8]">
+                  {contact.contactPhone && <span>Phone: {contact.contactPhone}</span>}
+                  {contact.contactPhone && contact.helpDeskHours && <span> · </span>}
+                  {contact.helpDeskHours && <span>Help Desk: {contact.helpDeskHours}</span>}
+                </li>
+              )}
             </ul>
 
             {contact.socialLinks && contact.socialLinks.length > 0 && (

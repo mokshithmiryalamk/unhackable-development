@@ -25,7 +25,7 @@ export function EventOverviewSection() {
           </h2>
           <p className="font-[family-name:var(--font-mono)] text-[11px] text-[#93B4D8]">
             {event.isConfirmedByOrganizers
-              ? 'Official organizer-confirmed event schedule'
+              ? 'Official event poster details — registrations open'
               : 'Preliminary details — subject to official confirmation'}
           </p>
         </div>
@@ -55,7 +55,7 @@ export function EventOverviewSection() {
               Prize Pool
             </dt>
             <dd className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-[#00C8F5] tabular-nums sm:text-3xl">
-              {formatInr(totalPrizePool)}
+              {formatInr(totalPrizePool)}+
             </dd>
           </div>
 

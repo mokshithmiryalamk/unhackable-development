@@ -21,42 +21,69 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
   const state = computeMultiStageTimer(event, timer, nowMs);
 
   useEffect(() => {
-    if (!state.hasConfirmedSchedule || state.isPaused) return;
+    if (state.isPaused) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [state.hasConfirmedSchedule, state.isPaused]);
+  }, [state.isPaused]);
 
-  // Provisional date-only window when exact kickoff time is unconfirmed
+  // Provisional live countdown targeting 23 Jan 2027, 09:00 IST until exact kickoff time is confirmed
   if (!state.hasConfirmedSchedule) {
-    const targetDayMs = Date.parse('2027-01-23T00:00:00+05:30');
-    const approxDays = Math.max(0, Math.ceil((targetDayMs - nowMs) / 86_400_000));
+    const targetMs = Date.parse('2027-01-23T09:00:00+05:30');
+    const diffMs = Math.max(0, targetMs - nowMs);
+    const totalSec = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const minutes = Math.floor((totalSec % 3600) / 60);
+    const seconds = totalSec % 60;
+
+    const provisionalUnits = [
+      { label: 'Days', value: days },
+      { label: 'Hrs', value: hours },
+      { label: 'Min', value: minutes },
+      { label: 'Sec', value: seconds },
+    ];
 
     return (
       <div
-        className={`rounded-xl border border-[#DCEEFF]/15 bg-[#04173A]/75 ${
-          compact ? 'p-4' : 'p-6'
+        className={`rounded-xl border border-white/[0.12] bg-[#070B14]/85 backdrop-blur-md ${
+          compact ? 'p-4' : 'p-5'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] tracking-wider text-[#00C8F5] uppercase">
-            <CalendarClock className="h-4 w-4" aria-hidden="true" />
-            <span>Event Date Countdown</span>
+          <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.18em] text-[#00E5FF] uppercase">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00E5FF] opacity-65" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#00E5FF]" />
+            </span>
+            <span>Live Countdown</span>
           </span>
-          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
-            Start Time Pending (IST)
+          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#94A3B8] uppercase">
+            Est. 09:00 IST · Time Pending
           </span>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
-          <div>
-            <div className="font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF] tabular-nums">
-              {approxDays} Days
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {provisionalUnits.map((u) => (
+            <div
+              key={u.label}
+              className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-2.5 text-center"
+            >
+              <div className="font-[family-name:var(--font-mono)] text-xl font-bold tracking-tight text-[#F7FAFF] tabular-nums sm:text-2xl">
+                {String(u.value).padStart(2, '0')}
+              </div>
+              <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[9px] tracking-[0.16em] text-[#94A3B8] uppercase">
+                {u.label}
+              </div>
             </div>
-            <p className="mt-1 text-xs text-[#93B4D8]">
-              Event Date: {event.proposedDatesLabel}
-            </p>
-          </div>
-          <span className="rounded border border-[#00C8F5]/35 bg-[#00C8F5]/10 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+          ))}
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#94A3B8]">
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarClock className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden="true" />
+            <span>{event.proposedDatesLabel}</span>
+          </span>
+          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#22C55E] uppercase">
             Date Confirmed
           </span>
         </div>

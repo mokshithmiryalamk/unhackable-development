@@ -17,6 +17,7 @@ import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { usePortalTheme } from '@/hooks/usePortalTheme';
+import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 
 interface NavbarProps {
   onOpenSearch: () => void;
@@ -25,12 +26,38 @@ interface NavbarProps {
 export function Navbar({ onOpenSearch }: NavbarProps) {
   const { snapshot } = usePortalContent();
   const { theme, lowDataMode, toggleTheme, toggleLowDataMode } = usePortalTheme();
-  const { sectionVisibility, announcements, event } = snapshot;
+  const { sectionVisibility, announcements } = snapshot;
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<'event' | 'participants' | null>(null);
+  const [accountLabel, setAccountLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isFirebaseModeEnabled()) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    void getFirebaseRuntime().then(async (runtime) => {
+      if (!runtime || !active) return;
+      const { onAuthStateChanged } = await import('firebase/auth');
+      unsubscribe = onAuthStateChanged(runtime.auth, (user) => {
+        if (!active) return;
+        if (!user) {
+          setAccountLabel(null);
+          return;
+        }
+        const raw = user.displayName?.trim() || user.email?.split('@')[0] || 'Account';
+        setAccountLabel(raw.length > 16 ? `${raw.slice(0, 14)}…` : raw);
+      });
+    });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
 
   const hasEmergency = announcements.some(
     (item) => item.published && item.priority === 'emergency',
@@ -112,7 +139,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             </span>
           </div>
           <span className="hidden border-l border-[#DCEEFF]/15 pl-2.5 font-[family-name:var(--font-mono)] text-[10px] tracking-wider text-[#93B4D8] uppercase xl:inline">
-            {event.institution}
+            KLH University
           </span>
         </Link>
 
@@ -283,17 +310,17 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           <NotificationCentre />
 
           <Link
-            to={ROUTES.PARTICIPANT}
-            aria-label="Participant Portal"
-            className="hidden items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#03122E]/85 px-3 py-2 text-xs font-medium text-[#DCEEFF] hover:border-[#00C8F5]/60 sm:inline-flex"
+            to={accountLabel ? ROUTES.PARTICIPANT : ROUTES.LOGIN}
+            aria-label={accountLabel ? `Signed in as ${accountLabel}` : 'Sign in to account'}
+            className="hidden shrink-0 items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#03122E]/85 px-3 py-2 text-xs font-medium whitespace-nowrap text-[#DCEEFF] hover:border-[#00C8F5]/60 sm:inline-flex"
           >
             <UserCheck className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-            <span>Portal</span>
+            <span>{accountLabel ?? 'Sign In'}</span>
           </Link>
 
           <Link
             to={ROUTES.REGISTER_STATUS}
-            className="hidden items-center gap-1.5 rounded-md bg-[#0878F9] px-3 py-2 text-xs font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] md:inline-flex"
+            className="hidden shrink-0 items-center gap-1.5 rounded-md bg-[#0878F9] px-3 py-2 text-xs font-semibold whitespace-nowrap text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] md:inline-flex"
           >
             <span>
               {snapshot.registration?.externalUrl && snapshot.registration?.buttonVisible

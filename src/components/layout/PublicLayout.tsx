@@ -8,6 +8,7 @@ import { GlobalSearchModal } from '@/components/shared/GlobalSearchModal';
 import { QuickAccessDock } from '@/components/shared/QuickAccessDock';
 import { ReviewPreviewBanner } from '@/components/shared/ReviewPreviewBanner';
 import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar';
+import { SmoothScrollController } from '@/components/shared/SmoothScrollController';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { formatIstDateTime } from '@/utils/format';
 
@@ -29,7 +30,8 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#020817] text-[#F7FAFF] antialiased">
+    <div className="flex min-h-screen flex-col bg-[#05070B] text-[#F8FAFC] antialiased">
+      <SmoothScrollController />
       <ScrollProgressBar />
       <ReviewPreviewBanner />
       <Navbar onOpenSearch={() => setSearchOpen(true)} />

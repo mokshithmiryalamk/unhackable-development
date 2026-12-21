@@ -167,99 +167,62 @@ export function VenuePage() {
             </span>
           </p>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-            {/* Schematic Blueprint Canvas */}
-            <div className="relative h-72 overflow-hidden rounded-xl border border-[#00C8F5]/25 bg-[#020817] sm:h-80">
-              <svg
-                viewBox="0 0 600 320"
-                className="h-full w-full opacity-55"
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+            {/* Clean Non-Overlapping Architectural Zone Grid */}
+            <div className="relative overflow-hidden rounded-xl border border-white/[0.1] bg-[#05070B] p-4 sm:p-5">
+              <div
                 aria-hidden="true"
-              >
-                <defs>
-                  <pattern
-                    id="campus-grid"
-                    width="30"
-                    height="30"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 30 0 L 0 0 0 30"
-                      fill="none"
-                      stroke="#00C8F5"
-                      strokeOpacity="0.14"
-                      strokeWidth="1"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="600" height="320" fill="url(#campus-grid)" />
-                {/* Schematic Campus Corridors & Blocks */}
-                <rect
-                  x="40"
-                  y="36"
-                  width="170"
-                  height="95"
-                  rx="8"
-                  fill="#03122E"
-                  stroke="#0878F9"
-                  strokeOpacity="0.45"
-                />
-                <rect
-                  x="250"
-                  y="28"
-                  width="290"
-                  height="115"
-                  rx="8"
-                  fill="#03122E"
-                  stroke="#00C8F5"
-                  strokeOpacity="0.4"
-                />
-                <rect
-                  x="55"
-                  y="180"
-                  width="180"
-                  height="100"
-                  rx="8"
-                  fill="#03122E"
-                  stroke="#0878F9"
-                  strokeOpacity="0.45"
-                />
-                <rect
-                  x="280"
-                  y="175"
-                  width="260"
-                  height="110"
-                  rx="8"
-                  fill="#03122E"
-                  stroke="#00C8F5"
-                  strokeOpacity="0.4"
-                />
-                <path
-                  d="M 125 131 L 125 180 M 210 85 L 250 85 M 390 143 L 390 175"
-                  stroke="#00C8F5"
-                  strokeDasharray="4 4"
-                  strokeOpacity="0.5"
-                />
-              </svg>
-
-              {zones.map((zone) => {
-                const isSelected = zone.id === activeZone.id;
-                return (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => setActiveZoneId(zone.id)}
-                    style={{ left: zone.x, top: zone.y }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-lg border px-2.5 py-1.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold transition ${
-                      isSelected
-                        ? 'z-10 border-[#00C8F5] bg-[#0878F9] text-[#F7FAFF] shadow-lg shadow-[#00C8F5]/20'
-                        : 'border-[#DCEEFF]/25 bg-[#03122E]/95 text-[#DCEEFF] hover:border-[#00C8F5]'
-                    }`}
-                  >
-                    <span className="text-[#00C8F5]">{zone.code}</span>{' '}
-                    <span className="hidden sm:inline">{zone.name.split(' ')[0]}</span>
-                  </button>
-                );
-              })}
+                className="pointer-events-none absolute inset-0 opacity-45 cyber-grid-pattern"
+              />
+              <div className="relative z-10 grid gap-3 sm:grid-cols-2">
+                {zones.map((zone, idx) => {
+                  const isSelected = zone.id === activeZone.id;
+                  const isFullSpan = idx === zones.length - 1;
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => setActiveZoneId(zone.id)}
+                      className={`group flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-200 ${
+                        isFullSpan ? 'sm:col-span-2' : ''
+                      } ${
+                        isSelected
+                          ? 'border-[#00E5FF]/80 bg-[#0878F9]/18 shadow-[0_0_24px_-6px_rgba(0,229,255,0.35)]'
+                          : 'border-white/[0.1] bg-[#0A0F1A]/90 hover:border-[#00E5FF]/45 hover:bg-[#0D1422]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase ${
+                            isSelected
+                              ? 'bg-[#00E5FF] text-[#05070B]'
+                              : 'bg-white/[0.06] text-[#00E5FF]'
+                          }`}
+                        >
+                          {zone.code}
+                        </span>
+                        <span className="font-[family-name:var(--font-mono)] text-[9px] tracking-wider text-[#94A3B8] uppercase">
+                          {zone.status}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-[#F7FAFF]">
+                          {zone.name}
+                        </span>
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full transition ${
+                            isSelected ? 'bg-[#00E5FF] shadow-[0_0_8px_#00E5FF]' : 'bg-white/20 group-hover:bg-[#00E5FF]/60'
+                          }`}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 font-[family-name:var(--font-mono)] text-[10px] text-[#94A3B8]">
+                <span>FLOW: Z-01 CHECK-IN → Z-02 HACKING BAYS → Z-05 STAGE</span>
+                <span className="text-[#00E5FF]">KLH AZIZ NAGAR</span>
+              </div>
             </div>
 
             {/* Selected Zone Inspector */}

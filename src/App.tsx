@@ -12,6 +12,11 @@ import HomePage from '@/pages/public/HomePage';
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const LiveHubPage = lazy(() => import('@/pages/public/LiveHubPage'));
 const SchedulePage = lazy(() => import('@/pages/public/SchedulePage'));
+const DayGuidePage = lazy(() => import('@/pages/public/DayGuidePage'));
+const TeamsPage = lazy(() => import('@/pages/public/TeamsPage'));
+const SelectionsPage = lazy(() => import('@/pages/public/SelectionsPage'));
+const AnnouncementsHubPage = lazy(() => import('@/pages/public/AnnouncementsHubPage'));
+const AnnouncementCategoryPage = lazy(() => import('@/pages/public/AnnouncementCategoryPage'));
 const ChallengesPage = lazy(() => import('@/pages/public/ChallengesPage'));
 const GuidelinesPage = lazy(() => import('@/pages/public/GuidelinesPage'));
 const UpdatesPage = lazy(() => import('@/pages/public/UpdatesPage'));
@@ -34,7 +39,7 @@ const DemoOrganizerPage = lazy(() => import('@/pages/demo/DemoOrganizerPage'));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#020817] font-[family-name:var(--font-mono)] text-xs tracking-wider text-[#93B4D8] uppercase">
+    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] font-[family-name:var(--font-mono)] text-xs tracking-wider text-[var(--text-muted)] uppercase">
       Loading UNHACKABLE 2027...
     </div>
   );
@@ -54,6 +59,11 @@ export function App() {
                   <Route path={ROUTES.ABOUT} element={<AboutPage />} />
                   <Route path={ROUTES.LIVE} element={<LiveHubPage />} />
                   <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
+                  <Route path={ROUTES.DAY_GUIDE} element={<DayGuidePage />} />
+                  <Route path={ROUTES.TEAMS} element={<TeamsPage />} />
+                  <Route path={ROUTES.SELECTIONS} element={<SelectionsPage />} />
+                  <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsHubPage />} />
+                  <Route path={ROUTES.ANNOUNCEMENT_CATEGORY} element={<AnnouncementCategoryPage />} />
                   <Route path={ROUTES.CHALLENGES} element={<ChallengesPage />} />
                   <Route path={ROUTES.GUIDELINES} element={<GuidelinesPage />} />
                   <Route path={ROUTES.UPDATES} element={<UpdatesPage />} />

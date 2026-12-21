@@ -98,21 +98,21 @@ export function VenuePage() {
       />
 
       <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7 sm:p-9">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[var(--panel-shadow)] sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 <span>{venue.institution}</span>
               </span>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold text-[#F7FAFF]">
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-semibold text-[var(--text-primary)]">
                 {venue.campusName}
               </h2>
               {venue.addressLine && (
-                <p className="mt-2 text-sm text-[#DCEEFF]/85">{venue.addressLine}</p>
+                <p className="mt-2 text-sm text-[var(--text-secondary)]">{venue.addressLine}</p>
               )}
               {venue.notes && (
-                <p className="mt-3 max-w-2xl text-sm text-[#93B4D8]">{venue.notes}</p>
+                <p className="mt-3 max-w-2xl text-sm text-[var(--text-secondary)]">{venue.notes}</p>
               )}
             </div>
 
@@ -121,7 +121,7 @@ export function VenuePage() {
                 href={venue.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-[#0878F9] px-4 py-2.5 text-xs font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817]"
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--cta-bg)] px-4 py-2.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90"
               >
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 <span>Open Directions</span>
@@ -134,18 +134,18 @@ export function VenuePage() {
         {/* Interactive Schematic Campus Map Demonstration */}
         <section
           aria-labelledby="schematic-map-heading"
-          className="rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 sm:p-8"
+          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Layers className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+              <Layers className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
               <div>
-                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                   Interactive Campus Orientation
                 </span>
                 <h2
                   id="schematic-map-heading"
-                  className="font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]"
+                  className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]"
                 >
                   Schematic Campus Map Demonstration
                 </h2>
@@ -158,8 +158,8 @@ export function VenuePage() {
             </Badge>
           </div>
 
-          <p className="mt-3 flex items-start gap-2 rounded-lg border border-[#DCEEFF]/10 bg-[#020817]/60 px-3.5 py-2.5 text-xs text-[#93B4D8]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+          <p className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
             <span>
               Interactive schematic layout illustrating key event zones. Select any
               node on the diagram to inspect live organizer-configured zone details.
@@ -169,7 +169,7 @@ export function VenuePage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
             {/* Clean Non-Overlapping Architectural Zone Grid */}
-            <div className="relative overflow-hidden rounded-xl border border-white/[0.1] bg-[#05070B] p-4 sm:p-5">
+            <div className="relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-well)] p-4 sm:p-5">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 opacity-45 cyber-grid-pattern"
@@ -187,31 +187,33 @@ export function VenuePage() {
                         isFullSpan ? 'sm:col-span-2' : ''
                       } ${
                         isSelected
-                          ? 'border-[#00E5FF]/80 bg-[#0878F9]/18 shadow-[0_0_24px_-6px_rgba(0,229,255,0.35)]'
-                          : 'border-white/[0.1] bg-[#0A0F1A]/90 hover:border-[#00E5FF]/45 hover:bg-[#0D1422]'
+                          ? 'border-[var(--border-strong)] bg-[var(--accent-glow)]'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase ${
                             isSelected
-                              ? 'bg-[#00E5FF] text-[#05070B]'
-                              : 'bg-white/[0.06] text-[#00E5FF]'
+                              ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                              : 'bg-[var(--bg-well)] text-[var(--accent-secondary)]'
                           }`}
                         >
                           {zone.code}
                         </span>
-                        <span className="font-[family-name:var(--font-mono)] text-[9px] tracking-wider text-[#94A3B8] uppercase">
+                        <span className="font-[family-name:var(--font-mono)] text-[9px] tracking-wider text-[var(--text-muted)] uppercase">
                           {zone.status}
                         </span>
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2">
-                        <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-[#F7FAFF]">
+                        <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)]">
                           {zone.name}
                         </span>
                         <span
                           className={`h-2 w-2 shrink-0 rounded-full transition ${
-                            isSelected ? 'bg-[#00E5FF] shadow-[0_0_8px_#00E5FF]' : 'bg-white/20 group-hover:bg-[#00E5FF]/60'
+                            isSelected
+                              ? 'bg-[var(--accent-pulse)]'
+                              : 'bg-[var(--border-strong)] group-hover:bg-[var(--accent-secondary)]'
                           }`}
                         />
                       </div>
@@ -219,17 +221,17 @@ export function VenuePage() {
                   );
                 })}
               </div>
-              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 font-[family-name:var(--font-mono)] text-[10px] text-[#94A3B8]">
+              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3 font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)]">
                 <span>FLOW: Z-01 CHECK-IN → Z-02 HACKING BAYS → Z-05 STAGE</span>
-                <span className="text-[#00E5FF]">KLH AZIZ NAGAR</span>
+                <span className="text-[var(--accent-secondary)]">KLH AZIZ NAGAR</span>
               </div>
             </div>
 
             {/* Selected Zone Inspector */}
-            <div className="flex flex-col justify-between rounded-xl border border-[#DCEEFF]/15 bg-[#020817]/70 p-5">
+            <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-well)] p-5">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                     Zone {activeZone.code}
                   </span>
                   <Badge
@@ -243,24 +245,24 @@ export function VenuePage() {
                     {activeZone.status}
                   </Badge>
                 </div>
-                <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
                   {activeZone.name}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#93B4D8]">
+                <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                   {activeZone.description}
                 </p>
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[#DCEEFF]/10 pt-4">
+              <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[var(--border-hairline)] pt-4">
                 {zones.map((z) => (
                   <button
                     key={z.id}
                     type="button"
                     onClick={() => setActiveZoneId(z.id)}
-                    className={`rounded-md px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] ${
+                    className={`rounded-md px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] transition-colors ${
                       z.id === activeZone.id
-                        ? 'bg-[#0878F9] text-[#F7FAFF]'
-                        : 'bg-[#03122E] text-[#93B4D8] hover:text-[#F7FAFF]'
+                        ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                        : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {z.code}
@@ -276,24 +278,24 @@ export function VenuePage() {
             {detailItems.map((item) => (
               <div
                 key={item.label}
-                className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-6"
+                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6"
               >
-                <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.16em] text-[var(--accent-secondary)] uppercase">
                   {item.label}
                 </span>
-                <p className="mt-2 text-sm leading-relaxed text-[#DCEEFF]">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
                   {item.value}
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#04173A] p-7">
-            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7">
+            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
               <span>Campus Logistics Pending</span>
             </div>
-            <p className="mt-2 text-sm text-[#93B4D8]">
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
               Exact reporting halls, competition bays, help desk numbers, and food area
               details will appear here once confirmed by KLH University organizers.
             </p>
@@ -301,13 +303,13 @@ export function VenuePage() {
         )}
 
         {venue.emergencyContact && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#00C8F5]/30 bg-[#062453]/40 p-5">
-            <Phone className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+          <div className="flex items-center gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+            <Phone className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
             <div>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                 On-Campus Emergency Contact
               </span>
-              <p className="text-sm font-semibold text-[#F7FAFF]">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 {venue.emergencyContact}
               </p>
             </div>

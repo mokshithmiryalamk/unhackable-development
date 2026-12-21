@@ -61,7 +61,7 @@ export function ActivatePage() {
         {(!backendConfigured || appEnv.isReviewMode) && (
           <div
             role="status"
-            className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-xs text-amber-200"
+            className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-400"
           >
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
@@ -92,16 +92,16 @@ export function ActivatePage() {
           </div>
         )}
 
-        <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[var(--panel-shadow)]">
           {step === 'create' && (
             <form onSubmit={(e) => void handleCreateAccount(e)} className="space-y-4">
-              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 <span>Step 1 // Create Personal Credentials</span>
               </div>
 
               <div>
-                <label htmlFor="act-email" className="block text-xs font-medium text-[#DCEEFF]">
+                <label htmlFor="act-email" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Registered Email Address
                 </label>
                 <input
@@ -111,12 +111,12 @@ export function ActivatePage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="member@institution.edu"
-                  className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                  className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="act-password" className="block text-xs font-medium text-[#DCEEFF]">
+                <label htmlFor="act-password" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Create Password (min 8 characters)
                 </label>
                 <input
@@ -126,7 +126,7 @@ export function ActivatePage() {
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                  className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
 
@@ -139,7 +139,7 @@ export function ActivatePage() {
               <button
                 type="submit"
                 disabled={busy || !backendConfigured}
-                className="w-full rounded-md bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-md bg-[var(--cta-bg)] px-5 py-3 text-sm font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy ? 'Creating Account...' : 'Create Account & Send Verification'}
               </button>
@@ -148,12 +148,12 @@ export function ActivatePage() {
 
           {step === 'verify' && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                 <MailCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Step 2 // Verify Email &amp; Link Team</span>
               </div>
 
-              {info && <p className="text-sm text-[#DCEEFF]">{info}</p>}
+              {info && <p className="text-sm text-[var(--text-primary)]">{info}</p>}
               {error && (
                 <p role="alert" className="text-xs text-red-400">
                   {error}
@@ -165,7 +165,7 @@ export function ActivatePage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void handleCompleteActivation()}
-                  className="rounded-md bg-[#0878F9] px-5 py-2.5 text-sm font-semibold text-[#F7FAFF]"
+                  className="rounded-md bg-[var(--cta-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90"
                 >
                   {busy ? 'Verifying...' : 'Complete Activation'}
                 </button>
@@ -173,7 +173,7 @@ export function ActivatePage() {
                   type="button"
                   disabled={busy}
                   onClick={() => void participantService.resendVerification()}
-                  className="rounded-md border border-[#DCEEFF]/20 px-4 py-2.5 text-xs text-[#DCEEFF]"
+                  className="rounded-md border border-[var(--border-hairline)] px-4 py-2.5 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   Resend Verification
                 </button>
@@ -182,17 +182,17 @@ export function ActivatePage() {
           )}
 
           {step === 'done' && (
-            <div className="flex items-center gap-3 text-emerald-300">
+            <div className="flex items-center gap-3 text-emerald-400">
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               <span>Account activated! Redirecting to your team workspace...</span>
             </div>
           )}
 
-          <div className="mt-6 flex items-center justify-between border-t border-[#DCEEFF]/12 pt-4 text-xs text-[#93B4D8]">
-            <Link to={ROUTES.LOGIN} className="hover:text-[#00C8F5]">
+          <div className="mt-6 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-secondary)]">
+            <Link to={ROUTES.LOGIN} className="transition-colors hover:text-[var(--accent-secondary)]">
               Already activated? Sign In →
             </Link>
-            <Link to={ROUTES.REGISTER_STATUS} className="hover:text-[#00C8F5]">
+            <Link to={ROUTES.REGISTER_STATUS} className="transition-colors hover:text-[var(--accent-secondary)]">
               Check Status
             </Link>
           </div>

@@ -209,6 +209,7 @@ export const PRELIMINARY_PORTAL_SNAPSHOT: PortalSnapshot = {
     isConfirmed: true,
   },
   results: [],
+  publicTeams: [],
   gallery: [],
   faqs: [],
   contact: {

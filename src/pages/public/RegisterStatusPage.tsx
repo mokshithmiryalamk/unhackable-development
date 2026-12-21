@@ -11,14 +11,14 @@ import {
 } from '@/services/registrationService';
 
 const STATUS_BADGE_MAP: Record<string, string> = {
-  confirmed: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200',
-  received: 'border-[#00C8F5]/40 bg-[#00C8F5]/15 text-[#DCEEFF]',
-  under_verification: 'border-amber-500/40 bg-amber-500/15 text-amber-200',
-  action_required: 'border-amber-500/50 bg-amber-500/20 text-amber-200',
-  waitlisted: 'border-slate-500/40 bg-slate-500/15 text-slate-200',
-  rejected: 'border-red-500/40 bg-red-500/15 text-red-200',
-  cancelled: 'border-red-500/40 bg-red-500/15 text-red-200',
-  not_found: 'border-[#DCEEFF]/20 bg-[#04173A] text-[#93B4D8]',
+  confirmed: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400',
+  received: 'border-[var(--border-strong)] bg-[var(--bg-well)] text-[var(--text-primary)]',
+  under_verification: 'border-amber-500/40 bg-amber-500/15 text-amber-400',
+  action_required: 'border-amber-500/50 bg-amber-500/20 text-amber-400',
+  waitlisted: 'border-slate-500/40 bg-slate-500/15 text-slate-400',
+  rejected: 'border-red-500/40 bg-red-500/15 text-red-400',
+  cancelled: 'border-red-500/40 bg-red-500/15 text-red-400',
+  not_found: 'border-[var(--border-hairline)] bg-[var(--bg-well)] text-[var(--text-muted)]',
 };
 
 export function RegisterStatusPage() {
@@ -51,24 +51,24 @@ export function RegisterStatusPage() {
 
       <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         {/* External Registration Card */}
-        <section className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7">
+        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[var(--panel-shadow)]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                 External Registration Status: {registration.status}
               </span>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]">
                 Official External Registration
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-[#93B4D8]">
+              <p className="mt-2 max-w-2xl text-sm text-[var(--text-secondary)]">
                 {registration.instructions}
               </p>
-              <div className="mt-4 flex flex-wrap gap-3 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF]">
-                <span className="border-l-2 border-[#00C8F5] pl-2.5">Fee: ₹450 / participant</span>
-                <span className="border-l-2 border-[#0878F9] pl-2.5">Team Size: Solo or 2–4 members</span>
-                <span className="border-l-2 border-[#00C8F5] pl-2.5">One submission per team leader</span>
+              <div className="mt-4 flex flex-wrap gap-3 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)]">
+                <span className="border-l-2 border-[var(--accent-secondary)] pl-2.5">Fee: ₹450 / participant</span>
+                <span className="border-l-2 border-[var(--accent-secondary)] pl-2.5">Team Size: Solo or 2–4 members</span>
+                <span className="border-l-2 border-[var(--accent-secondary)] pl-2.5">One submission per team leader</span>
                 {registration.registrationDeadlineLabel && (
-                  <span className="border-l-2 border-[#0878F9] pl-2.5">
+                  <span className="border-l-2 border-[var(--accent-secondary)] pl-2.5">
                     Deadline: {registration.registrationDeadlineLabel}
                   </span>
                 )}
@@ -80,13 +80,13 @@ export function RegisterStatusPage() {
                 href={registration.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817]"
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--cta-bg)] px-5 py-3 text-sm font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90"
               >
                 <span>Open Official Registration</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             ) : (
-              <span className="rounded-md border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-4 py-2 font-[family-name:var(--font-mono)] text-xs text-amber-200 uppercase">
+              <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 font-[family-name:var(--font-mono)] text-xs text-amber-400 uppercase">
                 Registration URL Pending Confirmation
               </span>
             )}
@@ -97,20 +97,20 @@ export function RegisterStatusPage() {
         <section className="grid gap-8 lg:grid-cols-12">
           <form
             onSubmit={(e) => void handleSubmit(e)}
-            className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7 lg:col-span-7"
+            className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 lg:col-span-7"
           >
-            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
               <span>Internal Verification</span>
             </div>
-            <h2 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
               Check Registration Status
             </h2>
 
             <div>
               <label
                 htmlFor="reg-ref"
-                className="block text-xs font-medium text-[#DCEEFF]"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
               >
                 Registration Reference / ID
               </label>
@@ -120,14 +120,14 @@ export function RegisterStatusPage() {
                 value={registrationRef}
                 onChange={(e) => setRegistrationRef(e.target.value)}
                 placeholder="e.g. UNH-DEMO-101"
-                className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="reg-email"
-                className="block text-xs font-medium text-[#DCEEFF]"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
               >
                 Registered Participant Email
               </label>
@@ -138,27 +138,27 @@ export function RegisterStatusPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="participant@institution.edu"
-                className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-md bg-[#0878F9] px-5 py-2.5 text-sm font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-[var(--cta-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               <span>{loading ? 'Checking...' : 'Verify Status'}</span>
             </button>
           </form>
 
-          <div className="space-y-4 rounded-xl border border-[#DCEEFF]/15 bg-[#04173A] p-7 lg:col-span-5">
-            <h3 className="font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+          <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 lg:col-span-5">
+            <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
               Verification Result
             </h3>
 
             {!result ? (
-              <p className="text-sm leading-relaxed text-[#93B4D8]">
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 Enter both your registration reference and registered email address.
                 If your registration was submitted recently, it may take time before
                 organizers import the latest batch.
@@ -174,15 +174,15 @@ export function RegisterStatusPage() {
                 </span>
 
                 {result.isFictionalFixture && (
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] text-amber-200 uppercase">
+                  <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--state-warning)] uppercase">
                     Local Mode: Fictional Dev Fixture Check
                   </p>
                 )}
 
                 {result.status === 'not_found' ? (
-                  <div className="space-y-2 text-sm text-[#93B4D8]">
+                  <div className="space-y-2 text-sm text-[var(--text-secondary)]">
                     <p className="flex items-start gap-2">
-                      <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                      <HelpCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
                       <span>
                         No matching imported record found. A missing record does not
                         mean your external registration failed—records are imported in
@@ -191,19 +191,19 @@ export function RegisterStatusPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2 text-sm text-[#DCEEFF]">
+                  <div className="space-y-2 text-sm text-[var(--text-primary)]">
                     {result.teamName && (
                       <p>
                         <strong>Team:</strong> {result.teamName} ({result.teamId})
                       </p>
                     )}
                     {result.statusNote && (
-                      <p className="text-xs text-[#93B4D8]">{result.statusNote}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">{result.statusNote}</p>
                     )}
                     {result.status === 'confirmed' && (
                       <Link
                         to={ROUTES.ACTIVATE}
-                        className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#10B981]/20 px-4 py-2 text-xs font-semibold text-emerald-200 hover:bg-[#10B981]/30"
+                        className="mt-3 inline-flex items-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         <span>Activate Participant Account →</span>

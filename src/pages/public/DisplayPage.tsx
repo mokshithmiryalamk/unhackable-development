@@ -32,11 +32,11 @@ export function DisplayPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#020817] p-6 text-[#F7FAFF] sm:p-10">
+    <div className="flex min-h-screen flex-col justify-between bg-[var(--bg-canvas)] p-6 text-[var(--text-primary)] sm:p-10">
       {/* Top Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DCEEFF]/15 pb-5">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-hairline)] pb-5">
         <div className="flex items-center gap-4">
-          <span className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight sm:text-3xl">
+          <span className="font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight sm:text-3xl">
             {event.name}
           </span>
           <StatusBadge status={event.status} />
@@ -45,7 +45,7 @@ export function DisplayPage() {
         <div className="flex items-center gap-3">
           <Link
             to={ROUTES.LIVE}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Exit Display</span>
@@ -53,7 +53,7 @@ export function DisplayPage() {
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#0878F9] px-3.5 py-2 font-[family-name:var(--font-mono)] text-xs font-semibold text-[#F7FAFF]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--cta-bg)] px-3.5 py-2 font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90"
           >
             {isFullscreen ? (
               <>
@@ -72,57 +72,57 @@ export function DisplayPage() {
 
       {/* Emergency Takeover */}
       {display.emergencyTakeoverEnabled && emergencyAlert ? (
-        <main className="my-auto rounded-2xl border-2 border-[#EF4444] bg-[#EF4444]/15 p-10 text-center">
+        <main className="my-auto rounded-2xl border-2 border-[var(--state-emergency)] bg-[var(--state-emergency)]/10 p-10 text-center">
           <AlertTriangle
-            className="mx-auto h-14 w-14 text-[#EF4444]"
+            className="mx-auto h-14 w-14 text-[var(--state-emergency)]"
             aria-hidden="true"
           />
-          <span className="mt-4 inline-block font-[family-name:var(--font-mono)] text-sm font-bold tracking-widest text-red-200 uppercase">
+          <span className="mt-4 inline-block font-[family-name:var(--font-mono)] text-sm font-bold tracking-widest text-[var(--state-emergency)] uppercase">
             Emergency Venue Notice
           </span>
-          <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-bold sm:text-6xl">
+          <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-semibold sm:text-6xl">
             {emergencyAlert.title}
           </h1>
-          <p className="mx-auto mt-4 max-w-3xl text-xl text-red-100">
+          <p className="mx-auto mt-4 max-w-3xl text-xl text-[var(--text-secondary)]">
             {emergencyAlert.body}
           </p>
         </main>
       ) : (
         <main className="my-auto grid gap-8 py-8 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
-            <div className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-[#00C8F5] uppercase">
+            <div className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-[var(--accent-secondary)] uppercase">
               Active Round: {timer.currentRoundLabel || event.currentRoundLabel}
             </div>
             <EventCountdown />
 
             {announcements.length > 0 && (
-              <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-                <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
+              <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+                <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[var(--accent-secondary)] uppercase">
                   Latest Announcement
                 </h2>
-                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold">
+                <p className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold">
                   {announcements[0].title}
                 </p>
-                <p className="mt-1 text-base text-[#DCEEFF]/85">
+                <p className="mt-1 text-base text-[var(--text-secondary)]">
                   {announcements[0].body}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 lg:col-span-5">
-            <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 lg:col-span-5">
+            <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[var(--accent-secondary)] uppercase">
               Upcoming Timeline (IST)
             </h2>
             {upcoming.length === 0 ? (
-              <p className="mt-6 text-sm text-[#93B4D8]">
+              <p className="mt-6 text-sm text-[var(--text-secondary)]">
                 Awaiting confirmed schedule sessions from organizers.
               </p>
             ) : (
-              <ul className="mt-4 divide-y divide-[#DCEEFF]/12">
+              <ul className="mt-4 divide-y divide-[var(--border-hairline)]">
                 {upcoming.map((item) => (
                   <li key={item.id} className="py-3.5">
-                    <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
+                    <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)]">
                       {formatIstTime(item.startTimeIso)} IST
                     </span>
                     <p className="mt-0.5 text-lg font-semibold">{item.title}</p>
@@ -135,7 +135,7 @@ export function DisplayPage() {
       )}
 
       {/* Footer Telemetry */}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCEEFF]/15 pt-4 font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4 font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]">
         <span>{display.bannerMessage ?? `${event.name} — ${event.venueName}`}</span>
         <span>Last Sync: {formatIstDateTime(snapshot.lastUpdatedAt)}</span>
       </footer>

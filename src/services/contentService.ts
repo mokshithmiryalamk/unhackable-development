@@ -1,5 +1,6 @@
 import { appEnv } from '@/config/env';
 import { PRELIMINARY_PORTAL_SNAPSHOT } from '@/data/mockPortalData';
+import { SAMPLE_PORTAL_SNAPSHOT } from '@/data/samplePortalData';
 import { cacheService } from '@/services/cacheService';
 import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
@@ -36,6 +37,7 @@ function filterPublishedContent(snapshot: PortalSnapshot): PortalSnapshot {
     sponsors: snapshot.sponsors.filter((item) => item.published),
     resources: snapshot.resources.filter((item) => item.published),
     results: snapshot.results.filter((item) => item.published),
+    publicTeams: (snapshot.publicTeams ?? []).filter((item) => item.published),
     gallery: snapshot.gallery.filter((item) => item.published),
     faqs: snapshot.faqs.filter((item) => item.published),
   };
@@ -43,7 +45,7 @@ function filterPublishedContent(snapshot: PortalSnapshot): PortalSnapshot {
 
 const localContentProvider: ContentProvider = {
   async fetchPublicSnapshot(): Promise<PortalSnapshot> {
-    return filterPublishedContent(PRELIMINARY_PORTAL_SNAPSHOT);
+    return filterPublishedContent(SAMPLE_PORTAL_SNAPSHOT);
   },
 };
 

@@ -9,60 +9,82 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative scroll-mt-24 border-b border-[#DCEEFF]/12 bg-[#020817] py-16 sm:py-20"
+      className="scroll-mt-24 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-16 sm:py-20"
     >
-      {/* Subtle architectural continuity linework */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none mx-auto mb-8 max-w-7xl px-4 sm:px-6 lg:px-8"
-      >
-        <div className="flex items-center gap-3">
-          <span className="h-1.5 w-1.5 bg-[#00C8F5]" />
-          <span className="h-px flex-1 bg-gradient-to-r from-[#00C8F5]/45 via-[#0878F9]/25 to-transparent" />
-          <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] text-[#93B4D8] uppercase">
-            02 // THE MISSION
-          </span>
-        </div>
-      </div>
-
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-          <div className="lg:col-span-7">
-            <h2
-              id="about-heading"
-              className="font-[family-name:var(--font-display)] text-3xl leading-[1.06] font-bold tracking-tight text-[#F7FAFF] sm:text-5xl"
-            >
-              {event.aboutHeadline}
-            </h2>
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-stretch">
+          {/* UIverse Smit-Prajapati: Concentric Contour Wave Mission Card */}
+          <div className="uh-wave-card flex flex-col justify-between p-7 sm:p-9 lg:col-span-7">
+            <div className="uh-wave-ring h-48 w-48 -top-14 -right-14" aria-hidden="true" />
+            <div className="uh-wave-ring h-36 w-36 -top-8 -right-8" aria-hidden="true" />
+            <div className="uh-wave-ring h-24 w-24 -top-2 -right-2" aria-hidden="true" />
+
+            <div className="relative z-10 flex items-center justify-between gap-4">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                02 // The Mission
+              </span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--accent-secondary)]">
+                27
+              </span>
+            </div>
+
+            <div className="relative z-10 mt-10">
+              <h2
+                id="about-heading"
+                className="font-[family-name:var(--font-display)] text-3xl leading-[1.06] font-semibold tracking-tight text-[var(--text-primary)] sm:text-5xl"
+              >
+                {event.aboutHeadline}
+              </h2>
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                {event.aboutSummary}
+              </p>
+            </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <p className="text-base leading-relaxed text-[#DCEEFF]/90 sm:text-lg">
-              {event.aboutSummary}
+          {/* Right: Quiet Highlights Column */}
+          <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 lg:col-span-5">
+            <div>
+              <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.2em] text-[var(--text-muted)] uppercase">
+                Key Highlights
+              </span>
+              <ul className="mt-5 divide-y divide-[var(--border-hairline)]">
+                {highlights.map((item, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-3.5 py-3.5 text-sm leading-relaxed text-[var(--text-secondary)]"
+                  >
+                    <span className="mt-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)]">
+                      0{idx + 1}
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <p className="mt-6 border-t border-[var(--border-hairline)] pt-4 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+              {event.primaryTagline} · {event.secondaryTagline}
             </p>
-            {highlights.length > 0 && (
-              <p className="mt-4 border-l-2 border-[#0878F9] pl-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[#93B4D8]">
-                {highlights.join(' · ')}
-              </p>
-            )}
           </div>
         </div>
 
         {leadership.length > 0 && (
-          <div className="mt-12 border-t border-[#DCEEFF]/12 pt-8">
-            <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.2em] text-[#00C8F5] uppercase">
+          <div className="mt-10 border-t border-[var(--border-hairline)] pt-8">
+            <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] text-[var(--text-muted)] uppercase">
               Organizing Leadership · KLH University
             </span>
             <dl className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
               {leadership.map((person) => (
-                <div key={person.id} className="border-l border-[#DCEEFF]/15 pl-4">
-                  <dt className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[#93B4D8] uppercase">
+                <div key={person.id} className="border-l border-[var(--border-hairline)] pl-4">
+                  <dt className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[var(--text-muted)] uppercase">
                     {person.designation}
                   </dt>
-                  <dd className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold text-[#F7FAFF]">
+                  <dd className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)]">
                     {person.name}
                   </dd>
-                  <dd className="mt-0.5 text-xs text-[#93B4D8]">{person.organization}</dd>
+                  <dd className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    {person.organization}
+                  </dd>
                 </div>
               ))}
             </dl>

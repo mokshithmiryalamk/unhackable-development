@@ -59,16 +59,16 @@ export function LiveHubPage() {
           <div
             key={alert.id}
             role="alert"
-            className="rounded-xl border border-[#EF4444]/60 bg-[#EF4444]/15 p-5"
+            className="rounded-2xl border border-[var(--state-emergency)]/55 bg-[var(--state-emergency)]/10 p-5"
           >
-            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-bold tracking-wider text-red-200 uppercase">
-              <AlertTriangle className="h-4 w-4 text-red-400" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-bold tracking-wider text-[var(--state-emergency)] uppercase">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               <span>Emergency Operational Alert</span>
             </div>
-            <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+            <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
               {alert.title}
             </h2>
-            <p className="mt-1 text-sm text-[#DCEEFF]/90">{alert.body}</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{alert.body}</p>
           </div>
         ))}
 
@@ -78,19 +78,19 @@ export function LiveHubPage() {
             <EventCountdown />
           </div>
 
-          <div className="flex flex-col justify-between rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 lg:col-span-5">
+          <div className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[var(--panel-shadow)] lg:col-span-5">
             <div>
               <div className="flex items-center justify-between gap-3">
-                <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+                <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
                   Event Lifecycle &amp; Sync
                 </span>
                 <StatusBadge status={event.status} />
               </div>
 
-              <h2 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+              <h2 className="mt-4 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]">
                 {event.currentRoundLabel}
               </h2>
-              <p className="mt-1 text-xs text-[#93B4D8]">{phaseTitle}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{phaseTitle}</p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Badge tone={isOffline ? 'amber' : 'emerald'}>
@@ -113,19 +113,19 @@ export function LiveHubPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3 border-t border-[#DCEEFF]/12 pt-4">
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-[var(--border-hairline)] pt-4">
               <Link
                 to={ROUTES.DISPLAY}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
               >
-                <Radio className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                <Radio className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                 <span>Venue Display Mode</span>
               </Link>
               <Link
                 to={ROUTES.SCHEDULE}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
               >
-                <Calendar className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                <Calendar className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                 <span>Full Schedule</span>
               </Link>
             </div>
@@ -134,66 +134,66 @@ export function LiveHubPage() {
 
         {/* Shared Now & Next + Active Deadline Strip */}
         <section aria-label="Now and Next Activities" className="grid gap-6 md:grid-cols-3">
-          <div className="rounded-xl border border-[#00C8F5]/35 bg-[#03122E] p-6">
-            <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[#00C8F5] uppercase">
+          <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6">
+            <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--accent-secondary)] uppercase">
               Now // Happening Currently
             </span>
             {currentActivity ? (
               <>
-                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
                   {currentActivity.title}
                 </h3>
-                <p className="mt-1 text-xs text-[#93B4D8]">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {formatIstTime(currentActivity.startTimeIso)} –{' '}
                   {formatIstTime(currentActivity.endTimeIso)} •{' '}
                   {currentActivity.location ?? venue.campusName}
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-xs text-[#93B4D8]">
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">
                 No live session running right now. Check Next Up or Schedule for confirmed IST
                 timings.
               </p>
             )}
           </div>
 
-          <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-            <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[#DCEEFF] uppercase">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+            <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--text-secondary)] uppercase">
               Next // Up Next
             </span>
             {nextActivity ? (
               <>
-                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
                   {nextActivity.title}
                 </h3>
-                <p className="mt-1 text-xs text-[#93B4D8]">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {nextActivity.dayLabel} • {formatIstTime(nextActivity.startTimeIso)} •{' '}
                   {nextActivity.location ?? venue.campusName}
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-xs text-[#93B4D8]">
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">
                 Upcoming activities will appear here once the 24-hour schedule is published.
               </p>
             )}
           </div>
 
-          <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6">
-            <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold text-amber-300 uppercase">
+          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
+            <span className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--state-warning)] uppercase">
               <Clock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Active Deadline</span>
             </span>
             {activeDeadline ? (
               <>
-                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-[#F7FAFF]">
+                <h3 className="mt-2 font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
                   {activeDeadline.title}
                 </h3>
-                <p className="mt-1 text-xs text-[#93B4D8]">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   Due {formatIstDateTime(activeDeadline.startTimeIso)}
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-xs text-[#93B4D8]">
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">
                 Round deadlines are pending official schedule confirmation.
               </p>
             )}
@@ -204,11 +204,14 @@ export function LiveHubPage() {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-                <Calendar className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
+                <Calendar className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
                 <span>Upcoming Schedule Queue</span>
               </h2>
-              <Link to={ROUTES.SCHEDULE} className="text-xs text-[#00C8F5] hover:underline">
+              <Link
+                to={ROUTES.SCHEDULE}
+                className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
+              >
                 Full Schedule →
               </Link>
             </div>
@@ -225,17 +228,17 @@ export function LiveHubPage() {
                 {upcomingActivities.slice(0, 4).map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-4"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                      <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                         {item.dayLabel} • {formatIstTime(item.startTimeIso)}
                       </span>
                       {item.isUpdated && <Badge tone="amber">Time Updated</Badge>}
                     </div>
-                    <h3 className="mt-1 font-semibold text-[#F7FAFF]">{item.title}</h3>
+                    <h3 className="mt-1 font-semibold text-[var(--text-primary)]">{item.title}</h3>
                     {item.location && (
-                      <p className="mt-0.5 text-xs text-[#93B4D8]">{item.location}</p>
+                      <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{item.location}</p>
                     )}
                   </div>
                 ))}
@@ -245,11 +248,14 @@ export function LiveHubPage() {
 
           <div className="space-y-4 lg:col-span-6">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
-                <Activity className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+              <h2 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
+                <Activity className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
                 <span>Pinned &amp; Latest Notices</span>
               </h2>
-              <Link to={ROUTES.UPDATES} className="text-xs text-[#00C8F5] hover:underline">
+              <Link
+                to={ROUTES.UPDATES}
+                className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
+              >
                 All Updates →
               </Link>
             </div>
@@ -269,18 +275,28 @@ export function LiveHubPage() {
                   .map((item) => (
                     <article
                       key={item.id}
-                      className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-4"
+                      className={`rounded-2xl border p-4 ${
+                        item.priority === 'emergency'
+                          ? 'border-[var(--state-emergency)]/45 bg-[var(--state-emergency)]/10'
+                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                        <span
+                          className={`font-[family-name:var(--font-mono)] text-[10px] uppercase ${
+                            item.priority === 'emergency'
+                              ? 'text-[var(--state-emergency)]'
+                              : 'text-[var(--accent-secondary)]'
+                          }`}
+                        >
                           {item.priority}
                         </span>
-                        <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#93B4D8]">
+                        <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
                           {formatIstDateTime(item.updatedAt)}
                         </span>
                       </div>
-                      <h3 className="mt-1 font-semibold text-[#F7FAFF]">{item.title}</h3>
-                      <p className="mt-1 text-xs text-[#93B4D8]">{item.body}</p>
+                      <h3 className="mt-1 font-semibold text-[var(--text-primary)]">{item.title}</h3>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.body}</p>
                     </article>
                   ))}
               </div>
@@ -292,36 +308,36 @@ export function LiveHubPage() {
         <div className="grid gap-6 md:grid-cols-2">
           <Link
             to={ROUTES.CHALLENGES}
-            className="flex items-center justify-between rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5 hover:border-[#00C8F5]/45"
+            className="flex items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--border-strong)]"
           >
             <div>
-              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                 Competition Domains
               </span>
-              <p className="mt-1 font-semibold text-[#F7FAFF]">
+              <p className="mt-1 font-semibold text-[var(--text-primary)]">
                 {problemStatements.length > 0
                   ? `${problemStatements.length} Problem Statements Published`
                   : 'Problem Statements Pending Official Release'}
               </p>
             </div>
-            <Layers className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+            <Layers className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
           </Link>
 
           <Link
             to={ROUTES.RESULTS}
-            className="flex items-center justify-between rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5 hover:border-[#00C8F5]/45"
+            className="flex items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--border-strong)]"
           >
             <div>
-              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                 Results Status
               </span>
-              <p className="mt-1 font-semibold text-[#F7FAFF]">
+              <p className="mt-1 font-semibold text-[var(--text-primary)]">
                 {results.length > 0
                   ? `${results.length} Round Entries Published`
                   : 'Standings Awaiting Evaluation'}
               </p>
             </div>
-            <Trophy className="h-5 w-5 text-[#00C8F5]" aria-hidden="true" />
+            <Trophy className="h-5 w-5 text-[var(--accent-secondary)]" aria-hidden="true" />
           </Link>
         </div>
       </div>

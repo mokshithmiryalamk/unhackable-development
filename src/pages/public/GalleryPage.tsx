@@ -38,8 +38,8 @@ export function GalleryPage() {
               onClick={() => setCategory(cat)}
               className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase transition-colors ${
                 category === cat
-                  ? 'bg-[#0878F9] text-[#F7FAFF]'
-                  : 'border border-[#DCEEFF]/15 bg-[#03122E] text-[#93B4D8] hover:text-[#F7FAFF]'
+                  ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                  : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {cat}
@@ -63,9 +63,9 @@ export function GalleryPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setLightboxItem(item)}
-                className="group overflow-hidden rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] text-left transition-colors hover:border-[#00C8F5]/55"
+                className="group overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-left transition-colors hover:border-[var(--border-strong)]"
               >
-                <div className="aspect-video overflow-hidden bg-[#020817]">
+                <div className="aspect-video overflow-hidden bg-[var(--bg-well)]">
                   <img
                     src={item.imageUrl}
                     alt={item.caption ?? item.title}
@@ -74,12 +74,12 @@ export function GalleryPage() {
                   />
                 </div>
                 <div className="p-4">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--accent-secondary)] uppercase">
                     {item.category}
                   </span>
-                  <h2 className="mt-1 font-semibold text-[#F7FAFF]">{item.title}</h2>
+                  <h2 className="mt-1 font-semibold text-[var(--text-primary)]">{item.title}</h2>
                   {item.caption && (
-                    <p className="mt-1 text-xs text-[#93B4D8]">{item.caption}</p>
+                    <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.caption}</p>
                   )}
                 </div>
               </button>
@@ -97,14 +97,14 @@ export function GalleryPage() {
           onClick={() => setLightboxItem(null)}
         >
           <div
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-xl border border-[#DCEEFF]/20 bg-[#020817] p-4"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLightboxItem(null)}
               aria-label="Close image preview"
-              className="absolute top-3 right-3 rounded-full bg-[#020817]/80 p-2 text-[#F7FAFF] hover:text-[#00C8F5]"
+              className="absolute top-3 right-3 rounded-full bg-[var(--bg-canvas)]/80 p-2 text-[var(--text-primary)] transition-colors hover:text-[var(--accent-secondary)]"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -113,11 +113,11 @@ export function GalleryPage() {
               alt={lightboxItem.caption ?? lightboxItem.title}
               className="max-h-[75vh] w-full rounded object-contain"
             />
-            <p className="mt-3 text-sm font-semibold text-[#F7FAFF]">
+            <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
               {lightboxItem.title}
             </p>
             {lightboxItem.caption && (
-              <p className="mt-1 text-xs text-[#93B4D8]">{lightboxItem.caption}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{lightboxItem.caption}</p>
             )}
           </div>
         </div>

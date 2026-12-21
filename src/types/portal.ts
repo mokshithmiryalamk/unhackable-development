@@ -308,6 +308,15 @@ export interface ShortlistResultItem {
   updatedAt: string;
 }
 
+export interface PublicTeamItem {
+  id: string;
+  teamName: string;
+  trackSlug?: TrackSlug;
+  institution?: string;
+  status?: 'confirmed' | 'shortlisted' | 'finalist' | 'winner';
+  published: boolean;
+}
+
 export interface GalleryItem {
   id: string;
   title: string;
@@ -641,9 +650,12 @@ export interface PortalSnapshot {
   resources: ResourceDocument[];
   venue: VenueInfo;
   results: ShortlistResultItem[];
+  publicTeams?: PublicTeamItem[];
   gallery: GalleryItem[];
   faqs: FaqItem[];
   contact: ContactInfo;
   lastUpdatedAt: string;
   source: 'local' | 'cache' | 'emulator' | 'remote';
+  /** True when snapshot contains fictional local/review sample data. */
+  sampleData?: boolean;
 }

@@ -135,20 +135,20 @@ export function ResourcesPage() {
         {/* Structured Interactive Event Handbook */}
         <section
           aria-labelledby="handbook-heading"
-          className="rounded-2xl border border-[#DCEEFF]/15 bg-[#03122E] p-6 sm:p-8"
+          className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 shadow-[var(--panel-shadow)] sm:p-8"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCEEFF]/10 pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#00C8F5]/30 bg-[#062453] text-[#00C8F5]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] text-[var(--accent-secondary)]">
                 <BookOpen className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                   Digital Event Handbook
                 </span>
                 <h2
                   id="handbook-heading"
-                  className="font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]"
+                  className="font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]"
                 >
                   Interactive Participant Guide
                 </h2>
@@ -169,13 +169,13 @@ export function ResourcesPage() {
                     key={chapter.id}
                     type="button"
                     onClick={() => setActiveChapter(chapter.id)}
-                    className={`flex shrink-0 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
+                    className={`flex shrink-0 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                       isActive
-                        ? 'border-[#00C8F5]/60 bg-[#062453] text-[#F7FAFF]'
-                        : 'border-[#DCEEFF]/10 bg-[#020817]/40 text-[#93B4D8] hover:border-[#DCEEFF]/25 hover:text-[#DCEEFF]'
+                        ? 'border-[var(--border-strong)] bg-[var(--bg-well)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
-                    <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[#00C8F5]">
+                    <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--accent-secondary)]">
                       {chapter.number}
                     </span>
                     <span className="text-xs font-semibold sm:text-sm">
@@ -186,24 +186,24 @@ export function ResourcesPage() {
               })}
             </nav>
 
-            <div className="rounded-xl border border-[#DCEEFF]/12 bg-[#020817]/60 p-6">
-              <div className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-well)] p-6">
+              <div className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                 Chapter {selectedChapter.number}
               </div>
-              <h3 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+              <h3 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]">
                 {selectedChapter.title}
               </h3>
-              <p className="mt-2 text-sm text-[#DCEEFF]/85">
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">
                 {selectedChapter.summary}
               </p>
               <ul className="mt-5 space-y-3">
                 {selectedChapter.points.map((point, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2.5 text-sm leading-relaxed text-[#93B4D8]"
+                    className="flex items-start gap-2.5 text-sm leading-relaxed text-[var(--text-secondary)]"
                   >
                     <CheckCircle2
-                      className="mt-0.5 h-4 w-4 shrink-0 text-[#00C8F5]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-secondary)]"
                       aria-hidden="true"
                     />
                     <span>{point}</span>
@@ -218,10 +218,10 @@ export function ResourcesPage() {
         <section className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.18em] text-[var(--accent-secondary)] uppercase">
                 Official Files &amp; PDFs
               </span>
-              <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]">
+              <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]">
                 Document Library
               </h2>
             </div>
@@ -229,7 +229,7 @@ export function ResourcesPage() {
             {resources.length > 0 && (
               <div className="relative w-full sm:w-72">
                 <Search
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#93B4D8]"
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
                 />
                 <input
@@ -238,7 +238,7 @@ export function ResourcesPage() {
                   onChange={(e) => setDocSearch(e.target.value)}
                   placeholder="Search handbooks or PDFs..."
                   aria-label="Search documents"
-                  className="w-full rounded-lg border border-[#DCEEFF]/15 bg-[#03122E] py-2 pr-3 pl-9 text-xs text-[#F7FAFF] placeholder:text-[#93B4D8]/70 focus:border-[#00C8F5] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
             )}
@@ -263,26 +263,26 @@ export function ResourcesPage() {
               {filteredResources.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-col justify-between rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-6"
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 transition-colors hover:border-[var(--border-strong)]"
                 >
                   <div>
-                    <div className="flex items-center justify-between font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                    <div className="flex items-center justify-between font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                       <span>{doc.fileType}</span>
                       {doc.fileSizeLabel && (
-                        <span className="text-[#93B4D8]">{doc.fileSizeLabel}</span>
+                        <span className="text-[var(--text-muted)]">{doc.fileSizeLabel}</span>
                       )}
                     </div>
-                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                    <h3 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
                       {doc.title}
                     </h3>
-                    <p className="mt-2 text-sm text-[#93B4D8]">{doc.description}</p>
+                    <p className="mt-2 text-sm text-[var(--text-secondary)]">{doc.description}</p>
                   </div>
 
                   <div className="mt-5 flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={() => setPreviewDoc(doc)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/20 px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#DCEEFF] hover:border-[#00C8F5]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Preview</span>
@@ -291,7 +291,7 @@ export function ResourcesPage() {
                       href={doc.fileUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#0878F9] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[#F7FAFF]"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[var(--cta-bg)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90"
                     >
                       <span>Download</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -304,17 +304,17 @@ export function ResourcesPage() {
         </section>
 
         {/* Certificate Information */}
-        <section className="rounded-xl border border-[#DCEEFF]/12 bg-[#04173A] p-7">
-          <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7">
+          <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.16em] text-[var(--accent-secondary)] uppercase">
             Certificate Availability // {certificates.status.replace(/_/g, ' ')}
           </span>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+          <h2 className="mt-2 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
             Participation &amp; Winner Certificates
           </h2>
-          <p className="mt-2 text-sm text-[#DCEEFF]/85">
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
             {certificates.eligibilityNote}
           </p>
-          <p className="mt-2 text-xs text-[#93B4D8]">
+          <p className="mt-2 text-xs text-[var(--text-muted)]">
             {certificates.distributionInstructions}
           </p>
         </section>
@@ -330,18 +330,18 @@ export function ResourcesPage() {
           onClick={() => setPreviewDoc(null)}
         >
           <div
-            className="flex h-[82vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#DCEEFF]/20 bg-[#020817]"
+            className="flex h-[82vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#DCEEFF]/12 px-5 py-3.5">
-              <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#F7FAFF]">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-3.5">
+              <h3 className="font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)]">
                 {previewDoc.title}
               </h3>
               <button
                 type="button"
                 onClick={() => setPreviewDoc(null)}
                 aria-label="Close document preview"
-                className="text-[#93B4D8] hover:text-[#F7FAFF]"
+                className="text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>

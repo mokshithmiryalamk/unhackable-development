@@ -32,19 +32,6 @@ class SignalErrorBoundary extends Component<
   }
 }
 
-function detectWebGLSupport(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2') || canvas.getContext('webgl')),
-    );
-  } catch {
-    return false;
-  }
-}
-
 export interface SignalStreamStageProps {
   activeTrack: TrackSlug;
   viewMode: 'hero' | 'domain';
@@ -54,6 +41,10 @@ export interface SignalStreamStageProps {
   className?: string;
 }
 
+/**
+ * Mounts the lightweight 2D Canvas 3D ASCII globe with an instant static ASCII
+ * fallback underneath so first paint is immediate and Low-Data Mode stays lean.
+ */
 export function SignalStreamStage({
   activeTrack,
   viewMode,
@@ -63,8 +54,6 @@ export function SignalStreamStage({
   className = '',
 }: SignalStreamStageProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const [webglSupported] = useState<boolean>(() => detectWebGLSupport());
-  const [contextLost, setContextLost] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false,
@@ -76,16 +65,10 @@ export function SignalStreamStage({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const handleContextLost = useCallback(() => {
-    setContextLost(true);
-    setCanvasReady(false);
-  }, []);
-
   const handleReady = useCallback(() => {
     setCanvasReady(true);
   }, []);
 
-  const shouldRenderWebGL = webglSupported && !contextLost && !lowDataMode;
   const fallbackNode = (
     <SignalStreamFallback
       activeTrack={activeTrack}
@@ -95,13 +78,12 @@ export function SignalStreamStage({
     />
   );
 
-  if (!shouldRenderWebGL) {
+  if (lowDataMode) {
     return fallbackNode;
   }
 
   return (
     <div className={`relative h-full w-full ${className}`}>
-      {/* Immediate signal-flow fallback prevents blank artwork area during Three.js chunk load (D08) */}
       <div
         className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${
           canvasReady ? 'opacity-0' : 'opacity-100'
@@ -125,7 +107,6 @@ export function SignalStreamStage({
               theme={theme}
               reducedMotion={prefersReducedMotion}
               isMobile={isMobile}
-              onContextLost={handleContextLost}
               onReady={handleReady}
             />
           </div>

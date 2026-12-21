@@ -65,16 +65,16 @@ export function SchedulePage() {
         <EventCountdown compact />
 
         {schedule.length > 0 && (
-          <div className="space-y-3 rounded-xl border border-[#DCEEFF]/12 bg-[#03122E]/70 p-4">
+          <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2" role="group" aria-label="Schedule view filter">
                 <button
                   type="button"
                   onClick={() => setShowSavedOnly(false)}
-                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase transition-colors ${
                     !showSavedOnly
-                      ? 'bg-[#0878F9] text-[#F7FAFF]'
-                      : 'border border-[#DCEEFF]/15 bg-[#020817] text-[#93B4D8]'
+                      ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                      : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   All Sessions ({schedule.length})
@@ -82,10 +82,10 @@ export function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => setShowSavedOnly(true)}
-                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase ${
+                  className={`rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs uppercase transition-colors ${
                     showSavedOnly
-                      ? 'bg-[#0878F9] text-[#F7FAFF]'
-                      : 'border border-[#DCEEFF]/15 bg-[#020817] text-[#93B4D8]'
+                      ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                      : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Saved ({savedIds.filter((id) => schedule.some((s) => s.id === id)).length})
@@ -96,7 +96,7 @@ export function SchedulePage() {
                 <button
                   type="button"
                   onClick={() => downloadFullScheduleIcs(visibleSchedule)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#00C8F5]/40 bg-[#0878F9]/15 px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] hover:bg-[#0878F9]/30"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-well)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] transition-colors hover:border-[var(--accent-secondary)]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Export Full Schedule (.ICS)</span>
@@ -104,13 +104,13 @@ export function SchedulePage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#DCEEFF]/10 pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3">
               {days.length > 1 && (
                 <select
                   aria-label="Filter by day"
                   value={dayFilter}
                   onChange={(e) => setDayFilter(e.target.value)}
-                  className="rounded border border-[#DCEEFF]/15 bg-[#020817] px-2.5 py-1 text-xs text-[#F7FAFF]"
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 >
                   <option value="all">All Days</option>
                   {days.map((d) => (
@@ -126,10 +126,10 @@ export function SchedulePage() {
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
-                  className={`rounded px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] uppercase ${
+                  className={`rounded px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] uppercase transition-colors ${
                     categoryFilter === cat.id
-                      ? 'bg-[#00C8F5]/20 text-[#00C8F5]'
-                      : 'text-[#93B4D8] hover:text-[#F7FAFF]'
+                      ? 'bg-[var(--accent-glow)] text-[var(--accent-secondary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {cat.label}
@@ -160,11 +160,11 @@ export function SchedulePage() {
               const items = visibleSchedule.filter((item) => item.dayLabel === day);
               return (
                 <section key={day} aria-label={day}>
-                  <h2 className="border-b border-[#DCEEFF]/15 pb-3 font-[family-name:var(--font-display)] text-xl font-bold text-[#F7FAFF]">
+                  <h2 className="border-b border-[var(--border-hairline)] pb-3 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
                     {day}
                   </h2>
 
-                  <ol className="mt-6 space-y-4 border-l border-[#DCEEFF]/15 pl-6">
+                  <ol className="mt-6 space-y-4 border-l border-[var(--border-hairline)] pl-6">
                     {items.map((item) => {
                       const isSaved = savedIds.includes(item.id);
                       const exportable = canExportScheduleItem(item);
@@ -174,16 +174,16 @@ export function SchedulePage() {
                       return (
                         <li
                           key={item.id}
-                          className={`relative rounded-xl border p-5 ${
+                          className={`relative rounded-2xl border p-5 transition-colors ${
                             isNow
-                              ? 'border-[#00C8F5]/55 bg-[#03122E]'
-                              : 'border-[#DCEEFF]/12 bg-[#03122E]/85'
+                              ? 'border-[var(--border-strong)] bg-[var(--bg-surface)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'
                           }`}
                         >
                           <span
                             aria-hidden="true"
-                            className={`absolute top-6 -left-[31px] h-2.5 w-2.5 rounded-full border-2 border-[#020817] ${
-                              isNow ? 'bg-[#00C8F5]' : 'bg-[#0878F9]'
+                            className={`absolute top-6 -left-[31px] h-2.5 w-2.5 rounded-full border-2 border-[var(--bg-canvas)] ${
+                              isNow ? 'bg-[var(--accent-pulse)]' : 'bg-[var(--accent-primary)]'
                             }`}
                           />
 
@@ -194,12 +194,14 @@ export function SchedulePage() {
                                 {isNext && <Badge tone="electric">Next Up</Badge>}
                                 {item.category && <Badge tone="neutral">{item.category}</Badge>}
                                 {item.isUpdated && <Badge tone="amber">Time Updated</Badge>}
-                                <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#F7FAFF]">
+                                <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[var(--text-primary)]">
                                   {item.title}
                                 </h3>
                               </div>
                               {item.description && (
-                                <p className="mt-1 text-sm text-[#93B4D8]">{item.description}</p>
+                                <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                                  {item.description}
+                                </p>
                               )}
                             </div>
 
@@ -208,10 +210,10 @@ export function SchedulePage() {
                                 type="button"
                                 onClick={() => handleToggleBookmark(item.id)}
                                 aria-pressed={isSaved}
-                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs ${
+                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
                                   isSaved
-                                    ? 'border-[#00C8F5]/50 bg-[#0878F9]/20 text-[#00C8F5]'
-                                    : 'border-[#DCEEFF]/15 text-[#93B4D8] hover:text-[#F7FAFF]'
+                                    ? 'border-[var(--border-strong)] bg-[var(--accent-glow)] text-[var(--accent-secondary)]'
+                                    : 'border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                                 }`}
                               >
                                 <Bookmark className="h-3 w-3" aria-hidden="true" />
@@ -227,7 +229,7 @@ export function SchedulePage() {
                                     ? 'Download .ics calendar file'
                                     : 'Calendar export activates once schedule timing is confirmed'
                                 }
-                                className="inline-flex items-center gap-1.5 rounded-md border border-[#DCEEFF]/15 px-2.5 py-1 text-xs text-[#DCEEFF] hover:border-[#00C8F5]/50 disabled:cursor-not-allowed disabled:opacity-45"
+                                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] px-2.5 py-1 text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:cursor-not-allowed disabled:opacity-45"
                               >
                                 <CalendarPlus className="h-3 w-3" aria-hidden="true" />
                                 <span>Add .ICS</span>
@@ -235,14 +237,14 @@ export function SchedulePage() {
                             </div>
                           </div>
 
-                          <div className="mt-3 flex flex-wrap gap-4 font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]">
+                          <div className="mt-3 flex flex-wrap gap-4 font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)]">
                             <span className="inline-flex items-center gap-1.5">
-                              <Clock className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                              <Clock className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                               {formatIstTime(item.startTimeIso)} – {formatIstTime(item.endTimeIso)}
                             </span>
                             {item.location && (
                               <span className="inline-flex items-center gap-1.5">
-                                <MapPin className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                                <MapPin className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                                 {item.location}
                               </span>
                             )}

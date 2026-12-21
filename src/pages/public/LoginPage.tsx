@@ -60,7 +60,7 @@ export function LoginPage() {
         {(!backendConfigured || appEnv.isReviewMode) && (
           <div
             role="status"
-            className="mb-6 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-4 text-xs text-amber-200"
+            className="mb-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-400"
           >
             <div className="flex items-center gap-2 font-semibold">
               <ShieldAlert className="h-4 w-4" aria-hidden="true" />
@@ -91,8 +91,8 @@ export function LoginPage() {
           </div>
         )}
 
-        <div className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-7">
-          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[#00C8F5] uppercase">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[var(--panel-shadow)]">
+          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
             <Lock className="h-4 w-4" aria-hidden="true" />
             <span>{resetMode ? 'Password Recovery' : 'Email & Password'}</span>
           </div>
@@ -102,7 +102,7 @@ export function LoginPage() {
             className="mt-5 space-y-4"
           >
             <div>
-              <label htmlFor="login-email" className="block text-xs font-medium text-[#DCEEFF]">
+              <label htmlFor="login-email" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Registered Email
               </label>
               <input
@@ -111,13 +111,13 @@ export function LoginPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
               />
             </div>
 
             {!resetMode && (
               <div>
-                <label htmlFor="login-password" className="block text-xs font-medium text-[#DCEEFF]">
+                <label htmlFor="login-password" className="block text-xs font-medium text-[var(--text-secondary)]">
                   Password
                 </label>
                 <input
@@ -126,7 +126,7 @@ export function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1.5 w-full rounded-md border border-[#DCEEFF]/20 bg-[#020817] px-3.5 py-2.5 text-sm text-[#F7FAFF]"
+                  className="mt-1.5 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-well)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
               </div>
             )}
@@ -137,7 +137,7 @@ export function LoginPage() {
               </p>
             )}
             {info && (
-              <p role="status" className="text-xs text-emerald-300">
+              <p role="status" className="text-xs text-emerald-400">
                 {info}
               </p>
             )}
@@ -145,7 +145,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={busy || !backendConfigured}
-              className="w-full rounded-md bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] hover:bg-[#00C8F5] hover:text-[#020817] disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-md bg-[var(--cta-bg)] px-5 py-3 text-sm font-semibold text-[var(--cta-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy
                 ? 'Processing...'
@@ -155,7 +155,7 @@ export function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEEFF]/12 pt-4 text-xs text-[#93B4D8]">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-secondary)]">
             <button
               type="button"
               onClick={() => {
@@ -163,12 +163,12 @@ export function LoginPage() {
                 setError(null);
                 setInfo(null);
               }}
-              className="hover:text-[#00C8F5]"
+              className="transition-colors hover:text-[var(--accent-secondary)]"
             >
               {resetMode ? 'Back to Sign In' : 'Forgot password?'}
             </button>
 
-            <Link to={ROUTES.ACTIVATE} className="hover:text-[#00C8F5]">
+            <Link to={ROUTES.ACTIVATE} className="transition-colors hover:text-[var(--accent-secondary)]">
               Activate Account →
             </Link>
           </div>

@@ -32,6 +32,16 @@ export function QuickAccessDock() {
     });
   };
 
+  const dockLinkClass = ({ isActive }: { isActive: boolean }) =>
+    `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-medium transition-colors ${
+      isActive
+        ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-well)] hover:text-[var(--text-primary)]'
+    }`;
+
+  const dockIconClass = (isActive: boolean) =>
+    isActive ? 'text-current' : 'text-[var(--accent-secondary)]';
+
   return (
     <AnimatePresence>
       {visible && (
@@ -45,66 +55,48 @@ export function QuickAccessDock() {
           aria-label="Quick Access Navigation"
         >
           {expanded && (
-            <div className="flex flex-col gap-1 rounded-xl border border-[#DCEEFF]/20 bg-[#020817]/95 p-1.5 shadow-xl backdrop-blur-md">
-              <NavLink
-                to={ROUTES.SCHEDULE}
-                onClick={() => setExpanded(false)}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#0878F9] text-[#F7FAFF]'
-                      : 'text-[#DCEEFF]/90 hover:bg-[#062453] hover:text-[#F7FAFF]'
-                  }`
-                }
-              >
-                <Calendar className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-                <span>Schedule</span>
+            <div className="flex flex-col gap-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 p-1.5 shadow-[var(--panel-shadow)] backdrop-blur-md">
+              <NavLink to={ROUTES.SCHEDULE} onClick={() => setExpanded(false)} className={dockLinkClass}>
+                {({ isActive }) => (
+                  <>
+                    <Calendar className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
+                    <span>Schedule</span>
+                  </>
+                )}
               </NavLink>
 
-              <NavLink
-                to={ROUTES.CHALLENGES}
-                onClick={() => setExpanded(false)}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#0878F9] text-[#F7FAFF]'
-                      : 'text-[#DCEEFF]/90 hover:bg-[#062453] hover:text-[#F7FAFF]'
-                  }`
-                }
-              >
-                <Layers className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-                <span>Tracks</span>
+              <NavLink to={ROUTES.CHALLENGES} onClick={() => setExpanded(false)} className={dockLinkClass}>
+                {({ isActive }) => (
+                  <>
+                    <Layers className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
+                    <span>Tracks</span>
+                  </>
+                )}
               </NavLink>
 
-              <NavLink
-                to={ROUTES.UPDATES}
-                onClick={() => setExpanded(false)}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'bg-[#0878F9] text-[#F7FAFF]'
-                      : 'text-[#DCEEFF]/90 hover:bg-[#062453] hover:text-[#F7FAFF]'
-                  }`
-                }
-              >
-                <Radio className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
-                <span>Updates</span>
+              <NavLink to={ROUTES.UPDATES} onClick={() => setExpanded(false)} className={dockLinkClass}>
+                {({ isActive }) => (
+                  <>
+                    <Radio className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
+                    <span>Updates</span>
+                  </>
+                )}
               </NavLink>
             </div>
           )}
 
-          <div className="flex items-center gap-1 rounded-full border border-[#DCEEFF]/20 bg-[#020817]/92 p-1 shadow-[0_12px_32px_-8px_rgba(2,8,23,0.85)] backdrop-blur-md">
+          <div className="flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 p-1 shadow-[var(--panel-shadow)] backdrop-blur-md">
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
               aria-label={expanded ? 'Close quick navigation' : 'Open quick navigation'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#DCEEFF] transition-colors hover:bg-[#062453] hover:text-[#00C8F5]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-well)] hover:text-[var(--text-primary)]"
             >
               {expanded ? (
                 <X className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Compass className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+                <Compass className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
               )}
             </button>
 
@@ -112,7 +104,7 @@ export function QuickAccessDock() {
               type="button"
               onClick={scrollToTop}
               aria-label="Back to top"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#00C8F5]/30 bg-[#062453]/80 text-[#00C8F5] transition-colors hover:bg-[#00C8F5] hover:text-[#020817]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-well)] text-[var(--accent-secondary)] transition-colors hover:bg-[var(--cta-bg)] hover:text-[var(--cta-ink)]"
             >
               <ArrowUp className="h-4 w-4" aria-hidden="true" />
             </button>

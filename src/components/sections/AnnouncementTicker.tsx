@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Megaphone, Pause, Pin, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play } from 'lucide-react';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
-import { formatIstDateTime } from '@/utils/format';
 
 export function AnnouncementTicker() {
   const { snapshot } = usePortalContent();
@@ -26,84 +25,55 @@ export function AnnouncementTicker() {
 
   const current = announcements[safeIndex];
   const isEmergency = current?.priority === 'emergency';
-  const isPinned = current?.priority === 'pinned';
+
+  if (!current) return null;
 
   return (
     <div
       aria-label="Latest Announcements"
-      className={`border-b ${
+      className={`border-y ${
         isEmergency
           ? 'border-[#EF4444]/40 bg-[#EF4444]/10'
-          : 'border-[#DCEEFF]/12 bg-[#04173A]'
+          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]/70'
       }`}
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        {current ? (
-          <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-            <span
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-0.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider uppercase ${
-                isEmergency
-                  ? 'bg-[#EF4444]/20 text-red-200'
-                  : isPinned
-                    ? 'bg-[#0878F9]/20 text-[#00C8F5]'
-                    : 'bg-[#062453] text-[#DCEEFF]'
-              }`}
-            >
-              {isEmergency ? (
-                <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-              ) : isPinned ? (
-                <Pin className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Megaphone className="h-3 w-3" aria-hidden="true" />
-              )}
-              {isEmergency
-                ? 'Emergency'
-                : isPinned
-                  ? 'Pinned Notice'
-                  : snapshot.source === 'remote'
-                    ? 'Live Update'
-                    : 'Portal Notice'}
-            </span>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span
+            className={`shrink-0 font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.16em] uppercase ${
+              isEmergency ? 'text-red-400' : 'text-[var(--accent-secondary)]'
+            }`}
+          >
+            {isEmergency ? '[ALERT]' : '[NOTICE]'}
+          </span>
 
-            <p className="min-w-0 flex-1 truncate text-sm text-[#DCEEFF]">
-              <strong className="font-semibold text-[#F7FAFF]">{current.title}:</strong>{' '}
-              <span className="text-[#92B2D6]">{current.body}</span>
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm text-[#92B2D6]">
-            No official announcements published yet. Check back for organizer updates.
+          <p className="min-w-0 truncate text-xs font-medium text-[var(--text-primary)] sm:text-sm">
+            {current.title}
           </p>
-        )}
+        </div>
 
-        <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
-          {current && (
-            <span className="hidden font-[family-name:var(--font-mono)] text-[11px] text-[#92B2D6] lg:inline">
-              {formatIstDateTime(current.updatedAt)}
-            </span>
-          )}
-
+        <div className="flex shrink-0 items-center gap-3">
           {count > 1 && (
             <button
               type="button"
               onClick={() => setIsPaused((prev) => !prev)}
               aria-label={isPaused ? 'Resume announcement rotation' : 'Pause announcement rotation'}
-              className="inline-flex h-7 w-7 items-center justify-center rounded border border-[#DCEEFF]/15 text-[#DCEEFF] hover:border-[#00C8F5]/50 hover:text-[#00C8F5]"
+              className="inline-flex h-6 w-6 items-center justify-center border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               {isPaused ? (
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <Play className="h-3 w-3" aria-hidden="true" />
               ) : (
-                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                <Pause className="h-3 w-3" aria-hidden="true" />
               )}
             </button>
           )}
 
           <Link
             to={ROUTES.UPDATES}
-            className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-xs font-medium text-[#00C8F5] hover:underline"
+            className="inline-flex items-center gap-1 whitespace-nowrap font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)] transition-colors hover:text-[var(--accent-secondary)]"
           >
-            <span>All Updates</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Updates</span>
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
           </Link>
         </div>
       </div>

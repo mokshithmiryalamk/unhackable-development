@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 export type BadgeTone = 'cyan' | 'electric' | 'emerald' | 'amber' | 'red' | 'neutral';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  cyan: 'border-[#00C8F5]/35 bg-[#00C8F5]/10 text-[#00C8F5]',
-  electric: 'border-[#0878F9]/40 bg-[#0878F9]/15 text-[#DCEEFF]',
-  emerald: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-  amber: 'border-[#F59E0B]/40 bg-[#F59E0B]/10 text-amber-300',
-  red: 'border-red-500/40 bg-red-500/15 text-red-200',
-  neutral: 'border-[#DCEEFF]/20 bg-[#03122E] text-[#93B4D8]',
+  cyan: 'border-[var(--border-strong)] bg-[var(--bg-well)] text-[var(--accent-secondary)]',
+  electric: 'border-[var(--accent-secondary)]/45 bg-[var(--accent-glow)] text-[var(--accent-secondary)]',
+  emerald: 'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--state-success)]',
+  amber: 'border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 text-[var(--state-warning)]',
+  red: 'border-[var(--state-emergency)]/45 bg-[var(--state-emergency)]/10 text-[var(--state-emergency)]',
+  neutral: 'border-[var(--border-hairline)] bg-[var(--bg-well)] text-[var(--text-secondary)]',
 };
 
 export function Badge({

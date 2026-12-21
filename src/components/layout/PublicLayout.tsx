@@ -7,7 +7,6 @@ import { Navbar } from '@/components/layout/Navbar';
 import { GlobalSearchModal } from '@/components/shared/GlobalSearchModal';
 import { QuickAccessDock } from '@/components/shared/QuickAccessDock';
 import { ReviewPreviewBanner } from '@/components/shared/ReviewPreviewBanner';
-import { ScrollProgressBar } from '@/components/shared/ScrollProgressBar';
 import { SmoothScrollController } from '@/components/shared/SmoothScrollController';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { formatIstDateTime } from '@/utils/format';
@@ -30,16 +29,15 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#05070B] text-[#F8FAFC] antialiased">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
       <SmoothScrollController />
-      <ScrollProgressBar />
       <ReviewPreviewBanner />
-      <Navbar onOpenSearch={() => setSearchOpen(true)} />
+      <Navbar />
 
       {isOffline && (
         <div
           role="status"
-          className="border-b border-[#F59E0B]/40 bg-[#F59E0B]/15 px-4 py-2 text-center font-[family-name:var(--font-mono)] text-xs text-amber-200"
+          className="border-b border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 px-4 py-2 text-center font-[family-name:var(--font-mono)] text-xs text-[var(--state-warning)]"
         >
           <span className="inline-flex items-center gap-2">
             <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />

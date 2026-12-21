@@ -36,7 +36,7 @@ export function GuidelinesPage() {
         {/* Searchable Rulebook Filter */}
         <div className="relative max-w-md">
           <Search
-            className="absolute top-2.5 left-3 h-4 w-4 text-[#93B4D8]"
+            className="absolute top-2.5 left-3 h-4 w-4 text-[var(--text-muted)]"
             aria-hidden="true"
           />
           <input
@@ -45,18 +45,18 @@ export function GuidelinesPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search rules and guidelines..."
             aria-label="Search rules and guidelines"
-            className="w-full rounded-md border border-[#DCEEFF]/18 bg-[#03122E] py-2 pr-3 pl-9 text-sm text-[#F7FAFF] placeholder:text-[#93B4D8]"
+            className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] py-2 pr-3 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
           />
         </div>
 
         <section aria-labelledby="rules-heading">
-          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
+          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-[0.18em] text-[var(--accent-secondary)] uppercase">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>Rules &amp; Eligibility</span>
           </div>
           <h2
             id="rules-heading"
-            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]"
           >
             Competition Rules &amp; Code of Conduct
           </h2>
@@ -78,15 +78,15 @@ export function GuidelinesPage() {
                 {sortedRules.map((rule) => (
                   <li
                     key={rule.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
                   >
-                    <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] uppercase">
                       {rule.category}
                     </span>
                     {rule.title && (
-                      <h3 className="mt-1 font-semibold text-[#F7FAFF]">{rule.title}</h3>
+                      <h3 className="mt-1 font-semibold text-[var(--text-primary)]">{rule.title}</h3>
                     )}
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#93B4D8]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
                       {rule.text}
                     </p>
                   </li>
@@ -97,13 +97,13 @@ export function GuidelinesPage() {
         </section>
 
         <section aria-labelledby="evaluation-heading">
-          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
+          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-[0.18em] text-[var(--accent-secondary)] uppercase">
             <Scale className="h-4 w-4" aria-hidden="true" />
             <span>Judging Rubric</span>
           </div>
           <h2
             id="evaluation-heading"
-            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]"
           >
             Evaluation Criteria
           </h2>
@@ -121,17 +121,19 @@ export function GuidelinesPage() {
                 {sortedCriteria.map((criterion) => (
                   <div
                     key={criterion.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E] p-5"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5"
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-semibold text-[#F7FAFF]">{criterion.title}</h3>
+                      <h3 className="font-semibold text-[var(--text-primary)]">{criterion.title}</h3>
                       {criterion.weightPercent !== undefined && (
-                        <span className="font-[family-name:var(--font-mono)] text-xs text-[#00C8F5]">
+                        <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)]">
                           {criterion.weightPercent}%
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-sm text-[#93B4D8]">{criterion.description}</p>
+                    <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                      {criterion.description}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -140,13 +142,13 @@ export function GuidelinesPage() {
         </section>
 
         <section aria-labelledby="resources-heading">
-          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-wider text-[#00C8F5] uppercase">
+          <div className="flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-[0.18em] text-[var(--accent-secondary)] uppercase">
             <FileText className="h-4 w-4" aria-hidden="true" />
             <span>Downloads</span>
           </div>
           <h2
             id="resources-heading"
-            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+            className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]"
           >
             Official Documents &amp; Resources
           </h2>
@@ -167,13 +169,13 @@ export function GuidelinesPage() {
                     href={doc.fileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-xl border border-[#DCEEFF]/15 bg-[#03122E] p-5 transition-colors hover:border-[#00C8F5]/50"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--border-strong)]"
                   >
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#00C8F5] uppercase">
+                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--accent-secondary)] uppercase">
                       {doc.fileType}
                     </span>
-                    <h3 className="mt-1 font-semibold text-[#F7FAFF]">{doc.title}</h3>
-                    <p className="mt-1 text-sm text-[#93B4D8]">{doc.description}</p>
+                    <h3 className="mt-1 font-semibold text-[var(--text-primary)]">{doc.title}</h3>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">{doc.description}</p>
                   </a>
                 ))}
               </div>
@@ -185,7 +187,7 @@ export function GuidelinesPage() {
           <section aria-labelledby="faq-heading">
             <h2
               id="faq-heading"
-              className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF]"
+              className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[var(--text-primary)]"
             >
               Frequently Asked Questions
             </h2>
@@ -196,18 +198,18 @@ export function GuidelinesPage() {
                 return (
                   <div
                     key={faq.id}
-                    className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E]"
+                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-[#F7FAFF]"
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-[var(--text-primary)]"
                     >
                       <span>{faq.question}</span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-[#00C8F5] transition-transform ${
+                        className={`h-4 w-4 shrink-0 text-[var(--accent-secondary)] transition-transform ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                         aria-hidden="true"
@@ -216,7 +218,7 @@ export function GuidelinesPage() {
                     {isOpen && (
                       <div
                         id={panelId}
-                        className="border-t border-[#DCEEFF]/10 px-5 py-4 text-sm leading-relaxed text-[#93B4D8]"
+                        className="border-t border-[var(--border-hairline)] px-5 py-4 text-sm leading-relaxed text-[var(--text-secondary)]"
                       >
                         {faq.answer}
                       </div>

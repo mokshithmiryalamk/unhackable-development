@@ -6,28 +6,31 @@ const STATUS_CONFIG: Record<
 > = {
   upcoming: {
     label: 'Upcoming',
-    dotClass: 'bg-[#00C8F5]',
-    badgeClass: 'border-[#00C8F5]/35 bg-[#00C8F5]/10 text-[#DCEEFF]',
+    dotClass: 'bg-[var(--accent-pulse)]',
+    badgeClass: 'border-[var(--border-strong)] bg-[var(--bg-well)] text-[var(--text-primary)]',
   },
   live: {
     label: 'Event Live',
-    dotClass: 'bg-[#10B981]',
-    badgeClass: 'border-[#10B981]/40 bg-[#10B981]/15 text-emerald-200',
+    dotClass: 'bg-[var(--state-success)]',
+    badgeClass:
+      'border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--state-success)]',
   },
   judging: {
     label: 'Judging in Progress',
-    dotClass: 'bg-[#F59E0B]',
-    badgeClass: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-amber-200',
+    dotClass: 'bg-[var(--state-warning)]',
+    badgeClass:
+      'border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 text-[var(--state-warning)]',
   },
   completed: {
     label: 'Completed',
-    dotClass: 'bg-[#92B2D6]',
-    badgeClass: 'border-[#DCEEFF]/25 bg-[#062453]/60 text-[#DCEEFF]',
+    dotClass: 'bg-[var(--text-muted)]',
+    badgeClass: 'border-[var(--border-hairline)] bg-[var(--bg-well)] text-[var(--text-secondary)]',
   },
   paused: {
     label: 'Paused',
-    dotClass: 'bg-[#F59E0B]',
-    badgeClass: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-amber-200',
+    dotClass: 'bg-[var(--state-warning)]',
+    badgeClass:
+      'border-[var(--state-warning)]/40 bg-[var(--state-warning)]/10 text-[var(--state-warning)]',
   },
 };
 

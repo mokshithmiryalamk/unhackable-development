@@ -27,7 +27,7 @@ function highlightMatch(text: string, query: string) {
   return (
     <>
       {text.slice(0, idx)}
-      <mark className="rounded bg-[#00C8F5]/25 px-0.5 text-[#F7FAFF]">
+      <mark className="rounded bg-[var(--accent-glow)] px-0.5 text-[var(--text-primary)]">
         {text.slice(idx, idx + q.length)}
       </mark>
       {text.slice(idx + q.length)}
@@ -60,6 +60,13 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
         title: 'Live Hackathon Hub',
         snippet: 'Event phase, current round, countdowns, and real-time updates.',
         to: ROUTES.LIVE,
+      },
+      {
+        id: 'nav-day-guide',
+        category: 'Day Guide',
+        title: 'Event Day Guide',
+        snippet: 'Hour-by-hour run of show, timings, rooms and checkpoints.',
+        to: ROUTES.DAY_GUIDE,
       },
       {
         id: 'nav-venue',
@@ -169,7 +176,19 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Result',
           title: r.teamName,
           snippet: `${r.roundLabel} — ${r.status}`,
-          to: ROUTES.RESULTS,
+          to: ROUTES.SELECTIONS,
+        }),
+      );
+
+    (snapshot.publicTeams ?? [])
+      .filter((t) => t.published)
+      .forEach((t) =>
+        entries.push({
+          id: `team-${t.id}`,
+          category: 'Team',
+          title: t.teamName,
+          snippet: t.institution ?? 'Participating team',
+          to: ROUTES.TEAMS,
         }),
       );
 
@@ -256,11 +275,11 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-[#DCEEFF]/20 bg-[#020817] shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[var(--panel-shadow)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[#DCEEFF]/12 px-4 py-3.5">
-          <Search className="h-4 w-4 text-[#00C8F5]" aria-hidden="true" />
+        <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5">
+          <Search className="h-4 w-4 text-[var(--accent-secondary)]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
@@ -286,22 +305,22 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                 handleSelect(results[safeIndex]);
               }
             }}
-            placeholder="Search tracks, schedule, announcements, venue, FAQs..."
-            className="w-full bg-transparent text-sm text-[#F7FAFF] placeholder:text-[#93B4D8] focus:outline-none"
+            placeholder="Search tracks, teams, schedule, announcements, venue, FAQs..."
+            className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded p-1 text-[#93B4D8] hover:text-[#F7FAFF]"
+            className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         {!query.trim() && recentQueries.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-[#DCEEFF]/10 px-4 py-2 text-[11px]">
-            <span className="font-[family-name:var(--font-mono)] text-[#93B4D8] uppercase">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-hairline)] px-4 py-2 text-[11px]">
+            <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)] uppercase">
               Recent:
             </span>
             {recentQueries.map((rq) => (
@@ -312,7 +331,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                   setQuery(rq);
                   setSelectedIndex(0);
                 }}
-                className="rounded border border-[#DCEEFF]/15 bg-[#03122E] px-2 py-0.5 text-[#DCEEFF] hover:border-[#00C8F5]"
+                className="rounded border border-[var(--border-hairline)] bg-[var(--bg-well)] px-2 py-0.5 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 {rq}
               </button>
@@ -322,7 +341,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
 
         <div className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 ? (
-            <p className="py-8 text-center text-sm text-[#93B4D8]">
+            <p className="py-8 text-center text-sm text-[var(--text-secondary)]">
               No matching published content found.
             </p>
           ) : (
@@ -331,24 +350,24 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item)}
-                className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
                   idx === safeIndex
-                    ? 'bg-[#0878F9]/20 text-[#F7FAFF]'
-                    : 'text-[#DCEEFF] hover:bg-[#062453]/50'
+                    ? 'bg-[var(--bg-well)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-well)]/60 hover:text-[var(--text-primary)]'
                 }`}
               >
                 <div className="min-w-0">
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#00C8F5] uppercase">
+                  <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[var(--accent-secondary)] uppercase">
                     {item.category}
                   </span>
                   <p className="truncate text-sm font-medium">
                     {highlightMatch(item.title, query)}
                   </p>
-                  <p className="truncate text-xs text-[#93B4D8]">
+                  <p className="truncate text-xs text-[var(--text-muted)]">
                     {highlightMatch(item.snippet, query)}
                   </p>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#00C8F5]" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent-secondary)]" aria-hidden="true" />
               </button>
             ))
           )}

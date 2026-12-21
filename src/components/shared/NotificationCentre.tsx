@@ -69,11 +69,11 @@ export function NotificationCentre() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`Notifications (${unreadCount} unread)`}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-[#DCEEFF]/18 bg-[#04173A]/70 text-[#DCEEFF] transition-colors hover:border-[#00C8F5]/60 hover:text-[#F7FAFF]"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#00C8F5] px-1 font-[family-name:var(--font-mono)] text-[10px] font-bold text-[#020817]">
+          <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#2563EB] px-1 font-[family-name:var(--font-mono)] text-[9px] font-bold text-white ring-2 ring-[#0B0D12]">
             {unreadCount}
           </span>
         )}
@@ -83,14 +83,14 @@ export function NotificationCentre() {
         <div
           role="dialog"
           aria-label="Notification Centre"
-          className="absolute right-0 z-50 mt-2 w-80 rounded-xl border border-[#DCEEFF]/20 bg-[#020817] p-4 shadow-2xl sm:w-96"
+          className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-[var(--panel-shadow)] sm:w-96"
         >
-          <div className="flex items-center justify-between border-b border-[#DCEEFF]/12 pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <div>
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#F7FAFF]">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)]">
                 Notification Centre
               </h2>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
+              <p className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)]">
                 {unreadCount} unread of {announcements.length} published
               </p>
             </div>
@@ -98,7 +98,7 @@ export function NotificationCentre() {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[11px] text-[#00C8F5] hover:underline"
+                className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[11px] text-[var(--accent-secondary)] hover:underline"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 Mark all read
@@ -106,9 +106,9 @@ export function NotificationCentre() {
             )}
           </div>
 
-          <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+          <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
             {announcements.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#93B4D8]">
+              <p className="py-6 text-center text-xs text-[var(--text-secondary)]">
                 No published announcements yet.
               </p>
             ) : (
@@ -118,18 +118,24 @@ export function NotificationCentre() {
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-lg border p-3 transition-colors ${
+                    className={`rounded-xl border p-3 transition-colors ${
                       isEmergency
-                        ? 'border-[#EF4444]/40 bg-[#EF4444]/10'
+                        ? 'border-[var(--state-emergency)]/40 bg-[var(--state-emergency)]/10'
                         : isRead
-                          ? 'border-[#DCEEFF]/10 bg-[#03122E]/50 opacity-75'
-                          : 'border-[#00C8F5]/35 bg-[#062453]/45'
+                          ? 'border-[var(--border-hairline)] bg-[var(--bg-well)] opacity-70'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-well)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#00C8F5] uppercase">
+                      <span
+                        className={`inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase ${
+                          isEmergency
+                            ? 'text-[var(--state-emergency)]'
+                            : 'text-[var(--accent-secondary)]'
+                        }`}
+                      >
                         {isEmergency ? (
-                          <AlertTriangle className="h-3 w-3 text-[#EF4444]" aria-hidden="true" />
+                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                         ) : item.priority === 'pinned' ? (
                           <Pin className="h-3 w-3" aria-hidden="true" />
                         ) : null}
@@ -139,17 +145,19 @@ export function NotificationCentre() {
                         <button
                           type="button"
                           onClick={() => handleMarkRead(item.id)}
-                          className="font-[family-name:var(--font-mono)] text-[10px] text-[#DCEEFF] hover:text-[#00C8F5]"
+                          className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-secondary)] hover:text-[var(--accent-secondary)]"
                         >
                           Mark read
                         </button>
                       )}
                     </div>
-                    <p className="mt-1 text-xs font-semibold text-[#F7FAFF]">
+                    <p className="mt-1 text-xs font-semibold text-[var(--text-primary)]">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-xs text-[#93B4D8]">{item.body}</p>
-                    <time className="mt-1.5 block font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]/80">
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      {item.body}
+                    </p>
+                    <time className="mt-1.5 block font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)]">
                       {formatIstDateTime(item.updatedAt)}
                     </time>
                   </div>
@@ -158,27 +166,27 @@ export function NotificationCentre() {
             )}
           </div>
 
-          <div className="mt-3 flex items-center justify-between border-t border-[#DCEEFF]/12 pt-3">
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--border-hairline)] pt-3">
             {pushStatus?.supported ? (
               <button
                 type="button"
                 onClick={() => void handleTogglePush()}
-                className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[#DCEEFF] hover:text-[#00C8F5]"
+                className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent-secondary)]"
               >
                 {pushStatus.subscribed ? (
                   <>
-                    <BellOff className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                    <BellOff className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                     <span>Mute Alerts</span>
                   </>
                 ) : (
                   <>
-                    <Bell className="h-3.5 w-3.5 text-[#00C8F5]" aria-hidden="true" />
+                    <Bell className="h-3.5 w-3.5 text-[var(--accent-secondary)]" aria-hidden="true" />
                     <span>Enable Alerts</span>
                   </>
                 )}
               </button>
             ) : (
-              <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
+              <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)]">
                 Push unsupported
               </span>
             )}
@@ -186,7 +194,7 @@ export function NotificationCentre() {
             <Link
               to={ROUTES.UPDATES}
               onClick={() => setOpen(false)}
-              className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[#00C8F5] hover:underline"
+              className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--accent-secondary)] hover:underline"
             >
               View All →
             </Link>

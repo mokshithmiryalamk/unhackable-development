@@ -1,20 +1,145 @@
-import { useEffect, useState } from 'react';
-import { CalendarClock, PauseCircle } from 'lucide-react';
-import { RollingDigits } from '@/components/shared/RollingDigits';
+import { Fragment, useEffect, useState } from 'react';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { computeMultiStageTimer } from '@/utils/countdown';
-import { formatIstDateTime } from '@/utils/format';
 
 interface EventCountdownProps {
   compact?: boolean;
+  className?: string;
+}
+
+interface CountdownUnit {
+  label: string;
+  short: string;
+  value: number;
+}
+
+/** 5×7 dot-matrix glyphs for 0–9. */
+const DIGIT_BITMAPS: Record<string, string[]> = {
+  '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+  '3': ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+  '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+  '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+  '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+  '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+};
+
+const DOT_SPEC = {
+  compact: {
+    dot: 'h-1 w-1 rounded-[1.5px]',
+    gridGap: 'gap-px',
+    digitGap: 'gap-[3px]',
+    colonGap: 'gap-[9px]',
+    rowHeight: 'h-[34px]',
+  },
+  regular: {
+    dot: 'h-[5px] w-[5px] rounded-[2px]',
+    gridGap: 'gap-0.5',
+    digitGap: 'gap-1',
+    colonGap: 'gap-3',
+    rowHeight: 'h-[47px]',
+  },
+} as const;
+
+function DotDigit({ char, compact }: { char: string; compact: boolean }) {
+  const bitmap = DIGIT_BITMAPS[char] ?? DIGIT_BITMAPS['0'];
+  const spec = compact ? DOT_SPEC.compact : DOT_SPEC.regular;
+
+  return (
+    <span
+      className={`grid shrink-0 grid-cols-5 ${spec.gridGap}`}
+      aria-hidden="true"
+    >
+      {bitmap.flatMap((row, rowIndex) =>
+        row.split('').map((bit, colIndex) => (
+          <span
+            key={`${rowIndex}-${colIndex}`}
+            className={`${spec.dot} ${bit === '1' ? 'uh-dot-on' : 'uh-dot-off'}`}
+          />
+        )),
+      )}
+    </span>
+  );
+}
+
+function DotColon({ compact }: { compact: boolean }) {
+  const spec = compact ? DOT_SPEC.compact : DOT_SPEC.regular;
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`uh-colon flex shrink-0 flex-col justify-center ${spec.colonGap} ${spec.rowHeight}`}
+    >
+      <span className={`${spec.dot} uh-dot-on`} />
+      <span className={`${spec.dot} uh-dot-on`} />
+    </span>
+  );
+}
+
+interface CountdownDigitsProps {
+  units: CountdownUnit[];
+  paused?: boolean;
+  compact?: boolean;
+  className?: string;
 }
 
 /**
- * Centralized multi-stage countdown component.
- * Uses explicit backend/config timestamps when confirmed, and displays a
- * provisional date-only countdown (without inventing midnight) until kickoff time is confirmed.
+ * Dot-matrix LED countdown: DD : HH : MM : SS rendered as 5×7 dot grids
+ * with lit/unlit cells inside a small content-hugging pill.
  */
-export function EventCountdown({ compact = false }: EventCountdownProps) {
+function CountdownDigits({
+  units,
+  paused = false,
+  compact = false,
+  className = '',
+}: CountdownDigitsProps) {
+  const spec = compact ? DOT_SPEC.compact : DOT_SPEC.regular;
+
+  return (
+    <div
+      className={`inline-flex w-fit items-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 backdrop-blur-sm ${
+        compact ? 'gap-2 px-3 py-2' : 'gap-3 px-4 py-3'
+      } ${paused ? 'text-[#F59E0B]' : 'text-[var(--text-primary)]'} ${className}`}
+    >
+      {units.map((unit, index) => {
+        const chars = String(unit.value).padStart(2, '0').split('');
+        return (
+          <Fragment key={unit.label}>
+            {index > 0 && <DotColon compact={compact} />}
+            <span
+              role="img"
+              aria-label={`${unit.value} ${unit.label}`}
+              className="flex flex-col items-center gap-1.5"
+            >
+              <span className={`inline-flex items-center ${spec.digitGap}`}>
+                {chars.map((char, digitIndex) => (
+                  <DotDigit key={digitIndex} char={char} compact={compact} />
+                ))}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`font-[family-name:var(--font-mono)] font-medium tracking-[0.16em] text-[var(--text-muted)] uppercase ${
+                  compact ? 'text-[8px]' : 'text-[9px]'
+                }`}
+              >
+                {unit.short}
+              </span>
+            </span>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Centralized multi-stage countdown component aligned with our minimalist
+ * obsidian/steel/sapphire dark mode and Daylight light mode tokens.
+ */
+export function EventCountdown({ compact = false, className = '' }: EventCountdownProps) {
   const { snapshot } = usePortalContent();
   const { event, timer } = snapshot;
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -27,7 +152,6 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
     return () => window.clearInterval(id);
   }, [state.isPaused]);
 
-  // Provisional live countdown targeting 23 Jan 2027, 09:00 IST until exact kickoff time is confirmed
   if (!state.hasConfirmedSchedule) {
     const targetMs = Date.parse('2027-01-23T09:00:00+05:30');
     const diffMs = Math.max(0, targetMs - nowMs);
@@ -37,121 +161,32 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
     const minutes = Math.floor((totalSec % 3600) / 60);
     const seconds = totalSec % 60;
 
-    const provisionalUnits = [
-      { label: 'Days', value: days },
-      { label: 'Hrs', value: hours },
-      { label: 'Min', value: minutes },
-      { label: 'Sec', value: seconds },
+    const provisionalUnits: CountdownUnit[] = [
+      { label: 'days', short: 'Days', value: days },
+      { label: 'hours', short: 'Hrs', value: hours },
+      { label: 'minutes', short: 'Min', value: minutes },
+      { label: 'seconds', short: 'Sec', value: seconds },
     ];
 
-    return (
-      <div
-        className={`rounded-xl border border-white/[0.12] bg-[#070B14]/85 backdrop-blur-md ${
-          compact ? 'p-4' : 'p-5'
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.18em] text-[#00E5FF] uppercase">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#00E5FF] opacity-65" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#00E5FF]" />
-            </span>
-            <span>Live Countdown</span>
-          </span>
-          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#94A3B8] uppercase">
-            Est. 09:00 IST · Time Pending
-          </span>
-        </div>
-
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {provisionalUnits.map((u) => (
-            <div
-              key={u.label}
-              className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-2.5 text-center"
-            >
-              <div className="font-[family-name:var(--font-mono)] text-xl font-bold tracking-tight text-[#F7FAFF] tabular-nums sm:text-2xl">
-                <RollingDigits value={String(u.value).padStart(2, '0')} />
-              </div>
-              <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[9px] tracking-[0.16em] text-[#94A3B8] uppercase">
-                {u.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between text-[11px] text-[#94A3B8]">
-          <span className="inline-flex items-center gap-1.5">
-            <CalendarClock className="h-3.5 w-3.5 text-[#00E5FF]" aria-hidden="true" />
-            <span>{event.proposedDatesLabel}</span>
-          </span>
-          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#22C55E] uppercase">
-            Date Confirmed
-          </span>
-        </div>
-      </div>
-    );
+    return <CountdownDigits units={provisionalUnits} compact={compact} className={className} />;
   }
 
   const parts = state.countdown;
-  const units = parts
+  const units: CountdownUnit[] = parts
     ? [
-        { label: 'Days', value: parts.days },
-        { label: 'Hours', value: parts.hours },
-        { label: 'Mins', value: parts.minutes },
-        { label: 'Secs', value: parts.seconds },
+        { label: 'days', short: 'Days', value: parts.days },
+        { label: 'hours', short: 'Hrs', value: parts.hours },
+        { label: 'minutes', short: 'Min', value: parts.minutes },
+        { label: 'seconds', short: 'Sec', value: parts.seconds },
       ]
     : [];
 
   return (
-    <div
-      className={`rounded-xl border border-[#00C8F5]/35 bg-[#04173A]/85 ${
-        compact ? 'p-4' : 'p-6'
-      }`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[#00C8F5] uppercase">
-          {state.isPaused && <PauseCircle className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />}
-          <span>{state.activeLabel}</span>
-        </span>
-        {(timer.startDateIso ?? event.startDateIso) && (
-          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
-            {formatIstDateTime((timer.startDateIso ?? event.startDateIso)!)}
-          </span>
-        )}
-      </div>
-
-      {units.length > 0 && (
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {units.map((u) => (
-            <div
-              key={u.label}
-              className="rounded-lg border border-[#DCEEFF]/12 bg-[#020817]/80 py-2.5 text-center"
-            >
-              <div className="font-[family-name:var(--font-display)] text-2xl font-bold text-[#F7FAFF] tabular-nums">
-                {String(u.value).padStart(2, '0')}
-              </div>
-              <div className="font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8] uppercase">
-                {u.label}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {state.phase === 'during' && (
-        <div className="mt-4">
-          <div className="flex justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#93B4D8]">
-            <span>Sprint Progress</span>
-            <span>{state.eventProgressPercent}%</span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#020817]">
-            <div
-              className="h-full bg-gradient-to-r from-[#0878F9] to-[#00C8F5]"
-              style={{ width: `${state.eventProgressPercent}%` }}
-            />
-          </div>
-        </div>
-      )}
-    </div>
+    <CountdownDigits
+      units={units}
+      paused={state.isPaused}
+      compact={compact}
+      className={className}
+    />
   );
 }

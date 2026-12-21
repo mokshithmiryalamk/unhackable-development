@@ -62,8 +62,8 @@ export function UpdatesPage() {
                 onClick={() => setFilter(option)}
                 className={`rounded-md px-3.5 py-2 font-[family-name:var(--font-mono)] text-xs font-medium tracking-wider uppercase transition-colors ${
                   filter === option
-                    ? 'bg-[#0878F9] text-[#F7FAFF]'
-                    : 'border border-[#DCEEFF]/15 bg-[#03122E] text-[#93B4D8] hover:text-[#F7FAFF]'
+                    ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
+                    : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {option}
@@ -73,7 +73,7 @@ export function UpdatesPage() {
 
           <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#93B4D8]"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <input
@@ -81,7 +81,7 @@ export function UpdatesPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search announcements..."
-              className="w-full rounded-lg border border-[#DCEEFF]/15 bg-[#03122E] py-2 pr-3 pl-9 text-xs text-[#F7FAFF]"
+              className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-well)] py-2 pr-3 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
             />
           </div>
         </div>
@@ -105,20 +105,20 @@ export function UpdatesPage() {
               return (
                 <article
                   key={item.id}
-                  className={`rounded-xl border p-6 ${
+                  className={`rounded-2xl border p-6 ${
                     isEmergency
-                      ? 'border-[#EF4444]/45 bg-[#EF4444]/10'
-                      : 'border-[#DCEEFF]/15 bg-[#03122E]'
+                      ? 'border-[var(--state-emergency)]/45 bg-[var(--state-emergency)]/10'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold uppercase ${
                         isEmergency
-                          ? 'bg-[#EF4444]/20 text-red-200'
+                          ? 'bg-[var(--state-emergency)]/15 text-[var(--state-emergency)]'
                           : isPinned
-                            ? 'bg-[#0878F9]/20 text-[#00C8F5]'
-                            : 'bg-[#062453] text-[#DCEEFF]'
+                            ? 'bg-[var(--accent-glow)] text-[var(--accent-secondary)]'
+                            : 'bg-[var(--bg-well)] text-[var(--text-secondary)]'
                       }`}
                     >
                       {isEmergency && <AlertTriangle className="h-3 w-3" aria-hidden="true" />}
@@ -129,27 +129,27 @@ export function UpdatesPage() {
 
                     <time
                       dateTime={item.updatedAt}
-                      className="font-[family-name:var(--font-mono)] text-xs text-[#93B4D8]"
+                      className="font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]"
                     >
                       {formatIstDateTime(item.updatedAt)}
                     </time>
                   </div>
 
-                  <h2 className="mt-3 font-[family-name:var(--font-display)] text-xl font-semibold text-[#F7FAFF]">
+                  <h2 className="mt-3 font-[family-name:var(--font-display)] text-xl font-semibold text-[var(--text-primary)]">
                     {item.title}
                   </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#93B4D8]">{item.body}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{item.body}</p>
 
                   {(isEmergency || isPinned) && (
-                    <div className="mt-4 flex items-center justify-end border-t border-[#DCEEFF]/10 pt-3">
+                    <div className="mt-4 flex items-center justify-end border-t border-[var(--border-hairline)] pt-3">
                       <button
                         type="button"
                         onClick={() => handleAcknowledge(item.id)}
                         disabled={isAck}
-                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs ${
+                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs transition-colors ${
                           isAck
-                            ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                            : 'border border-[#00C8F5]/45 text-[#00C8F5] hover:bg-[#0878F9]/20'
+                            ? 'border border-[var(--state-success)]/40 bg-[var(--state-success)]/10 text-[var(--state-success)]'
+                            : 'border border-[var(--border-strong)] text-[var(--accent-secondary)] hover:bg-[var(--bg-well)]'
                         }`}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />

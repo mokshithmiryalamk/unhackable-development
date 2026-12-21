@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { AboutSection } from '@/components/sections/AboutSection';
-import { AnnouncementTicker } from '@/components/sections/AnnouncementTicker';
-import { EventOverviewSection } from '@/components/sections/EventOverviewSection';
 import { HeroSection } from '@/components/sections/HeroSection';
-import { HomePortalPreviewSection } from '@/components/sections/HomePortalPreviewSection';
 import { HowToParticipateSection } from '@/components/sections/HowToParticipateSection';
 import { PrizesSection } from '@/components/sections/PrizesSection';
 import { TracksSection } from '@/components/sections/TracksSection';
-import { KineticMarquee } from '@/components/shared/KineticMarquee';
 import { SectionContainer } from '@/components/shared/SectionContainer';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import type { TrackSlug } from '@/types/portal';
@@ -52,16 +48,6 @@ export function HomePage() {
         <HeroSection activeTrack={activeTrack} scrollProgress={scrollProgress} />
       </SectionContainer>
 
-      <KineticMarquee />
-
-      <SectionContainer
-        id="announcements-ticker"
-        visible={sectionVisibility.announcements}
-        sectionName="Announcement Ticker"
-      >
-        <AnnouncementTicker />
-      </SectionContainer>
-
       {error && (
         <div
           role="status"
@@ -72,14 +58,6 @@ export function HomePage() {
           </div>
         </div>
       )}
-
-      <SectionContainer
-        id="overview-section"
-        visible={sectionVisibility.status || sectionVisibility.countdown}
-        sectionName="Event Overview"
-      >
-        <EventOverviewSection />
-      </SectionContainer>
 
       <SectionContainer
         id="about-section"
@@ -111,14 +89,6 @@ export function HomePage() {
         sectionName="Prizes"
       >
         <PrizesSection />
-      </SectionContainer>
-
-      <SectionContainer
-        id="portal-preview-section"
-        visible={true}
-        sectionName="Portal Directory"
-      >
-        <HomePortalPreviewSection />
       </SectionContainer>
     </PublicLayout>
   );

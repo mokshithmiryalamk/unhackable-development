@@ -36,24 +36,24 @@ export function FaqPage() {
               return (
                 <div
                   key={faq.id}
-                  className="rounded-xl border border-[#DCEEFF]/12 bg-[#03122E]"
+                  className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenId(isOpen ? null : faq.id)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-[#F7FAFF]"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-medium text-[var(--text-primary)]"
                   >
                     <span>{faq.question}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#00C8F5] transition-transform ${
+                      className={`h-4 w-4 shrink-0 text-[var(--accent-secondary)] transition-transform ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                       aria-hidden="true"
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-[#DCEEFF]/10 px-5 py-4 text-sm leading-relaxed text-[#93B4D8]">
+                    <div className="border-t border-[var(--border-hairline)] px-5 py-4 text-sm leading-relaxed text-[var(--text-secondary)]">
                       {faq.answer}
                     </div>
                   )}

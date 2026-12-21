@@ -4,50 +4,42 @@ interface PageHeaderProps {
   description: string;
 }
 
+/**
+ * Editorial page masthead using the same obsidian/steel/sapphire tokens,
+ * display typography and quiet dot-grid atmosphere as the landing hero.
+ */
 export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
   return (
-    <div className="relative overflow-hidden border-b border-[#DCEEFF]/12 bg-[#020817] py-12 sm:py-16">
-      {/* Subtle atmospheric glow + restrained fiber-optic SVG accent */}
+    <header className="relative overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{ background: 'var(--gradient-stage-beam)' }}
+        className="dot-matrix pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_88%)]"
       />
-      <svg
+      <div
         aria-hidden="true"
-        viewBox="0 0 1440 180"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-45"
-        fill="none"
-      >
-        <path
-          d="M-60 145 C 260 65, 580 165, 920 95 C 1140 50, 1300 95, 1500 60"
-          stroke="#0878F9"
-          strokeOpacity="0.35"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M-60 162 C 300 95, 620 175, 960 112 C 1180 72, 1320 118, 1500 84"
-          stroke="#00C8F5"
-          strokeOpacity="0.28"
-          strokeWidth="1.1"
-        />
-      </svg>
+        className="pointer-events-none absolute -top-24 right-[-8%] h-72 w-72 rounded-full bg-[var(--accent-glow)] blur-3xl"
+      />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-start gap-3">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00C8F5]" aria-hidden="true" />
-          <span className="font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.2em] text-[#00C8F5] uppercase">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16 lg:px-8">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-[var(--accent-pulse)]"
+            aria-hidden="true"
+          />
+          <span className="font-[family-name:var(--font-mono)] text-[11px] font-medium tracking-[0.2em] text-[var(--accent-secondary)] uppercase">
             {eyebrow}
           </span>
         </div>
-        <h1 className="mt-3 font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-[#F7FAFF] sm:text-5xl">
-          {title}
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#DCEEFF]/85 sm:text-lg">
-          {description}
-        </p>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-8">
+          <h1 className="font-[family-name:var(--font-display)] text-4xl leading-[0.96] font-semibold tracking-[-0.04em] text-[var(--text-primary)] sm:text-5xl lg:col-span-7 lg:text-6xl">
+            {title}
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base lg:col-span-5">
+            {description}
+          </p>
+        </div>
       </div>
-    </div>
+    </header>
   );
 }

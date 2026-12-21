@@ -12,6 +12,8 @@ import { EventCountdown } from '@/components/sections/EventCountdown';
 import { SignalStreamStage } from '@/components/three/SignalStreamStage';
 import { ShareEventButton } from '@/components/shared/ShareEventButton';
 import { StatusBadge } from '@/components/shared/StatusBadge';
+import { MagneticButton } from '@/components/shared/MagneticButton';
+import { TextDecode } from '@/components/shared/TextDecode';
 import { ROUTES } from '@/config/routes';
 import { useLiveEventState } from '@/hooks/useLiveEventState';
 import { usePortalTheme } from '@/hooks/usePortalTheme';
@@ -32,24 +34,28 @@ export function HeroSection({
   const hasExternalReg = Boolean(registration?.externalUrl && registration?.buttonVisible);
 
   const primaryCta = hasExternalReg ? (
-    <a
-      href={registration.externalUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] shadow-lg shadow-[#0878F9]/25 transition hover:bg-[#00C8F5] hover:text-[#020817] sm:w-auto"
-    >
-      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-      <span>Register Your Team</span>
-      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-    </a>
+    <MagneticButton className="w-full sm:w-auto">
+      <a
+        href={registration.externalUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] shadow-lg shadow-[#0878F9]/30 transition hover:bg-[#00C8F5] hover:text-[#020817] hover:shadow-[#00C8F5]/35 sm:w-auto"
+      >
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        <span>Register Your Team</span>
+        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+      </a>
+    </MagneticButton>
   ) : (
-    <Link
-      to={ROUTES.REGISTER_STATUS}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] shadow-lg shadow-[#0878F9]/25 transition hover:bg-[#00C8F5] hover:text-[#020817] sm:w-auto"
-    >
-      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-      <span>Registration Info</span>
-    </Link>
+    <MagneticButton className="w-full sm:w-auto">
+      <Link
+        to={ROUTES.REGISTER_STATUS}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0878F9] px-5 py-3 text-sm font-semibold text-[#F7FAFF] shadow-lg shadow-[#0878F9]/30 transition hover:bg-[#00C8F5] hover:text-[#020817] sm:w-auto"
+      >
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        <span>Registration Info</span>
+      </Link>
+    </MagneticButton>
   );
 
   return (
@@ -101,7 +107,7 @@ export function HeroSection({
           id="hero-title"
           className="mt-2 font-[family-name:var(--font-display)] text-[clamp(2.35rem,12vw,10.2rem)] leading-[0.84] font-bold tracking-[-0.048em] text-[#F7FAFF] select-none"
         >
-          UNHACKABLE
+          <TextDecode text="UNHACKABLE" />
         </h1>
 
         <div className="mt-1.5 flex items-center justify-center gap-3 sm:mt-2">

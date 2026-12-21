@@ -193,6 +193,17 @@ html.light .text-\[\#B8C4D9\] {
   color: #334155 !important;
 }
 
+/* Liquid circular theme wipe (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
 html.light .bg-\[\#020817\],
 html.light .bg-\[\#020817\]\/98,
 html.light .bg-\[\#020817\]\/92,

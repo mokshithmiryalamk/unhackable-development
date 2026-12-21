@@ -1,11 +1,11 @@
-import { createContext } from 'react';
+import { createContext, type MouseEvent } from 'react';
 
 export type PortalTheme = 'dark' | 'light';
 
 export interface ThemeContextValue {
   theme: PortalTheme;
   lowDataMode: boolean;
-  toggleTheme: () => void;
+  toggleTheme: (event?: MouseEvent<HTMLElement>) => void;
   setTheme: (next: PortalTheme) => void;
   toggleLowDataMode: () => void;
 }

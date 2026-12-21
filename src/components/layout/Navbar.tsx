@@ -296,7 +296,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
 
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(e) => toggleTheme(e)}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             className="inline-flex rounded-md border border-[#DCEEFF]/15 bg-[#03122E]/80 p-2 text-[#93B4D8] hover:border-[#00C8F5]/50 hover:text-[#F7FAFF]"
           >

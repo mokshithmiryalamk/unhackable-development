@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import { SignalStreamStage } from '@/components/three/SignalStreamStage';
 import { ROUTES } from '@/config/routes';
@@ -95,16 +96,22 @@ export function TracksSection({
                     role="tab"
                     aria-selected={selected}
                     onClick={() => handleSelect(track.slug)}
-                    className={`group flex min-h-[56px] w-full items-center justify-between gap-4 py-4 pr-2 text-left transition ${
-                      selected
-                        ? 'border-l-2 border-[#00C8F5] pl-4 text-[#F7FAFF]'
-                        : 'pl-4 text-[#93B4D8] hover:text-[#F7FAFF]'
+                    className={`group relative flex min-h-[56px] w-full items-center justify-between gap-4 overflow-hidden px-4 py-4 text-left transition-colors ${
+                      selected ? 'text-[#F7FAFF]' : 'text-[#93B4D8] hover:text-[#F7FAFF]'
                     }`}
                   >
-                    <div className="flex items-baseline gap-4">
+                    {selected && (
+                      <motion.span
+                        layoutId="active-track-pill"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-0 border-l-2 border-[#00E5FF] bg-white/[0.045]"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-baseline gap-4">
                       <span
                         className={`font-[family-name:var(--font-mono)] text-xs font-semibold ${
-                          selected ? 'text-[#00C8F5]' : 'text-[#93B4D8]/70'
+                          selected ? 'text-[#00E5FF]' : 'text-[#93B4D8]/70'
                         }`}
                       >
                         0{idx + 1}
@@ -113,7 +120,7 @@ export function TracksSection({
                         {track.name}
                       </span>
                     </div>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-wider uppercase">
+                    <span className="relative z-10 font-[family-name:var(--font-mono)] text-[10px] tracking-wider uppercase">
                       {selected ? 'Active' : 'Explore'}
                     </span>
                   </button>

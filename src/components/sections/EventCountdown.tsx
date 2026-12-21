@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarClock, PauseCircle } from 'lucide-react';
+import { RollingDigits } from '@/components/shared/RollingDigits';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { computeMultiStageTimer } from '@/utils/countdown';
 import { formatIstDateTime } from '@/utils/format';
@@ -69,7 +70,7 @@ export function EventCountdown({ compact = false }: EventCountdownProps) {
               className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-2.5 text-center"
             >
               <div className="font-[family-name:var(--font-mono)] text-xl font-bold tracking-tight text-[#F7FAFF] tabular-nums sm:text-2xl">
-                {String(u.value).padStart(2, '0')}
+                <RollingDigits value={String(u.value).padStart(2, '0')} />
               </div>
               <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[9px] tracking-[0.16em] text-[#94A3B8] uppercase">
                 {u.label}

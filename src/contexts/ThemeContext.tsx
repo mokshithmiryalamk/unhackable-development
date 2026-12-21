@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -56,9 +57,55 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+  const toggleTheme = useCallback(
+    (event?: MouseEvent<HTMLElement>) => {
+      const nextTheme: PortalTheme = theme === 'dark' ? 'light' : 'dark';
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const doc = document as Document & {
+        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+      };
+
+      if (prefersReduced || typeof doc.startViewTransition !== 'function') {
+        setThemeState(nextTheme);
+        return;
+      }
+
+      const x = event?.clientX ?? window.innerWidth * 0.85;
+      const y = event?.clientY ?? 36;
+      const maxRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
+
+      const transition = doc.startViewTransition(() => {
+        const root = document.documentElement;
+        root.dataset.theme = nextTheme;
+        root.classList.toggle('dark', nextTheme === 'dark');
+        root.classList.toggle('light', nextTheme === 'light');
+        setThemeState(nextTheme);
+      });
+
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 520,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      });
+    },
+    [theme],
+  );
 
   const toggleLowDataMode = useCallback(() => {
     setLowDataMode((prev) => !prev);

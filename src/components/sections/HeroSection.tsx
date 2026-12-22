@@ -27,10 +27,10 @@ export function HeroSection({
     <section
       id="hero"
       aria-labelledby="hero-title"
-      className="relative flex min-h-[calc(100svh-4.75rem)] flex-col justify-between overflow-hidden bg-[var(--bg-canvas)] pt-10 pb-4 sm:pt-14 sm:pb-6"
+      className="relative flex flex-col justify-between overflow-hidden bg-[var(--bg-canvas)] pt-7 pb-6 sm:pt-12 lg:min-h-[calc(100svh-4.75rem)] lg:pt-14 lg:pb-6"
     >
-      {/* Full-bleed stippled point-cloud terrain & Aegis sentinel crest */}
-      <div className="pointer-events-none absolute inset-0 z-0">
+      {/* Full-bleed stippled point-cloud terrain & Aegis sentinel crest (Desktop only — never overlaps mobile text) */}
+      <div className="pointer-events-none absolute inset-0 z-0 hidden lg:block">
         <SignalStreamStage
           activeTrack={activeTrack}
           viewMode="hero"
@@ -40,10 +40,10 @@ export function HeroSection({
         />
       </div>
 
-      {/* Subtle directional vignette protecting left editorial copy */}
+      {/* Subtle directional vignette protecting left editorial copy (Desktop only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1]"
+        className="pointer-events-none absolute inset-0 z-[1] hidden lg:block"
         style={{
           background:
             theme === 'light'
@@ -53,7 +53,7 @@ export function HeroSection({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-32"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-32 lg:block"
         style={{
           background: 'linear-gradient(to top, var(--bg-canvas), transparent)',
         }}
@@ -64,27 +64,27 @@ export function HeroSection({
         <div className="max-w-2xl">
           <h1
             id="hero-title"
-            className="font-[family-name:var(--font-display)] text-[clamp(2.9rem,8.2vw,6.2rem)] leading-[0.94] font-semibold tracking-[-0.04em] text-[var(--text-primary)]"
+            className="font-[family-name:var(--font-display)] text-[clamp(2.35rem,11vw,6.2rem)] leading-[0.95] font-semibold tracking-[-0.04em] text-[var(--text-primary)]"
           >
             UNHACKABLE
-            <span className="mt-2 block text-[clamp(1.75rem,4vw,3.1rem)] font-medium tracking-[-0.03em] text-[var(--text-muted)]">
+            <span className="mt-2 block text-[clamp(1.45rem,5.2vw,3.1rem)] font-medium tracking-[-0.03em] text-[var(--text-muted)]">
               Security built for{' '}
               <span className="text-[var(--text-primary)]">real-world scale.</span>
             </span>
           </h1>
 
-          <p className="mt-6 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+          <p className="mt-5 max-w-lg text-sm leading-relaxed text-[var(--text-secondary)] sm:mt-6 sm:text-base">
             {event.institution} presents a {event.durationHours}-hour national cybersecurity,
             networking, and AI hackathon at {venue.campusName}.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             {hasExternalReg ? (
               <a
                 href={registration.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90 sm:w-auto"
               >
                 <span>&gt;_ Register Team</span>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function HeroSection({
             ) : (
               <Link
                 to={ROUTES.REGISTER_STATUS}
-                className="inline-flex items-center gap-2 bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90 sm:w-auto"
               >
                 <span>&gt;_ Registration Info</span>
               </Link>
@@ -100,7 +100,7 @@ export function HeroSection({
 
             <Link
               to={ROUTES.CHALLENGES}
-              className="inline-flex items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)]/80 px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.1em] text-[var(--text-primary)] uppercase backdrop-blur-sm transition-colors hover:bg-[var(--bg-surface-2)]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)]/80 px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-medium tracking-[0.1em] text-[var(--text-primary)] uppercase backdrop-blur-sm transition-colors hover:bg-[var(--bg-surface-2)] sm:w-auto"
             >
               <span>[ Explore Domains ]</span>
             </Link>
@@ -110,11 +110,22 @@ export function HeroSection({
           <div className="mt-5">
             <EventCountdown compact />
           </div>
+
+          {/* Dedicated clean 3D globe frame on mobile/tablet — zero text blending */}
+          <div className="relative mt-6 h-[240px] w-full overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/40 sm:h-[300px] lg:hidden">
+            <SignalStreamStage
+              activeTrack={activeTrack}
+              viewMode="hero"
+              scrollProgress={scrollProgress}
+              theme={theme}
+              lowDataMode={lowDataMode}
+            />
+          </div>
         </div>
       </div>
 
       {/* Quiet Bottom Hairline Facts Bar */}
-      <div className="relative z-10 mx-auto mt-16 w-full max-w-7xl px-4 pb-2 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto mt-10 w-full max-w-7xl px-4 pb-2 sm:mt-14 sm:px-6 lg:mt-16 lg:px-8">
         <div className="grid grid-cols-2 gap-8 border-t border-[var(--border-hairline)] pt-6 sm:grid-cols-4">
           <div>
             <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-[var(--text-muted)] uppercase">

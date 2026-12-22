@@ -1,4 +1,4 @@
-import { FlaskConical, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { appEnv } from '@/config/env';
 
 export function ReviewPreviewBanner() {
@@ -16,10 +16,6 @@ export function ReviewPreviewBanner() {
           <strong className="font-semibold text-[var(--text-primary)]">UNHACKABLE 2027</strong>
           <span className="mx-1.5 opacity-40">·</span>
           <span>Registrations are OPEN · 23 January 2027 · KLH University, Aziz Nagar</span>
-        </span>
-        <span className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[9px] tracking-wider text-[var(--accent-secondary)] uppercase">
-          <FlaskConical className="h-2.5 w-2.5" aria-hidden="true" />
-          Preview Mode
         </span>
       </div>
     </div>

@@ -12,7 +12,6 @@ import HomePage from '@/pages/public/HomePage';
 const AboutPage = lazy(() => import('@/pages/public/AboutPage'));
 const LiveHubPage = lazy(() => import('@/pages/public/LiveHubPage'));
 const SchedulePage = lazy(() => import('@/pages/public/SchedulePage'));
-const DayGuidePage = lazy(() => import('@/pages/public/DayGuidePage'));
 const TeamsPage = lazy(() => import('@/pages/public/TeamsPage'));
 const SelectionsPage = lazy(() => import('@/pages/public/SelectionsPage'));
 const AnnouncementsHubPage = lazy(() => import('@/pages/public/AnnouncementsHubPage'));
@@ -59,7 +58,6 @@ export function App() {
                   <Route path={ROUTES.ABOUT} element={<AboutPage />} />
                   <Route path={ROUTES.LIVE} element={<LiveHubPage />} />
                   <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
-                  <Route path={ROUTES.DAY_GUIDE} element={<DayGuidePage />} />
                   <Route path={ROUTES.TEAMS} element={<TeamsPage />} />
                   <Route path={ROUTES.SELECTIONS} element={<SelectionsPage />} />
                   <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsHubPage />} />

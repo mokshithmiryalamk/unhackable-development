@@ -55,7 +55,6 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-xs">
               <li><Link to={ROUTES.HOME} className="hover:text-[var(--text-primary)]">Overview</Link></li>
               <li><Link to={ROUTES.LIVE} className="hover:text-[var(--text-primary)]">Live Hub</Link></li>
-              <li><Link to={ROUTES.DAY_GUIDE} className="hover:text-[var(--text-primary)]">Day Guide</Link></li>
               <li><Link to={ROUTES.SCHEDULE} className="hover:text-[var(--text-primary)]">24h Schedule</Link></li>
               <li><Link to={ROUTES.TEAMS} className="hover:text-[var(--text-primary)]">Teams</Link></li>
               <li><Link to={ROUTES.SELECTIONS} className="hover:text-[var(--text-primary)]">Selected Teams</Link></li>

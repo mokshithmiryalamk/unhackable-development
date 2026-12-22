@@ -3,41 +3,58 @@ import { Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
-  ChevronDown,
+  Cpu,
   Menu,
   Moon,
+  Network,
+  Shield,
   Sun,
   X,
 } from 'lucide-react';
 import { NotificationCentre } from '@/components/shared/NotificationCentre';
-import { NOTICE_GROUPS } from '@/config/announcementCategories';
 import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 import { usePortalTheme } from '@/hooks/usePortalTheme';
+import type { TrackSlug } from '@/types/portal';
 
-type MenuKey = 'event' | 'teams' | 'notices';
-
-interface NavLinkItem {
+const DOMAIN_ITEMS: Array<{
+  slug: TrackSlug;
   label: string;
-  description: string;
+  shortLabel: string;
+  tagline: string;
   to: string;
-}
-
-const EVENT_LINKS: NavLinkItem[] = [
-  { label: 'Day Guide', description: 'Hour-by-hour run of show and timings', to: ROUTES.DAY_GUIDE },
-  { label: 'Full Schedule', description: 'Bookmark sessions and export .ics', to: ROUTES.SCHEDULE },
-  { label: 'Venue Guide', description: 'Campus, desks and directions', to: ROUTES.VENUE },
-  { label: 'Guidelines & Rules', description: 'Eligibility, rubric and handbooks', to: ROUTES.GUIDELINES },
-  { label: 'About', description: 'Mission, tracks and organizers', to: ROUTES.ABOUT },
+  Icon: typeof Shield;
+}> = [
+  {
+    slug: 'cybersecurity',
+    label: 'Cybersecurity',
+    shortLabel: 'Cybersecurity',
+    tagline: 'Defense, AppSec & resilience',
+    to: `${ROUTES.CHALLENGES}?track=cybersecurity`,
+    Icon: Shield,
+  },
+  {
+    slug: 'networking',
+    label: 'Networking',
+    shortLabel: 'Networking',
+    tagline: 'Zero-trust routing & protocols',
+    to: `${ROUTES.CHALLENGES}?track=networking`,
+    Icon: Network,
+  },
+  {
+    slug: 'artificial-intelligence',
+    label: 'Artificial Intelligence',
+    shortLabel: 'AI',
+    tagline: 'Anomaly detection & secure AI',
+    to: `${ROUTES.CHALLENGES}?track=artificial-intelligence`,
+    Icon: Cpu,
+  },
 ];
 
 const NAV_ITEM =
-  'relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 font-[family-name:var(--font-display)] text-[13px] font-semibold tracking-[0.08em] uppercase transition-colors';
+  'relative inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-[family-name:var(--font-display)] text-[13px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap transition-colors';
 const ICON_BTN =
-  'inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white';
-
-const NAV_GLOW_CLASS =
-  'pointer-events-none absolute -top-3 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-b-full bg-[#34D399] shadow-[0_0_10px_1px_rgba(52,211,153,0.55)]';
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white';
 
 export function Navbar() {
   const { snapshot } = usePortalContent();
@@ -46,8 +63,7 @@ export function Navbar() {
   const prefersReducedMotion = useReducedMotion();
   const location = useLocation();
 
-  const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrolled, setScrolled] = useState(
     () => typeof window !== 'undefined' && window.scrollY > 12,
   );
@@ -58,37 +74,10 @@ export function Navbar() {
   );
   const hasExternalReg = Boolean(registration?.externalUrl && registration?.buttonVisible);
 
-  const teamsLinks: NavLinkItem[] = [
-    { label: 'Teams', description: 'Directory of participating teams', to: ROUTES.TEAMS },
-    { label: 'Selected Teams', description: 'Round-wise shortlists and finalists', to: ROUTES.SELECTIONS },
-    ...(sectionVisibility.results
-      ? [{ label: 'Results', description: 'Final winners and standings', to: ROUTES.RESULTS }]
-      : []),
-  ];
-
-  const noticesLinks: NavLinkItem[] = [
-    { label: 'All Updates', description: 'Priority feed with pinned and emergency alerts', to: ROUTES.UPDATES },
-    ...NOTICE_GROUPS.map((group) => ({
-      label: group.label,
-      description: group.description,
-      to: `${ROUTES.ANNOUNCEMENTS}/${group.slug}`,
-    })),
-  ];
-
-  const isGroupActive = (key: MenuKey) => {
-    if (key === 'event') {
-      return [ROUTES.DAY_GUIDE, ROUTES.SCHEDULE, ROUTES.VENUE, ROUTES.GUIDELINES, ROUTES.ABOUT].includes(
-        location.pathname as never,
-      );
-    }
-    if (key === 'teams') {
-      return [ROUTES.TEAMS, ROUTES.SELECTIONS, ROUTES.RESULTS].includes(location.pathname as never);
-    }
-    if (key === 'notices') {
-      return location.pathname === ROUTES.UPDATES || location.pathname.startsWith(ROUTES.ANNOUNCEMENTS);
-    }
-    return false;
-  };
+  const activeTrackParam =
+    location.pathname === ROUTES.CHALLENGES
+      ? new URLSearchParams(location.search).get('track')
+      : null;
 
   useEffect(() => {
     let rafId = 0;
@@ -110,122 +99,88 @@ export function Navbar() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setOpenMenu(null);
-        setMobileOpen(false);
-      }
-    };
-    const onPointerDown = (e: MouseEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-        setMobileOpen(false);
+        setDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onPointerDown);
-    };
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const toggleMenu = (key: MenuKey) => {
-    setOpenMenu((prev) => (prev === key ? null : key));
-  };
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [drawerOpen]);
 
-  const glow = (
-    <motion.span
-      layoutId="nav-glow"
-      aria-hidden="true"
-      transition={
-        prefersReducedMotion
-          ? { duration: 0 }
-          : { type: 'spring', stiffness: 420, damping: 34 }
-      }
-      className={NAV_GLOW_CLASS}
-    />
-  );
+  const hasPublishedTeams = (snapshot.publicTeams ?? []).some((t) => t.published);
+  const hasPublishedResults =
+    sectionVisibility.results && snapshot.results.some((r) => r.published);
 
-  const renderDropdown = (key: MenuKey, label: string, links: NavLinkItem[], columns = 2) => {
-    const active = isGroupActive(key);
-    const open = openMenu === key;
-    return (
-      <div className="relative">
-        {active && glow}
-        <button
-          type="button"
-          onClick={() => toggleMenu(key)}
-          aria-expanded={open}
-          aria-haspopup="true"
-          aria-current={active ? 'page' : undefined}
-          className={`${NAV_ITEM} ${
-            open || active ? 'text-white' : 'text-white/55 hover:text-white'
-          }`}
-        >
-          <span>{label}</span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-        </button>
-
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              initial={prefersReducedMotion ? false : { opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className={`absolute top-full left-0 mt-3 rounded-2xl border border-white/10 bg-[#0B0D12]/95 p-2 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
-                columns === 2 ? 'grid w-[430px] grid-cols-2 gap-1' : 'grid w-[250px] gap-1'
-              }`}
-            >
-              {links.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={() => setOpenMenu(null)}
-                  className="flex flex-col gap-0.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[0.07]"
-                >
-                  <span className="text-[13px] font-medium text-white">
-                    {link.label}
-                  </span>
-                  <span className="text-[11px] leading-snug text-white/50">
-                    {link.description}
-                  </span>
-                </Link>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    );
-  };
-
-  const isHomeActive = location.pathname === ROUTES.HOME;
-  const isLiveActive = location.pathname === ROUTES.LIVE;
+  const drawerGroups = [
+    {
+      title: 'Event',
+      links: [
+        { label: 'Home', to: ROUTES.HOME },
+        { label: 'Full Schedule', to: ROUTES.SCHEDULE },
+        { label: 'Announcements', to: ROUTES.UPDATES },
+        { label: 'Venue Guide', to: ROUTES.VENUE },
+        { label: 'Guidelines & Rules', to: ROUTES.GUIDELINES },
+        { label: 'About', to: ROUTES.ABOUT },
+        {
+          label: hasEmergency ? 'Live Hub (Alert)' : 'Live Hub',
+          to: ROUTES.LIVE,
+        },
+      ],
+    },
+    ...(hasPublishedTeams || hasPublishedResults
+      ? [
+          {
+            title: 'Teams',
+            links: [
+              ...(hasPublishedTeams
+                ? [
+                    { label: 'Teams Directory', to: ROUTES.TEAMS },
+                    { label: 'Selected Teams', to: ROUTES.SELECTIONS },
+                  ]
+                : []),
+              ...(hasPublishedResults ? [{ label: 'Results', to: ROUTES.RESULTS }] : []),
+            ],
+          },
+        ]
+      : []),
+    {
+      title: 'More',
+      links: [
+        { label: 'Check Registration', to: ROUTES.REGISTER_STATUS },
+        { label: 'Participant Sign In', to: ROUTES.LOGIN },
+        { label: 'FAQs', to: ROUTES.FAQ },
+        { label: 'Support Centre', to: ROUTES.SUPPORT },
+      ],
+    },
+  ];
 
   return (
     <header
       ref={headerRef}
       className={`sticky z-50 transition-[top,padding] duration-300 ease-out ${
-        scrolled ? 'top-3 px-3 sm:px-4' : 'top-0 px-0'
+        scrolled ? 'top-3 px-3 sm:px-4' : 'top-0 bg-[#0B0D12] border-b border-white/10 px-0'
       }`}
     >
       <div
         className={`mx-auto flex h-16 w-full items-center justify-between gap-2 text-white transition-[max-width,border-radius,padding,box-shadow,border-color,background-color] duration-300 ease-out ${
           scrolled
-            ? 'max-w-5xl rounded-full border border-white/10 bg-[#0B0D12]/95 px-2.5 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-4'
-            : 'max-w-[100vw] rounded-none border-x-0 border-t-0 border-b border-white/10 bg-[#0B0D12] px-4 shadow-none sm:px-6 lg:px-8'
+            ? 'max-w-5xl rounded-full border border-white/10 bg-[#0B0D12]/95 px-3 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-5'
+            : 'max-w-7xl rounded-none border-x-0 border-t-0 border-b border-white/10 bg-[#0B0D12] px-4 shadow-none sm:px-6 lg:px-8'
         }`}
       >
         {/* Brand */}
         <Link
           to={ROUTES.HOME}
-          onClick={() => {
-            setOpenMenu(null);
-            setMobileOpen(false);
-          }}
-          className="flex shrink-0 items-center gap-2 pl-2 font-[family-name:var(--font-mono)] text-xs sm:text-sm"
+          onClick={() => setDrawerOpen(false)}
+          className="flex shrink-0 items-center gap-2 pl-1 font-[family-name:var(--font-mono)] text-xs sm:pl-2 sm:text-sm"
         >
           <span className="font-bold text-[var(--accent-pulse)]" aria-hidden="true">
             &gt;_
@@ -236,49 +191,44 @@ export function Navbar() {
           <span className="hidden text-[11px] text-white/45 min-[420px]:inline">//27</span>
         </Link>
 
-        {/* Desktop navigation */}
-        <nav aria-label="Primary Navigation" className="hidden items-center gap-0.5 lg:flex">
-          <Link
-            to={ROUTES.HOME}
-            onClick={() => {
-              setOpenMenu(null);
-              setMobileOpen(false);
-            }}
-            aria-current={isHomeActive ? 'page' : undefined}
-            className={`${NAV_ITEM} ${isHomeActive ? 'text-white' : 'text-white/55 hover:text-white'}`}
-          >
-            {isHomeActive && glow}
-            <span>Home</span>
-          </Link>
-
-          {renderDropdown('event', 'Event', EVENT_LINKS, 2)}
-          {renderDropdown('teams', 'Teams', teamsLinks, 2)}
-          {renderDropdown('notices', 'Notices', noticesLinks, 2)}
-
-          <Link
-            to={ROUTES.LIVE}
-            onClick={() => {
-              setOpenMenu(null);
-              setMobileOpen(false);
-            }}
-            aria-current={isLiveActive ? 'page' : undefined}
-            className={`${NAV_ITEM} ${isLiveActive ? 'text-white' : 'text-white/55 hover:text-white'}`}
-          >
-            {isLiveActive && glow}
-            <span className={hasEmergency ? 'text-red-400' : 'text-[var(--accent-pulse)]'} aria-hidden="true">
-              ::
-            </span>
-            <span>Live</span>
-          </Link>
+        {/* Desktop navigation — ONLY the 3 domains */}
+        <nav aria-label="Competition Domains" className="hidden items-center gap-1 lg:flex">
+          {DOMAIN_ITEMS.map((domain) => {
+            const active = activeTrackParam === domain.slug;
+            return (
+              <Link
+                key={domain.slug}
+                to={domain.to}
+                aria-current={active ? 'page' : undefined}
+                className={`${NAV_ITEM} ${
+                  active ? 'text-white' : 'text-white/60 hover:text-white'
+                }`}
+              >
+                <span>{domain.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="nav-domain-indicator"
+                    aria-hidden="true"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 34 }
+                    }
+                    className="pointer-events-none absolute bottom-1 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-full bg-[#34D399] shadow-[0_0_10px_1px_rgba(52,211,153,0.6)]"
+                  />
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Right utilities */}
+        {/* Right utilities + universal hamburger */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={(e) => toggleTheme(e)}
-            aria-label={theme === 'dark' ? 'Switch to daylight light theme' : 'Switch to dark theme'}
-            className={ICON_BTN}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className={`hidden sm:inline-flex ${ICON_BTN}`}
           >
             {theme === 'dark' ? (
               <Sun className="h-3.5 w-3.5" aria-hidden="true" />
@@ -294,7 +244,7 @@ export function Navbar() {
               href={registration.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-1 hidden h-9 items-center gap-1.5 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.1em] text-white uppercase transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
+              className="ml-0.5 hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.08em] text-white uppercase whitespace-nowrap transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
             >
               <span>Register</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -302,7 +252,7 @@ export function Navbar() {
           ) : (
             <Link
               to={ROUTES.REGISTER_STATUS}
-              className="ml-1 hidden h-9 items-center gap-1.5 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.1em] text-white uppercase transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
+              className="ml-0.5 hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.08em] text-white uppercase whitespace-nowrap transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
             >
               <span>Status</span>
             </Link>
@@ -310,93 +260,151 @@ export function Navbar() {
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileOpen}
-            className={`${ICON_BTN} lg:hidden`}
+            onClick={() => setDrawerOpen((prev) => !prev)}
+            aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={drawerOpen}
+            className={ICON_BTN}
           >
-            {mobileOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+            {drawerOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile slide-down menu */}
+      {/* Slide-out Navigation Drawer (Desktop & Mobile) */}
       <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.16 }}
-            className={`mt-2 rounded-2xl border border-white/10 bg-[#0B0D12]/95 text-white shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl lg:hidden ${
-              scrolled ? 'mx-auto max-w-5xl' : 'mx-3 sm:mx-4'
-            }`}
-          >
-            <div className="space-y-5 px-4 py-4">
-              {[
-                { title: 'Event', links: EVENT_LINKS },
-                { title: 'Teams', links: teamsLinks },
-                { title: 'Notices', links: noticesLinks },
-              ].map((section) => (
-                <div key={section.title}>
+        {drawerOpen && (
+          <>
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setDrawerOpen(false)}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs"
+              aria-hidden="true"
+            />
+
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Site navigation menu"
+              initial={prefersReducedMotion ? false : { x: '100%' }}
+              animate={{ x: 0 }}
+              exit={prefersReducedMotion ? undefined : { x: '100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              className="fixed top-0 right-0 z-50 flex h-dvh w-full max-w-sm flex-col border-l border-white/10 bg-[#0B0D12] text-white shadow-2xl"
+            >
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
+                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.16em] text-white/70 uppercase">
+                  Navigation
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  aria-label="Close navigation menu"
+                  className={ICON_BTN}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+                {/* 3 Domains Featured Cards */}
+                <div>
                   <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-white/45 uppercase">
-                    {section.title}
+                    Competition Domains
                   </p>
-                  <div className="mt-2 grid grid-cols-2 gap-1.5">
-                    {section.links.map((link) => (
-                      <Link
-                        key={link.to}
-                        to={link.to}
-                        onClick={() => setMobileOpen(false)}
-                        className="rounded-lg px-2.5 py-2 text-xs text-white/65 transition-colors hover:bg-white/[0.07] hover:text-white"
-                      >
-                        {link.label}
-                      </Link>
-                    ))}
+                  <div className="mt-2.5 space-y-2">
+                    {DOMAIN_ITEMS.map((domain) => {
+                      const Icon = domain.Icon;
+                      const active = activeTrackParam === domain.slug;
+                      return (
+                        <Link
+                          key={domain.slug}
+                          to={domain.to}
+                          onClick={() => setDrawerOpen(false)}
+                          className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                            active
+                              ? 'border-[#34D399]/60 bg-[#34D399]/10 text-white'
+                              : 'border-white/10 bg-white/[0.03] text-white/85 hover:border-white/25 hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold">{domain.label}</p>
+                            <p className="truncate text-[11px] text-white/50">{domain.tagline}</p>
+                          </div>
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/40" aria-hidden="true" />
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    to={ROUTES.LIVE}
-                    onClick={() => setMobileOpen(false)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[11px] text-white/70 uppercase"
-                  >
-                    <span className={hasEmergency ? 'text-red-400' : 'text-[var(--accent-pulse)]'}>::</span>
-                    <span>Live</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={toggleLowDataMode}
-                    className="rounded-full border border-white/15 px-3 py-1.5 font-[family-name:var(--font-mono)] text-[10px] text-white/70 uppercase"
-                  >
-                    LOW_DATA={lowDataMode ? '1' : '0'}
-                  </button>
-                </div>
-                {hasExternalReg ? (
+                {/* Grouped Links */}
+                {drawerGroups.map((group) => (
+                  <div key={group.title}>
+                    <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-white/45 uppercase">
+                      {group.title}
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                      {group.links.map((link) => (
+                        <Link
+                          key={link.to}
+                          to={link.to}
+                          onClick={() => setDrawerOpen(false)}
+                          className="flex min-h-[42px] items-center rounded-lg px-2.5 py-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white"
+                        >
+                          {link.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Drawer Footer Utilities */}
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 px-5 py-4">
+                <button
+                  type="button"
+                  onClick={(e) => toggleTheme(e)}
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/15 px-3.5 font-[family-name:var(--font-mono)] text-[11px] text-white/80 uppercase hover:border-white/30"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleLowDataMode}
+                  className="min-h-[38px] rounded-full border border-white/15 px-3.5 font-[family-name:var(--font-mono)] text-[10px] text-white/75 uppercase hover:border-white/30"
+                >
+                  LOW_DATA={lowDataMode ? '1' : '0'}
+                </button>
+              </div>
+              {hasExternalReg && (
+                <div className="shrink-0 border-t border-white/10 px-5 pt-0 pb-4 sm:hidden">
                   <a
                     href={registration.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 font-[family-name:var(--font-mono)] text-xs font-semibold text-white uppercase"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.08em] text-white uppercase"
                   >
-                    <span>Register</span>
+                    <span>Register Team</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
-                ) : (
-                  <Link
-                    to={ROUTES.REGISTER_STATUS}
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-full bg-[#2563EB] px-4 py-2 font-[family-name:var(--font-mono)] text-xs font-semibold text-white uppercase"
-                  >
-                    Status
-                  </Link>
-                )}
-              </div>
-            </div>
-          </motion.div>
+                </div>
+              )}
+            </motion.aside>
+          </>
         )}
       </AnimatePresence>
     </header>

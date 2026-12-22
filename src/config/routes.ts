@@ -3,7 +3,6 @@ export const ROUTES = {
   ABOUT: '/about',
   LIVE: '/live',
   SCHEDULE: '/schedule',
-  DAY_GUIDE: '/day-guide',
   TEAMS: '/teams',
   SELECTIONS: '/selections',
   ANNOUNCEMENTS: '/announcements',

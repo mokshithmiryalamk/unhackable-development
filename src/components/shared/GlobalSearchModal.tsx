@@ -62,13 +62,6 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
         to: ROUTES.LIVE,
       },
       {
-        id: 'nav-day-guide',
-        category: 'Day Guide',
-        title: 'Event Day Guide',
-        snippet: 'Hour-by-hour run of show, timings, rooms and checkpoints.',
-        to: ROUTES.DAY_GUIDE,
-      },
-      {
         id: 'nav-venue',
         category: 'Venue',
         title: `${snapshot.venue.campusName} — ${snapshot.venue.institution}`,

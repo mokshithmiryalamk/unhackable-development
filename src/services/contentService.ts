@@ -1,6 +1,5 @@
 import { appEnv } from '@/config/env';
 import { PRELIMINARY_PORTAL_SNAPSHOT } from '@/data/mockPortalData';
-import { SAMPLE_PORTAL_SNAPSHOT } from '@/data/samplePortalData';
 import { cacheService } from '@/services/cacheService';
 import { getFirebaseRuntime, isFirebaseModeEnabled } from '@/services/firebaseClient';
 import type {
@@ -45,7 +44,7 @@ function filterPublishedContent(snapshot: PortalSnapshot): PortalSnapshot {
 
 const localContentProvider: ContentProvider = {
   async fetchPublicSnapshot(): Promise<PortalSnapshot> {
-    return filterPublishedContent(SAMPLE_PORTAL_SNAPSHOT);
+    return filterPublishedContent(PRELIMINARY_PORTAL_SNAPSHOT);
   },
 };
 

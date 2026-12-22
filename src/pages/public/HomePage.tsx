@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { AboutSection } from '@/components/sections/AboutSection';
 import { HeroSection } from '@/components/sections/HeroSection';
-import { HowToParticipateSection } from '@/components/sections/HowToParticipateSection';
-import { PrizesSection } from '@/components/sections/PrizesSection';
 import { TracksSection } from '@/components/sections/TracksSection';
 import { SectionContainer } from '@/components/shared/SectionContainer';
 import { usePortalContent } from '@/hooks/usePortalContent';
@@ -60,35 +57,11 @@ export function HomePage() {
       )}
 
       <SectionContainer
-        id="about-section"
-        visible={sectionVisibility.about}
-        sectionName="About"
-      >
-        <AboutSection />
-      </SectionContainer>
-
-      <SectionContainer
         id="tracks-section"
         visible={sectionVisibility.tracks}
         sectionName="Tracks"
       >
         <TracksSection activeTrack={activeTrack} onSelectTrack={setActiveTrack} />
-      </SectionContainer>
-
-      <SectionContainer
-        id="journey-section"
-        visible={true}
-        sectionName="How to Participate"
-      >
-        <HowToParticipateSection />
-      </SectionContainer>
-
-      <SectionContainer
-        id="prizes-section"
-        visible={sectionVisibility.prizes}
-        sectionName="Prizes"
-      >
-        <PrizesSection />
       </SectionContainer>
     </PublicLayout>
   );

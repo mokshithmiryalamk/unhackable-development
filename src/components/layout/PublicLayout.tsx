@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { WifiOff } from 'lucide-react';
-import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { GlobalSearchModal } from '@/components/shared/GlobalSearchModal';
 import { QuickAccessDock } from '@/components/shared/QuickAccessDock';
@@ -57,7 +56,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         {children}
       </motion.main>
 
-      <Footer />
       <QuickAccessDock />
       <GlobalSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>

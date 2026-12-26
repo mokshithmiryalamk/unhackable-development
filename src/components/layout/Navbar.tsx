@@ -52,9 +52,9 @@ const DOMAIN_ITEMS: Array<{
 ];
 
 const NAV_ITEM =
-  'relative inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-[family-name:var(--font-display)] text-[13px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap transition-colors';
+  'relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 font-[family-name:var(--font-sans)] text-[13px] font-medium tracking-[-0.01em] whitespace-nowrap transition-colors';
 const ICON_BTN =
-  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white';
+  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-nav-track)] hover:text-[var(--text-primary)]';
 
 export function Navbar() {
   const { snapshot } = usePortalContent();
@@ -64,6 +64,7 @@ export function Navbar() {
   const location = useLocation();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [hoveredTrack, setHoveredTrack] = useState<TrackSlug | null>(null);
   const [scrolled, setScrolled] = useState(
     () => typeof window !== 'undefined' && window.scrollY > 12,
   );
@@ -165,65 +166,75 @@ export function Navbar() {
   return (
     <header
       ref={headerRef}
-      className={`sticky z-50 transition-[top,padding] duration-300 ease-out ${
-        scrolled ? 'top-3 px-3 sm:px-4' : 'top-0 bg-[#0B0D12] border-b border-white/10 px-0'
-      }`}
+      className="sticky top-0 z-50 px-3 pt-3.5 pb-1 transition-[padding] duration-300 ease-out sm:px-6"
     >
       <div
-        className={`mx-auto flex h-16 w-full items-center justify-between gap-2 text-white transition-[max-width,border-radius,padding,box-shadow,border-color,background-color] duration-300 ease-out ${
+        className={`relative mx-auto flex h-14 w-full items-center justify-between gap-2 overflow-visible rounded-full border border-[var(--border-nav)] px-3 text-[var(--text-primary)] backdrop-blur-2xl transition-[max-width,padding,box-shadow,background-color] duration-300 ease-out sm:px-4 ${
           scrolled
-            ? 'max-w-5xl rounded-full border border-white/10 bg-[#0B0D12]/95 px-3 shadow-[0_18px_50px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-5'
-            : 'max-w-7xl rounded-none border-x-0 border-t-0 border-b border-white/10 bg-[#0B0D12] px-4 shadow-none sm:px-6 lg:px-8'
+            ? 'max-w-5xl bg-[var(--bg-nav-scrolled)] shadow-[var(--nav-pill-shadow)]'
+            : 'max-w-7xl bg-[var(--bg-nav)] shadow-[var(--nav-shadow)]'
         }`}
       >
+        {/* Top machined-glass specular highlight */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-6 top-0 h-px rounded-full"
+          style={{ background: 'var(--nav-specular)' }}
+        />
+
         {/* Brand */}
         <Link
           to={ROUTES.HOME}
           onClick={() => setDrawerOpen(false)}
-          className="flex shrink-0 items-center gap-2 pl-1 font-[family-name:var(--font-mono)] text-xs sm:pl-2 sm:text-sm"
+          className="flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 pl-2.5 transition-opacity hover:opacity-85 sm:pl-3"
         >
-          <span className="font-bold text-[var(--accent-pulse)]" aria-hidden="true">
-            &gt;_
-          </span>
-          <span className="font-[family-name:var(--font-display)] font-bold tracking-[-0.02em] text-white">
+          <span className="font-[family-name:var(--font-display)] text-sm font-bold tracking-[-0.025em] text-[var(--text-primary)]">
             UNHACKABLE
           </span>
-          <span className="hidden text-[11px] text-white/45 min-[420px]:inline">//27</span>
         </Link>
 
-        {/* Desktop navigation — ONLY the 3 domains */}
-        <nav aria-label="Competition Domains" className="hidden items-center gap-1 lg:flex">
+        {/* Desktop navigation — Recessed segmented glass track with gliding pill */}
+        <nav
+          aria-label="Competition Domains"
+          onMouseLeave={() => setHoveredTrack(null)}
+          className="hidden items-center gap-0.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-nav-track)] p-1 lg:flex"
+        >
           {DOMAIN_ITEMS.map((domain) => {
             const active = activeTrackParam === domain.slug;
+            const highlighted = hoveredTrack ? hoveredTrack === domain.slug : active;
             return (
               <Link
                 key={domain.slug}
                 to={domain.to}
+                onMouseEnter={() => setHoveredTrack(domain.slug)}
+                onFocus={() => setHoveredTrack(domain.slug)}
                 aria-current={active ? 'page' : undefined}
                 className={`${NAV_ITEM} ${
-                  active ? 'text-white' : 'text-white/60 hover:text-white'
+                  highlighted
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <span>{domain.label}</span>
-                {active && (
+                {highlighted && (
                   <motion.span
-                    layoutId="nav-domain-indicator"
+                    layoutId="nav-domain-pill"
                     aria-hidden="true"
                     transition={
                       prefersReducedMotion
                         ? { duration: 0 }
-                        : { type: 'spring', stiffness: 420, damping: 34 }
+                        : { type: 'spring', stiffness: 460, damping: 36 }
                     }
-                    className="pointer-events-none absolute bottom-1 left-1/2 h-[3px] w-7 -translate-x-1/2 rounded-full bg-[#34D399] shadow-[0_0_10px_1px_rgba(52,211,153,0.6)]"
+                    className="pointer-events-none absolute inset-0 -z-10 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-nav-active)] shadow-xs"
                   />
                 )}
+                <span>{domain.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        {/* Right utilities + universal hamburger */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {/* Right utilities + primary pill + menu */}
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={(e) => toggleTheme(e)}
@@ -239,12 +250,17 @@ export function Navbar() {
 
           <NotificationCentre />
 
+          <span
+            aria-hidden="true"
+            className="mx-1 hidden h-4 w-px bg-[var(--border-hairline)] sm:block"
+          />
+
           {hasExternalReg ? (
             <a
               href={registration.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-0.5 hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.08em] text-white uppercase whitespace-nowrap transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
+              className="hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--cta-bg)] px-4 font-[family-name:var(--font-sans)] text-xs font-semibold text-[var(--cta-ink)] whitespace-nowrap shadow-xs transition-all hover:scale-[1.02] hover:opacity-95 sm:inline-flex"
             >
               <span>Register</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -252,7 +268,7 @@ export function Navbar() {
           ) : (
             <Link
               to={ROUTES.REGISTER_STATUS}
-              className="ml-0.5 hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.08em] text-white uppercase whitespace-nowrap transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
+              className="hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--cta-bg)] px-4 font-[family-name:var(--font-sans)] text-xs font-semibold text-[var(--cta-ink)] whitespace-nowrap shadow-xs transition-all hover:scale-[1.02] hover:opacity-95 sm:inline-flex"
             >
               <span>Status</span>
             </Link>
@@ -296,10 +312,10 @@ export function Navbar() {
               animate={{ x: 0 }}
               exit={prefersReducedMotion ? undefined : { x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="fixed top-0 right-0 z-50 flex h-dvh w-full max-w-sm flex-col border-l border-white/10 bg-[#0B0D12] text-white shadow-2xl"
+              className="fixed top-0 right-0 z-50 flex h-dvh w-full max-w-sm flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
             >
-              <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 px-5">
-                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.16em] text-white/70 uppercase">
+              <div className="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-5">
+                <span className="font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.16em] text-[var(--text-secondary)] uppercase">
                   Navigation
                 </span>
                 <button
@@ -315,7 +331,7 @@ export function Navbar() {
               <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
                 {/* 3 Domains Featured Cards */}
                 <div>
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-white/45 uppercase">
+                  <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-[var(--text-muted)] uppercase">
                     Competition Domains
                   </p>
                   <div className="mt-2.5 space-y-2">
@@ -329,16 +345,16 @@ export function Navbar() {
                           onClick={() => setDrawerOpen(false)}
                           className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
                             active
-                              ? 'border-[#34D399]/60 bg-[#34D399]/10 text-white'
-                              : 'border-white/10 bg-white/[0.03] text-white/85 hover:border-white/25 hover:bg-white/[0.06]'
+                              ? 'border-[var(--border-accent)] bg-[var(--accent-glow)] text-[var(--text-primary)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-well)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
-                          <Icon className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />
+                          <Icon className="h-4 w-4 shrink-0 text-[var(--accent-pulse)]" aria-hidden="true" />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold">{domain.label}</p>
-                            <p className="truncate text-[11px] text-white/50">{domain.tagline}</p>
+                            <p className="truncate text-[11px] text-[var(--text-secondary)]">{domain.tagline}</p>
                           </div>
-                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-white/40" aria-hidden="true" />
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                         </Link>
                       );
                     })}
@@ -348,7 +364,7 @@ export function Navbar() {
                 {/* Grouped Links */}
                 {drawerGroups.map((group) => (
                   <div key={group.title}>
-                    <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-white/45 uppercase">
+                    <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-[var(--text-muted)] uppercase">
                       {group.title}
                     </p>
                     <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -357,7 +373,7 @@ export function Navbar() {
                           key={link.to}
                           to={link.to}
                           onClick={() => setDrawerOpen(false)}
-                          className="flex min-h-[42px] items-center rounded-lg px-2.5 py-2 text-xs font-medium text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white"
+                          className="flex min-h-[42px] items-center rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
                         >
                           {link.label}
                         </Link>
@@ -368,11 +384,11 @@ export function Navbar() {
               </div>
 
               {/* Drawer Footer Utilities */}
-              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 px-5 py-4">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-hairline)] px-5 py-4">
                 <button
                   type="button"
                   onClick={(e) => toggleTheme(e)}
-                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-white/15 px-3.5 font-[family-name:var(--font-mono)] text-[11px] text-white/80 uppercase hover:border-white/30"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-[var(--border-strong)] px-3.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-primary)] uppercase hover:bg-[var(--bg-surface-2)]"
                 >
                   {theme === 'dark' ? (
                     <Sun className="h-3.5 w-3.5" aria-hidden="true" />
@@ -385,18 +401,18 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={toggleLowDataMode}
-                  className="min-h-[38px] rounded-full border border-white/15 px-3.5 font-[family-name:var(--font-mono)] text-[10px] text-white/75 uppercase hover:border-white/30"
+                  className="min-h-[38px] rounded-full border border-[var(--border-hairline)] px-3.5 font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-secondary)] uppercase hover:border-[var(--border-strong)]"
                 >
                   LOW_DATA={lowDataMode ? '1' : '0'}
                 </button>
               </div>
               {hasExternalReg && (
-                <div className="shrink-0 border-t border-white/10 px-5 pt-0 pb-4 sm:hidden">
+                <div className="shrink-0 border-t border-[var(--border-hairline)] px-5 pt-3 pb-4 sm:hidden">
                   <a
                     href={registration.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.08em] text-white uppercase"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[var(--cta-bg)] px-4 font-[family-name:var(--font-sans)] text-xs font-semibold text-[var(--cta-ink)]"
                   >
                     <span>Register Team</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

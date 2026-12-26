@@ -100,8 +100,10 @@ function CountdownDigits({
 
   return (
     <div
-      className={`inline-flex w-fit items-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]/80 backdrop-blur-sm ${
-        compact ? 'gap-2 px-3 py-2' : 'gap-3 px-4 py-3'
+      className={`inline-flex w-fit items-start ${
+        compact
+          ? 'gap-2.5 bg-transparent p-0 sm:rounded-xl sm:border sm:border-[var(--border-hairline)] sm:bg-[var(--bg-surface)]/85 sm:px-3.5 sm:py-2.5 sm:shadow-[var(--panel-shadow)] sm:backdrop-blur-md'
+          : 'gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/85 px-4 py-3 shadow-[var(--panel-shadow)] backdrop-blur-md'
       } ${paused ? 'text-[#F59E0B]' : 'text-[var(--text-primary)]'} ${className}`}
     >
       {units.map((unit, index) => {

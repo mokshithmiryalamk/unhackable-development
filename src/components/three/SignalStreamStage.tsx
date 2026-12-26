@@ -42,7 +42,7 @@ export interface SignalStreamStageProps {
 }
 
 /**
- * Mounts the lightweight 2D Canvas 3D ASCII globe with an instant static ASCII
+ * Mounts the dense 2D Canvas 3D point-cloud globe with an instant static SVG
  * fallback underneath so first paint is immediate and Low-Data Mode stays lean.
  */
 export function SignalStreamStage({

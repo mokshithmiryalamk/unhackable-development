@@ -84,7 +84,7 @@ async function main() {
   const hasPreviewBanner = await page.getByText(/Development Preview — UNHACKABLE 2027/i).isVisible();
   const hasHeroArtwork =
     (await page
-      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible, [data-particle-webgl="true"] canvas:visible, [data-particle-fallback="true"] svg:visible')
       .count()) > 0;
   record('REV-01', 'Homepage, 3D Digital Nexus / fallback, noindex meta & preview banner render', hasNoIndex && hasPreviewBanner && hasHeroArtwork);
   await page.screenshot({ path: path.join(OUT_DIR, 'review-01-home-dark-1440.png') });

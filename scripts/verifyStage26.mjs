@@ -104,7 +104,7 @@ async function main() {
 
   const heroSvgVisible =
     (await publicPage
-      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+      .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible, [data-particle-webgl="true"] canvas:visible, [data-particle-fallback="true"] svg:visible')
       .count()) > 0;
   record(
     'V26-01',

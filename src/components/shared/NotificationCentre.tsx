@@ -69,11 +69,11 @@ export function NotificationCentre() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`Notifications (${unreadCount} unread)`}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-2)] hover:text-[var(--text-primary)]"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#2563EB] px-1 font-[family-name:var(--font-mono)] text-[9px] font-bold text-white ring-2 ring-[#0B0D12]">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--cta-bg)] px-1 font-[family-name:var(--font-mono)] text-[9px] font-bold text-[var(--cta-ink)] ring-2 ring-[var(--bg-canvas)]">
             {unreadCount}
           </span>
         )}

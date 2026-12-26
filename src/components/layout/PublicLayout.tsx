@@ -57,16 +57,16 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         {children}
       </motion.main>
 
-      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 py-4">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-center font-[family-name:var(--font-mono)] text-[10px] tracking-[0.12em] text-[var(--text-muted)] uppercase sm:flex-row sm:text-left">
+      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-4 pt-6 pb-20 sm:pb-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center font-[family-name:var(--font-mono)] text-[11px] tracking-[0.06em] text-[var(--text-secondary)] sm:flex-row sm:pr-24 sm:text-left">
           <span>
             © 2027 {snapshot.event.name} · KLH University · {snapshot.event.proposedDatesLabel}
           </span>
-          <nav aria-label="Footer links" className="flex flex-wrap items-center justify-center gap-4">
-            <Link to={ROUTES.VENUE} className="hover:text-[var(--text-primary)]">Venue</Link>
-            <Link to={ROUTES.GUIDELINES} className="hover:text-[var(--text-primary)]">Guidelines</Link>
-            <Link to={ROUTES.FAQ} className="hover:text-[var(--text-primary)]">FAQs</Link>
-            <Link to={ROUTES.SUPPORT} className="hover:text-[var(--text-primary)]">Support</Link>
+          <nav aria-label="Footer links" className="flex flex-wrap items-center justify-center gap-5">
+            <Link to={ROUTES.VENUE} className="transition-colors hover:text-[var(--text-primary)]">Venue</Link>
+            <Link to={ROUTES.GUIDELINES} className="transition-colors hover:text-[var(--text-primary)]">Guidelines</Link>
+            <Link to={ROUTES.FAQ} className="transition-colors hover:text-[var(--text-primary)]">FAQs</Link>
+            <Link to={ROUTES.SUPPORT} className="transition-colors hover:text-[var(--text-primary)]">Support</Link>
           </nav>
         </div>
       </footer>

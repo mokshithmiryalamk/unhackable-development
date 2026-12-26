@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { HashScrollHandler } from '@/components/shared/HashScrollHandler';
+import { IntroLoader } from '@/components/shared/IntroLoader';
 import { appEnv } from '@/config/env';
 import { ROUTES } from '@/config/routes';
 import { PortalContentProvider } from '@/contexts/PortalContentContext';
@@ -38,8 +39,16 @@ const DemoOrganizerPage = lazy(() => import('@/pages/demo/DemoOrganizerPage'));
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] font-[family-name:var(--font-mono)] text-xs tracking-wider text-[var(--text-muted)] uppercase">
-      Loading UNHACKABLE 2027...
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--bg-canvas)]">
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span className="uh-live-dot h-1.5 w-1.5 rounded-full" />
+        <span className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.18em] text-[var(--text-primary)] uppercase">
+          UNHACKABLE
+        </span>
+      </div>
+      <div className="h-px w-28 overflow-hidden bg-[var(--border-hairline)]">
+        <div className="h-full w-1/2 animate-pulse bg-[var(--accent-pulse)]" />
+      </div>
     </div>
   );
 }
@@ -50,6 +59,7 @@ export function App() {
       <ErrorBoundary sectionName="Application Root">
         <ThemeProvider>
           <PortalContentProvider>
+            <IntroLoader />
             <BrowserRouter>
               <HashScrollHandler />
               <Suspense fallback={<RouteFallback />}>

@@ -1,5 +1,5 @@
 interface PageHeaderProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
 }
@@ -21,17 +21,19 @@ export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
       />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16 lg:px-8">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="h-1.5 w-1.5 rounded-full bg-[var(--accent-pulse)]"
-            aria-hidden="true"
-          />
-          <span className="font-[family-name:var(--font-mono)] text-[11px] font-medium tracking-[0.2em] text-[var(--accent-secondary)] uppercase">
-            {eyebrow}
-          </span>
-        </div>
+        {eyebrow && (
+          <div className="flex items-center gap-2.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[var(--accent-pulse)]"
+              aria-hidden="true"
+            />
+            <span className="font-[family-name:var(--font-mono)] text-[11px] font-medium tracking-[0.2em] text-[var(--accent-secondary)] uppercase">
+              {eyebrow}
+            </span>
+          </div>
+        )}
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-8">
+        <div className={`${eyebrow ? 'mt-5' : ''} grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-8`}>
           <h1 className="font-[family-name:var(--font-display)] text-4xl leading-[0.96] font-semibold tracking-[-0.04em] text-[var(--text-primary)] sm:text-5xl lg:col-span-7 lg:text-6xl">
             {title}
           </h1>

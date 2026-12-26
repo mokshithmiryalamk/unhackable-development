@@ -63,7 +63,7 @@ async function main() {
     await shot(pubPage, 'home-desktop.png', true);
     const hasHeroArtwork =
       (await pubPage
-        .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible')
+        .locator('[data-signal-webgl="true"] canvas:visible, [data-signal-fallback="true"] svg:visible, [data-particle-webgl="true"] canvas:visible, [data-particle-fallback="true"] svg:visible')
         .count()) > 0;
     record(
       'PUB-01',

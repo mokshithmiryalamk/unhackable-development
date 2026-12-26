@@ -84,7 +84,6 @@ export function ChallengesPage() {
   return (
     <PublicLayout>
       <PageHeader
-        eyebrow={activeTrackObj.focusLabel}
         title={activeTrackObj.name}
         description={activeMeta.tagline}
       />

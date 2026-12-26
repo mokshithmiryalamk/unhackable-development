@@ -1,5 +1,6 @@
 {
-  "buildCommand": "npm ci && npm run build:review",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build:review",
   "outputDirectory": "dist-review",
   "rewrites": [
     {

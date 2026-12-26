@@ -24,7 +24,7 @@ const CATEGORIES: { id: 'all' | ScheduleCategory; label: string }[] = [
   { id: 'food', label: 'Meals' },
 ];
 
-export function SchedulePage() {
+export function SchedulePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot, currentActivity, nextActivity } = useLiveEventState();
   const { schedule, event } = snapshot;
 
@@ -53,16 +53,9 @@ export function SchedulePage() {
     setSavedIds(preferencesService.toggleScheduleBookmark(id));
   };
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow="Event Timeline • IST (UTC+05:30)"
-        title="Schedule"
-        description={`Official timeline for ${event.name} (${event.proposedDatesLabel}) at ${event.venueName}. Filter by day or category, bookmark sessions locally, or export to your calendar.`}
-      />
-
-      <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <EventCountdown compact />
+  const content = (
+    <div className={embedded ? 'space-y-8' : 'mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
+        {schedule.length > 0 && <EventCountdown compact />}
 
         {schedule.length > 0 && (
           <div className="space-y-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
@@ -258,7 +251,19 @@ export function SchedulePage() {
             })}
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow="Event Timeline • IST (UTC+05:30)"
+        title="Schedule"
+        description={`Official timeline for ${event.name} (${event.proposedDatesLabel}) at ${event.venueName}. Filter by day or category, bookmark sessions locally, or export to your calendar.`}
+      />
+      {content}
     </PublicLayout>
   );
 }

@@ -443,6 +443,42 @@ html.light .text-white {
   color: #0A0F1A !important;
 }
 
+/* Preserve crisp white typography inside dark chrome (navbar, drawer, notification bell) */
+html.light header .text-white,
+html.light header [role="dialog"] .text-white,
+html.light header a.bg-\[\#2563EB\],
+html.light header a.bg-\[\#2563EB\] span {
+  color: #FFFFFF !important;
+}
+
+html.light header .text-white\/65 {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+
+html.light header .text-white\/60 {
+  color: rgba(255, 255, 255, 0.68) !important;
+}
+
+html.light header .text-white\/45 {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+html.light header [role="dialog"] .text-white\/75 {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+
+html.light header [role="dialog"] .text-white\/50 {
+  color: rgba(255, 255, 255, 0.6) !important;
+}
+
+html.light header [role="dialog"] .text-white\/85 {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
+html.light header [role="dialog"] .text-white\/80 {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
 html.light .text-\[\#DCEEFF\],
 html.light .text-\[\#DCEEFF\]\/90,
 html.light .text-\[\#DCEEFF\]\/85,

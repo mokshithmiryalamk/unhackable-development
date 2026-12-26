@@ -77,7 +77,7 @@ export function TracksSection({ onSelectTrack }: TracksSectionProps = {}) {
             to={ROUTES.CHALLENGES}
             className="inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
           >
-            <span>All Problem Statements</span>
+            <span>Explore Domains</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>

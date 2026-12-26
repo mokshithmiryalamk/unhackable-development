@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ArrowUp, Calendar, Compass, Layers, Radio, X } from 'lucide-react';
+import { ArrowUp, BookOpen, Compass, Info, Layers, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ROUTES } from '@/config/routes';
 
@@ -56,11 +56,11 @@ export function QuickAccessDock() {
         >
           {expanded && (
             <div className="flex flex-col gap-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)]/95 p-1.5 shadow-[var(--panel-shadow)] backdrop-blur-md">
-              <NavLink to={ROUTES.SCHEDULE} onClick={() => setExpanded(false)} className={dockLinkClass}>
+              <NavLink to={ROUTES.EVENT_GUIDE} onClick={() => setExpanded(false)} className={dockLinkClass}>
                 {({ isActive }) => (
                   <>
-                    <Calendar className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
-                    <span>Schedule</span>
+                    <BookOpen className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
+                    <span>Event Guide</span>
                   </>
                 )}
               </NavLink>
@@ -69,18 +69,14 @@ export function QuickAccessDock() {
                 {({ isActive }) => (
                   <>
                     <Layers className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
-                    <span>Tracks</span>
+                    <span>Domains</span>
                   </>
                 )}
               </NavLink>
 
-              <NavLink to={ROUTES.UPDATES} onClick={() => setExpanded(false)} className={dockLinkClass}>
-                {({ isActive }) => (
-                  <>
-                    <Radio className={`h-3.5 w-3.5 ${dockIconClass(isActive)}`} aria-hidden="true" />
-                    <span>Updates</span>
-                  </>
-                )}
+              <NavLink to="/#about" onClick={() => setExpanded(false)} className={() => dockLinkClass({ isActive: false })}>
+                <Info className={`h-3.5 w-3.5 ${dockIconClass(false)}`} aria-hidden="true" />
+                <span>About</span>
               </NavLink>
             </div>
           )}

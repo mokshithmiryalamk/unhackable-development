@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { usePortalContent } from '@/hooks/usePortalContent';
 
-export function GuidelinesPage() {
+export function GuidelinesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const { rules, evaluationCriteria, resources, faqs } = snapshot;
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
@@ -24,15 +24,8 @@ export function GuidelinesPage() {
   const sortedCriteria = [...evaluationCriteria].sort((a, b) => a.order - b.order);
   const sortedFaqs = [...faqs].sort((a, b) => a.order - b.order);
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow="Rules, Evaluation & Resources"
-        title="Guidelines & FAQs"
-        description="Searchable competition rules, eligibility requirements, evaluation criteria, official documents, and frequently asked questions."
-      />
-
-      <div className="mx-auto max-w-5xl space-y-14 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+  const content = (
+    <div className={embedded ? 'space-y-14' : 'mx-auto max-w-5xl space-y-14 px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
         {/* Searchable Rulebook Filter */}
         <div className="relative max-w-md">
           <Search
@@ -229,7 +222,19 @@ export function GuidelinesPage() {
             </div>
           </section>
         )}
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow="Rules, Evaluation & Resources"
+        title="Guidelines & FAQs"
+        description="Searchable competition rules, eligibility requirements, evaluation criteria, official documents, and frequently asked questions."
+      />
+      {content}
     </PublicLayout>
   );
 }

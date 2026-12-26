@@ -15,7 +15,7 @@ import { usePortalContent } from '@/hooks/usePortalContent';
 
 type ZoneId = 'reporting' | 'hacking' | 'helpdesk' | 'dining' | 'auditorium';
 
-export function VenuePage() {
+export function VenuePage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const { venue, event } = snapshot;
   const [activeZoneId, setActiveZoneId] = useState<ZoneId>('reporting');
@@ -89,15 +89,8 @@ export function VenuePage() {
     { label: 'Help Desk', value: venue.helpDeskInfo },
   ].filter((item) => Boolean(item.value));
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow={venue.isConfirmed ? 'Confirmed Campus Venue' : 'Proposed Venue'}
-        title="Venue & Campus Guide"
-        description={`Location, reporting areas, and campus logistics for ${event.name} at ${venue.institution}.`}
-      />
-
-      <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+  const content = (
+    <div className={embedded ? 'space-y-10' : 'mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-7 shadow-[var(--panel-shadow)] sm:p-9">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -153,7 +146,7 @@ export function VenuePage() {
             </div>
             <Badge tone={venue.isConfirmed ? 'emerald' : 'amber'}>
               {venue.isConfirmed
-                ? 'Confirmed Campus Layout'
+                ? 'Schematic Overview — Halls Pending'
                 : 'Schematic Demonstration — Exact Halls Pending'}
             </Badge>
           </div>
@@ -228,7 +221,7 @@ export function VenuePage() {
             </div>
 
             {/* Selected Zone Inspector */}
-            <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-well)] p-5">
+            <div className="flex flex-col justify-start rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-well)] p-5">
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] uppercase">
@@ -251,23 +244,6 @@ export function VenuePage() {
                 <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                   {activeZone.description}
                 </p>
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-1.5 border-t border-[var(--border-hairline)] pt-4">
-                {zones.map((z) => (
-                  <button
-                    key={z.id}
-                    type="button"
-                    onClick={() => setActiveZoneId(z.id)}
-                    className={`rounded-md px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] transition-colors ${
-                      z.id === activeZone.id
-                        ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
-                        : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    {z.code}
-                  </button>
-                ))}
               </div>
             </div>
           </div>
@@ -315,7 +291,19 @@ export function VenuePage() {
             </div>
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow={venue.isConfirmed ? 'Confirmed Campus Venue' : 'Proposed Venue'}
+        title="Venue & Campus Guide"
+        description={`Location, reporting areas, and campus logistics for ${event.name} at ${venue.institution}.`}
+      />
+      {content}
     </PublicLayout>
   );
 }

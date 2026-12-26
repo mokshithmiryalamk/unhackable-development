@@ -3,31 +3,23 @@ import { ChevronDown, HelpCircle } from 'lucide-react';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { ROUTES } from '@/config/routes';
 import { usePortalContent } from '@/hooks/usePortalContent';
 
-export function FaqPage() {
+export function FaqPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const sortedFaqs = [...snapshot.faqs].sort((a, b) => a.order - b.order);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow="Participant Information"
-        title="Frequently Asked Questions"
-        description="Official answers to common questions regarding UNHACKABLE 2027."
-      />
-
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+  const content = (
+    <div className={embedded ? 'max-w-4xl' : 'mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
         {sortedFaqs.length === 0 ? (
           <EmptyState
             icon={HelpCircle}
             badgeText="Pending Publication"
             title="Official FAQs Pending Confirmation"
             description="Verified answers covering eligibility, campus reporting, hardware/software rules, and judging will be published here."
-            actionLabel="Ask via Support Centre"
-            actionTo={ROUTES.SUPPORT}
+            actionLabel="About UNHACKABLE 2027"
+            actionTo="/#about"
           />
         ) : (
           <div className="space-y-3">
@@ -62,7 +54,19 @@ export function FaqPage() {
             })}
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow="Participant Information"
+        title="Frequently Asked Questions"
+        description="Official answers to common questions regarding UNHACKABLE 2027."
+      />
+      {content}
     </PublicLayout>
   );
 }

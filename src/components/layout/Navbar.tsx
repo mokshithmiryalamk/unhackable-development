@@ -54,12 +54,12 @@ const DOMAIN_ITEMS: Array<{
 const NAV_ITEM =
   'relative inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-[family-name:var(--font-display)] text-[13px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap transition-colors';
 const ICON_BTN =
-  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white';
+  'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white sm:h-10 sm:w-10';
 
 export function Navbar() {
   const { snapshot } = usePortalContent();
   const { theme, lowDataMode, toggleTheme, toggleLowDataMode } = usePortalTheme();
-  const { announcements, registration, sectionVisibility } = snapshot;
+  const { announcements, registration } = snapshot;
   const prefersReducedMotion = useReducedMotion();
   const location = useLocation();
 
@@ -115,49 +115,27 @@ export function Navbar() {
     };
   }, [drawerOpen]);
 
-  const hasPublishedTeams = (snapshot.publicTeams ?? []).some((t) => t.published);
-  const hasPublishedResults =
-    sectionVisibility.results && snapshot.results.some((r) => r.published);
-
   const drawerGroups = [
     {
-      title: 'Event',
+      title: 'Explore',
       links: [
         { label: 'Home', to: ROUTES.HOME },
-        { label: 'Full Schedule', to: ROUTES.SCHEDULE },
-        { label: 'Announcements', to: ROUTES.UPDATES },
-        { label: 'Venue Guide', to: ROUTES.VENUE },
-        { label: 'Guidelines & Rules', to: ROUTES.GUIDELINES },
-        { label: 'About', to: ROUTES.ABOUT },
-        {
-          label: hasEmergency ? 'Live Hub (Alert)' : 'Live Hub',
-          to: ROUTES.LIVE,
-        },
+        { label: 'Event Guide', to: ROUTES.EVENT_GUIDE },
+        { label: 'About', to: '/#about' },
       ],
     },
-    ...(hasPublishedTeams || hasPublishedResults
-      ? [
-          {
-            title: 'Teams',
-            links: [
-              ...(hasPublishedTeams
-                ? [
-                    { label: 'Teams Directory', to: ROUTES.TEAMS },
-                    { label: 'Selected Teams', to: ROUTES.SELECTIONS },
-                  ]
-                : []),
-              ...(hasPublishedResults ? [{ label: 'Results', to: ROUTES.RESULTS }] : []),
-            ],
-          },
-        ]
-      : []),
     {
-      title: 'More',
+      title: 'Event Guide',
       links: [
-        { label: 'Check Registration', to: ROUTES.REGISTER_STATUS },
-        { label: 'Participant Sign In', to: ROUTES.LOGIN },
-        { label: 'FAQs', to: ROUTES.FAQ },
-        { label: 'Support Centre', to: ROUTES.SUPPORT },
+        { label: 'Schedule', to: `${ROUTES.EVENT_GUIDE}?tab=schedule` },
+        { label: 'Guidelines', to: `${ROUTES.EVENT_GUIDE}?tab=guidelines` },
+        { label: 'Venue', to: `${ROUTES.EVENT_GUIDE}?tab=venue` },
+        {
+          label: hasEmergency ? 'Announcements (Alert)' : 'Announcements',
+          to: `${ROUTES.EVENT_GUIDE}?tab=announcements`,
+        },
+        { label: 'FAQs', to: `${ROUTES.EVENT_GUIDE}?tab=faqs` },
+        { label: 'Resources', to: `${ROUTES.EVENT_GUIDE}?tab=resources` },
       ],
     },
   ];
@@ -180,7 +158,7 @@ export function Navbar() {
         <Link
           to={ROUTES.HOME}
           onClick={() => setDrawerOpen(false)}
-          className="flex shrink-0 items-center gap-2 pl-1 font-[family-name:var(--font-mono)] text-xs sm:pl-2 sm:text-sm"
+          className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg px-2 py-2 font-[family-name:var(--font-mono)] text-xs sm:text-sm"
         >
           <span className="font-bold text-[var(--accent-pulse)]" aria-hidden="true">
             &gt;_
@@ -251,10 +229,10 @@ export function Navbar() {
             </a>
           ) : (
             <Link
-              to={ROUTES.REGISTER_STATUS}
+              to={ROUTES.EVENT_GUIDE}
               className="ml-0.5 hidden h-9 shrink-0 items-center gap-1 rounded-full bg-[#2563EB] px-4 font-[family-name:var(--font-display)] text-[11px] font-semibold tracking-[0.08em] text-white uppercase whitespace-nowrap transition-colors hover:bg-[#1D4ED8] sm:inline-flex"
             >
-              <span>Status</span>
+              <span>Guide</span>
             </Link>
           )}
 
@@ -351,7 +329,11 @@ export function Navbar() {
                     <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.18em] text-white/45 uppercase">
                       {group.title}
                     </p>
-                    <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    <div
+                      className={`mt-2 grid gap-1.5 ${
+                        group.links.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+                      }`}
+                    >
                       {group.links.map((link) => (
                         <Link
                           key={link.to}

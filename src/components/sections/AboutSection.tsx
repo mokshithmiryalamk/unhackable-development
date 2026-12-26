@@ -1,6 +1,59 @@
 import { usePortalContent } from '@/hooks/usePortalContent';
 
-export function AboutSection() {
+export function OrganizingLeadershipSection() {
+  const { snapshot } = usePortalContent();
+  const leadership = snapshot.people.filter((p) => p.published && p.role === 'faculty');
+
+  if (leadership.length === 0) return null;
+
+  return (
+    <section
+      id="leadership"
+      aria-labelledby="leadership-heading"
+      className="scroll-mt-24 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-14 sm:py-18"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.2em] text-[var(--accent-secondary)] uppercase">
+              04 // Organizing Leadership
+            </span>
+            <h2
+              id="leadership-heading"
+              className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+            >
+              KLH University Faculty Committee
+            </h2>
+          </div>
+          <p className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)] uppercase">
+            Department of CSE
+          </p>
+        </div>
+
+        <dl className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+          {leadership.map((person) => (
+            <div
+              key={person.id}
+              className="border-l-2 border-[var(--border-strong)] pl-4 transition-colors hover:border-[var(--accent-secondary)]"
+            >
+              <dt className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.14em] text-[var(--text-muted)] uppercase">
+                {person.designation}
+              </dt>
+              <dd className="mt-1.5 font-[family-name:var(--font-display)] text-sm font-semibold text-[var(--text-primary)]">
+                {person.name}
+              </dd>
+              <dd className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {person.organization}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+export function AboutSection({ showLeadership = true }: { showLeadership?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const { event, highlights, people } = snapshot;
   const leadership = people.filter((p) => p.published && p.role === 'faculty');
@@ -68,7 +121,7 @@ export function AboutSection() {
           </div>
         </div>
 
-        {leadership.length > 0 && (
+        {showLeadership && leadership.length > 0 && (
           <div className="mt-10 border-t border-[var(--border-hairline)] pt-8">
             <span className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] text-[var(--text-muted)] uppercase">
               Organizing Leadership · KLH University

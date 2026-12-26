@@ -9,7 +9,7 @@ import { preferencesService } from '@/services/preferencesService';
 import type { AnnouncementPriority } from '@/types/portal';
 import { formatIstDateTime } from '@/utils/format';
 
-export function UpdatesPage() {
+export function UpdatesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const [filter, setFilter] = useState<'all' | AnnouncementPriority>('all');
   const [query, setQuery] = useState('');
@@ -40,15 +40,8 @@ export function UpdatesPage() {
     setAcknowledgedIds(preferencesService.acknowledgeNotice(id));
   };
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow={snapshot.source === 'remote' ? 'Live Synchronized Feed' : 'Preliminary Local Feed'}
-        title="Announcements & Updates"
-        description="Official notices, schedule advisories, and emergency alerts published by the UNHACKABLE 2027 organizing team."
-      />
-
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+  const content = (
+    <div className={embedded ? '' : 'mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div
             className="flex flex-wrap gap-2"
@@ -162,7 +155,19 @@ export function UpdatesPage() {
             })}
           </div>
         )}
-      </div>
+    </div>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow={snapshot.source === 'remote' ? 'Live Synchronized Feed' : 'Preliminary Local Feed'}
+        title="Announcements & Updates"
+        description="Official notices, schedule advisories, and emergency alerts published by the UNHACKABLE 2027 organizing team."
+      />
+      {content}
     </PublicLayout>
   );
 }

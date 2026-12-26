@@ -91,10 +91,10 @@ export function HeroSection({
               </a>
             ) : (
               <Link
-                to={ROUTES.REGISTER_STATUS}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90 sm:w-auto"
+                to={ROUTES.EVENT_GUIDE}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 border border-[var(--border-strong)] bg-[var(--cta-bg)] px-6 py-3 font-[family-name:var(--font-mono)] text-xs font-semibold tracking-[0.1em] text-[var(--cta-ink)] uppercase transition-opacity hover:opacity-90 sm:w-auto"
               >
-                <span>&gt;_ Registration Info</span>
+                <span>&gt;_ Event Guide</span>
               </Link>
             )}
 

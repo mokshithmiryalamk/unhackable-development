@@ -138,17 +138,21 @@ export function SignalStreamCanvas({
         ? Math.min(width, height) * 0.42
         : Math.min(width * 0.26, height * 0.42);
 
-      // Subtle atmospheric baby-blue core aura behind the globe
-      if (!s.isLight) {
-        const aura = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 1.32);
+      // Subtle atmospheric aura behind the globe in both dark and light themes
+      const aura = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 1.32);
+      if (s.isLight) {
+        aura.addColorStop(0, 'rgba(37, 99, 235, 0.14)');
+        aura.addColorStop(0.55, 'rgba(14, 165, 233, 0.08)');
+        aura.addColorStop(1, 'rgba(250, 251, 253, 0)');
+      } else {
         aura.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
         aura.addColorStop(0.55, 'rgba(37, 99, 235, 0.07)');
         aura.addColorStop(1, 'rgba(5, 8, 15, 0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius * 1.32, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.32, 0, Math.PI * 2);
+      ctx.fill();
 
       const rotY = t * 0.42 + s.sx * 0.65;
       const rotX = 0.26 + s.sy * 0.35;
@@ -247,7 +251,7 @@ export function SignalStreamCanvas({
           }
 
           const alpha = s.isLight
-            ? Math.min(0.95, 0.24 + shade * 0.68)
+            ? Math.min(0.98, 0.44 + shade * 0.54)
             : Math.min(1, 0.3 + shade * 0.7);
 
           // Chromatic baby-blue / white / electric-cyan ghost split during glitch bursts
@@ -288,7 +292,7 @@ export function SignalStreamCanvas({
       // Subtle ASCII targeting reticle brackets flanking the globe
       const rx = radius * 1.12;
       const bracketCol = s.isLight
-        ? 'rgba(29, 78, 216, 0.38)'
+        ? 'rgba(29, 78, 216, 0.58)'
         : 'rgba(125, 211, 252, 0.42)';
       ctx.fillStyle = bracketCol;
       ctx.font = `500 11px "IBM Plex Mono", ui-monospace, monospace`;

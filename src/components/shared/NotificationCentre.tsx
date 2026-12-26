@@ -69,7 +69,7 @@ export function NotificationCentre() {
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={`Notifications (${unreadCount} unread)`}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-white/65 transition-colors hover:bg-white/10 hover:text-white sm:h-10 sm:w-10"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden="true" />
         {unreadCount > 0 && (
@@ -192,7 +192,7 @@ export function NotificationCentre() {
             )}
 
             <Link
-              to={ROUTES.UPDATES}
+              to={`${ROUTES.EVENT_GUIDE}?tab=announcements`}
               onClick={() => setOpen(false)}
               className="font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--accent-secondary)] hover:underline"
             >

@@ -1,5 +1,6 @@
 export const ROUTES = {
   HOME: '/',
+  EVENT_GUIDE: '/event-guide',
   ABOUT: '/about',
   LIVE: '/live',
   SCHEDULE: '/schedule',

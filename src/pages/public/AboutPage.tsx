@@ -85,10 +85,10 @@ export function AboutPage() {
             </h3>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">{venue.institution}</p>
             <Link
-              to={ROUTES.VENUE}
+              to={`${ROUTES.EVENT_GUIDE}?tab=venue`}
               className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
             >
-              <span>Venue &amp; Campus Guide</span>
+              <span>Venue &amp; Event Guide</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -103,13 +103,25 @@ export function AboutPage() {
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               Solo or teams of 2–4 members. One team leader submits the external form for the team.
             </p>
-            <Link
-              to={ROUTES.REGISTER_STATUS}
-              className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
-            >
-              <span>Registration &amp; Status</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            {snapshot.registration.externalUrl && snapshot.registration.buttonVisible ? (
+              <a
+                href={snapshot.registration.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
+              >
+                <span>Open Official Registration</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : (
+              <Link
+                to={ROUTES.EVENT_GUIDE}
+                className="mt-4 inline-flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[var(--accent-secondary)] hover:underline"
+              >
+                <span>Event Guide</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </section>
         {leadership.length > 0 && (

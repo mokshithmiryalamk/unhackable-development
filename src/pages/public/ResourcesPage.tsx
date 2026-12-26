@@ -22,14 +22,13 @@ type HandbookChapterId =
   | 'judging'
   | 'conduct';
 
-export function ResourcesPage() {
+export function ResourcesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { snapshot } = usePortalContent();
   const {
     event,
     venue,
     tracks,
     rules,
-    evaluationCriteria,
     resources,
     certificates,
   } = snapshot;
@@ -80,15 +79,14 @@ export function ResourcesPage() {
       {
         id: 'judging' as const,
         number: '04',
-        title: 'Rules & Evaluation Criteria',
-        summary: `${rules.length} published rules and ${evaluationCriteria.length} scoring dimensions.`,
+        title: 'Competition Rules',
+        summary: `${rules.length} published competition rules and guidelines.`,
         points: [
-          ...evaluationCriteria.slice(0, 4).map(
-            (c) =>
-              `${c.title}${c.weightPercent ? ` (${c.weightPercent}%)` : ''}: ${c.description}`
+          ...rules.slice(0, 4).map(
+            (r) => `${r.title ? `${r.title}: ` : ''}${r.text}`
           ),
-          ...(evaluationCriteria.length === 0
-            ? ['Evaluation rubric weights will be published prior to hacking kickoff.']
+          ...(rules.length === 0
+            ? ['Official competition rules will be published prior to hacking kickoff.']
             : []),
         ],
       },
@@ -106,7 +104,7 @@ export function ResourcesPage() {
         ],
       },
     ],
-    [event, venue, tracks, rules, evaluationCriteria, certificates]
+    [event, venue, tracks, rules, certificates]
   );
 
   const selectedChapter =
@@ -123,15 +121,9 @@ export function ResourcesPage() {
     );
   }, [resources, docSearch]);
 
-  return (
-    <PublicLayout>
-      <PageHeader
-        eyebrow="Digital Handbook & Library"
-        title="Event Handbook & Resources"
-        description="Structured interactive handbook chapters, official guidelines, downloadable PDFs, and certificate instructions."
-      />
-
-      <div className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+  const content = (
+    <>
+      <div className={embedded ? 'space-y-12' : 'mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 sm:py-16 lg:px-8'}>
         {/* Structured Interactive Event Handbook */}
         <section
           aria-labelledby="handbook-heading"
@@ -354,6 +346,19 @@ export function ResourcesPage() {
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <PublicLayout>
+      <PageHeader
+        eyebrow="Digital Handbook & Library"
+        title="Event Handbook & Resources"
+        description="Structured interactive handbook chapters, official guidelines, downloadable PDFs, and certificate instructions."
+      />
+      {content}
     </PublicLayout>
   );
 }

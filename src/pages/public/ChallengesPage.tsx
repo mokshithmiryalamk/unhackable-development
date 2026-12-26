@@ -18,7 +18,6 @@ const DOMAIN_DETAILS: Record<
     Icon: typeof Shield;
     tagline: string;
     focusAreas: string[];
-    judgesLookFor: string;
     bestFor: string;
   }
 > = {
@@ -31,7 +30,6 @@ const DOMAIN_DETAILS: Record<
       'Automated incident detection & forensics tooling',
       'Hardening cloud, API, or campus infrastructure',
     ],
-    judgesLookFor: 'Practical security impact, clean threat model, working demo, and measurable risk reduction.',
     bestFor: 'Builders interested in AppSec, CTF-style defense, blue/red teaming, and systems hardening.',
   },
   networking: {
@@ -43,7 +41,6 @@ const DOMAIN_DETAILS: Record<
       'Protocol security and encrypted mesh communications',
       'Low-latency, fault-tolerant distributed networking',
     ],
-    judgesLookFor: 'Reliability under load, clear architecture diagram, live traffic/demo proof, and protocol rigor.',
     bestFor: 'Students who enjoy TCP/IP, SDN, firewalls, observability, and distributed systems.',
   },
   'artificial-intelligence': {
@@ -55,7 +52,6 @@ const DOMAIN_DETAILS: Record<
       'Automated alert triage and security copilots',
       'Privacy-preserving or edge-ready intelligent systems',
     ],
-    judgesLookFor: 'Real problem fit, honest evaluation metrics, safety guardrails, and a working end-to-end prototype.',
     bestFor: 'ML builders, Python developers, and researchers combining AI with security or infrastructure.',
   },
 };
@@ -63,16 +59,12 @@ const DOMAIN_DETAILS: Record<
 export function ChallengesPage() {
   const { snapshot } = usePortalContent();
   const { tracks, problemStatements, sectionVisibility, registration } = snapshot;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const trackParam = searchParams.get('track');
   const selectedTrack: TrackSlug =
     trackParam && VALID_TRACKS.has(trackParam as TrackSlug)
       ? (trackParam as TrackSlug)
       : 'cybersecurity';
-
-  const handleSelectTrack = (slug: TrackSlug) => {
-    setSearchParams({ track: slug }, { replace: true });
-  };
 
   const activeTrackObj = tracks.find((t) => t.slug === selectedTrack) ?? tracks[0];
   const activeMeta = DOMAIN_DETAILS[selectedTrack];
@@ -89,30 +81,7 @@ export function ChallengesPage() {
         description={activeMeta.tagline}
       />
 
-      <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        {/* Clean 3-Domain Switcher */}
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Switch domain">
-          {tracks.map((track) => {
-            const active = track.slug === selectedTrack;
-            return (
-              <button
-                key={track.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleSelectTrack(track.slug)}
-                className={`rounded-full px-4 py-2 font-[family-name:var(--font-mono)] text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-[var(--cta-bg)] text-[var(--cta-ink)]'
-                    : 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {track.name}
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
         {/* Focused Single-Domain Card */}
         <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 sm:p-9">
           <div className="grid gap-8 lg:grid-cols-12">
@@ -152,16 +121,8 @@ export function ChallengesPage() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-between gap-6 border-t border-[var(--border-hairline)] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <div className="flex flex-col justify-start gap-6 border-t border-[var(--border-hairline)] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
               <div className="space-y-5">
-                <div>
-                  <h2 className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.16em] text-[var(--text-muted)] uppercase">
-                    What Judges Look For
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
-                    {activeMeta.judgesLookFor}
-                  </p>
-                </div>
                 <div>
                   <h2 className="font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-[0.16em] text-[var(--text-muted)] uppercase">
                     Best For

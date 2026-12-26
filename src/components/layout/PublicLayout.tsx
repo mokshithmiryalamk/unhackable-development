@@ -63,10 +63,20 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             © 2027 {snapshot.event.name} · KLH University · {snapshot.event.proposedDatesLabel}
           </span>
           <nav aria-label="Footer links" className="flex flex-wrap items-center justify-center gap-4">
-            <Link to={ROUTES.VENUE} className="hover:text-[var(--text-primary)]">Venue</Link>
-            <Link to={ROUTES.GUIDELINES} className="hover:text-[var(--text-primary)]">Guidelines</Link>
-            <Link to={ROUTES.FAQ} className="hover:text-[var(--text-primary)]">FAQs</Link>
-            <Link to={ROUTES.SUPPORT} className="hover:text-[var(--text-primary)]">Support</Link>
+            <Link to={ROUTES.EVENT_GUIDE} className="hover:text-[var(--text-primary)]">Event Guide</Link>
+            <Link to="/#about" className="hover:text-[var(--text-primary)]">About</Link>
+            {snapshot.registration?.externalUrl && snapshot.registration?.buttonVisible ? (
+              <a
+                href={snapshot.registration.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--accent-secondary)] hover:underline"
+              >
+                Register ↗
+              </a>
+            ) : (
+              <Link to={ROUTES.EVENT_GUIDE} className="hover:text-[var(--text-primary)]">Register</Link>
+            )}
           </nav>
         </div>
       </footer>

@@ -55,25 +55,25 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   const index = useMemo<SearchEntry[]>(() => {
     const entries: SearchEntry[] = [
       {
-        id: 'nav-live',
-        category: 'Live Hub',
-        title: 'Live Hackathon Hub',
-        snippet: 'Event phase, current round, countdowns, and real-time updates.',
-        to: ROUTES.LIVE,
+        id: 'nav-guide',
+        category: 'Event Guide',
+        title: 'Event Guide',
+        snippet: 'Schedule, guidelines, venue, announcements, FAQs, and resources.',
+        to: ROUTES.EVENT_GUIDE,
       },
       {
         id: 'nav-venue',
         category: 'Venue',
         title: `${snapshot.venue.campusName} — ${snapshot.venue.institution}`,
         snippet: snapshot.venue.notes ?? 'Campus venue and reporting details.',
-        to: ROUTES.VENUE,
+        to: `${ROUTES.EVENT_GUIDE}?tab=venue`,
       },
       {
-        id: 'nav-display',
-        category: 'Display',
-        title: 'Full-Screen Venue Display',
-        snippet: 'Projector & auditorium display mode.',
-        to: ROUTES.DISPLAY,
+        id: 'nav-about',
+        category: 'About',
+        title: `About ${snapshot.event.name}`,
+        snippet: snapshot.event.aboutSummary,
+        to: '/#about',
       },
     ];
 
@@ -85,7 +85,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Announcement',
           title: a.title,
           snippet: a.body,
-          to: ROUTES.UPDATES,
+          to: `${ROUTES.EVENT_GUIDE}?tab=announcements`,
         }),
       );
 
@@ -97,7 +97,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Schedule',
           title: s.title,
           snippet: `${s.dayLabel}${s.location ? ` • ${s.location}` : ''}`,
-          to: ROUTES.SCHEDULE,
+          to: `${ROUTES.EVENT_GUIDE}?tab=schedule`,
         }),
       );
 
@@ -106,10 +106,10 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
       .forEach((t) =>
         entries.push({
           id: `trk-${t.id}`,
-          category: 'Track',
+          category: 'Domain',
           title: t.name,
           snippet: t.summary,
-          to: ROUTES.CHALLENGES,
+          to: `${ROUTES.CHALLENGES}?track=${t.slug}`,
         }),
       );
 
@@ -121,7 +121,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Challenge',
           title: `${p.code}: ${p.title}`,
           snippet: p.summary,
-          to: ROUTES.CHALLENGES,
+          to: `${ROUTES.CHALLENGES}?track=${p.trackSlug}`,
         }),
       );
 
@@ -133,7 +133,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Guideline',
           title: r.title ?? r.category,
           snippet: r.text,
-          to: ROUTES.GUIDELINES,
+          to: `${ROUTES.EVENT_GUIDE}?tab=guidelines`,
         }),
       );
 
@@ -145,7 +145,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'Resource',
           title: r.title,
           snippet: r.description,
-          to: ROUTES.RESOURCES,
+          to: `${ROUTES.EVENT_GUIDE}?tab=resources`,
         }),
       );
 
@@ -157,31 +157,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           category: 'FAQ',
           title: f.question,
           snippet: f.answer,
-          to: ROUTES.FAQ,
-        }),
-      );
-
-    snapshot.results
-      .filter((r) => r.published)
-      .forEach((r) =>
-        entries.push({
-          id: `reslt-${r.id}`,
-          category: 'Result',
-          title: r.teamName,
-          snippet: `${r.roundLabel} — ${r.status}`,
-          to: ROUTES.SELECTIONS,
-        }),
-      );
-
-    (snapshot.publicTeams ?? [])
-      .filter((t) => t.published)
-      .forEach((t) =>
-        entries.push({
-          id: `team-${t.id}`,
-          category: 'Team',
-          title: t.teamName,
-          snippet: t.institution ?? 'Participating team',
-          to: ROUTES.TEAMS,
+          to: `${ROUTES.EVENT_GUIDE}?tab=faqs`,
         }),
       );
 
@@ -298,7 +274,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
                 handleSelect(results[safeIndex]);
               }
             }}
-            placeholder="Search tracks, teams, schedule, announcements, venue, FAQs..."
+            placeholder="Search domains, schedule, guidelines, venue, FAQs..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <button
